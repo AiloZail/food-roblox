@@ -13,3 +13,4 @@ models/out/**/*.gif
 # over GitHub's 100 MB limit; extracted copy lives in design/stud-ui/
 stud-ui.zip
 .env
+.claude/settings.local.json
