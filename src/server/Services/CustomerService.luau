@@ -399,7 +399,10 @@ function CustomerService:_follow(g: Group)
 	local back = Vector3.new(-hrp.CFrame.LookVector.X, 0, -hrp.CFrame.LookVector.Z)
 	back = if back.Magnitude > 1e-3 then back.Unit else Vector3.zAxis
 	local side = Vector3.new(-back.Z, 0, back.X)
-	local base = Vector3.new(hrp.Position.X, 0, hrp.Position.Z)
+	-- the leader's feet, so followers stand on the shop deck, not at sand level under it
+	local hum = (p.Character :: Model):FindFirstChildOfClass("Humanoid")
+	local feetY = hrp.Position.Y - hrp.Size.Y / 2 - (if hum then hum.HipHeight else 0)
+	local base = Vector3.new(hrp.Position.X, feetY, hrp.Position.Z)
 	for i, a in g.guests do
 		local row, col = (i - 1) // 2, (i - 1) % 2
 		local pos = base

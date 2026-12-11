@@ -28,6 +28,18 @@ end
 
 function InteractController:KnitStart()
 	local player = Players.LocalPlayer
+	-- no jumping in this game (user 2026-12-11: "คือเราต้องกระโดดไม่ได้สิ"); the owning client runs the humanoid,
+	-- so the state is switched off here. Swimming up in water is the Swimming state and still works.
+	local function noJump(char: Model)
+		local hum = char:WaitForChild("Humanoid", 10) :: Humanoid?
+		if hum then
+			hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
+		end
+	end
+	player.CharacterAdded:Connect(noJump)
+	if player.Character then
+		task.spawn(noJump, player.Character)
+	end
 	local gs = ReplicatedStorage:WaitForChild("GameState", 20) :: Folder?
 	local choose, franchise = Net.client("ChooseCard"), Net.client("Franchise")
 	if not gs or not choose or not franchise then

@@ -166,8 +166,11 @@ local function step(g: Guest, dt: number)
 			table.remove(g.path, 1)
 		else
 			g.pos += d.Unit * move
-			local face = CFrame.lookAt(Vector3.zero, Vector3.new(d.X, 0, d.Z)) -- models face -Z, like lookAt
-			g.rot = g.rot:Lerp(face, math.min(1, dt * Look.TurnSpeed))
+			local flat = Vector3.new(d.X, 0, d.Z)
+			if flat.Magnitude > 1e-3 then -- a straight up/down step has no facing (lookAt would give NaN)
+				local face = CFrame.lookAt(Vector3.zero, flat) -- models face -Z, like lookAt
+				g.rot = g.rot:Lerp(face, math.min(1, dt * Look.TurnSpeed))
+			end
 		end
 		play(g, "Walk")
 	elseif a:GetAttribute("Leaving") then
