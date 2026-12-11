@@ -1,0 +1,46 @@
+{
+ "rig": "R15",
+ "clips": [
+  {
+   "name": "Swim",
+   "reference": "storyboard image approved by the user (design/refs), the diver swims underwater"
+  },
+  {
+   "name": "CarryPlate",
+   "reference": "storyboard image approved by the user (design/refs), a player holds a plate while walking"
+  },
+  {
+   "name": "Chop",
+   "reference": "storyboard image approved by the user (design/refs), player chops basil, chili and lime on the cutting board, big readable knife rhythm"
+  },
+  {
+   "name": "GrillFlip",
+   "reference": "storyboard image approved by the user (design/refs), player flips shrimp or fish on the charcoal grill"
+  },
+  {
+   "name": "WokToss",
+   "reference": "storyboard image approved by the user (design/refs), player tosses basil squid in the wok with a flame burst"
+  },
+  {
+   "name": "RiceScoop",
+   "reference": "storyboard image approved by the user (design/refs), player scoops rice from the cooker onto a plate"
+  },
+  {
+   "name": "Plating",
+   "reference": "storyboard image approved by the user (design/refs), player finishes a dish with a flourish before carrying it"
+  },
+  {
+   "name": "Eat",
+   "reference": "storyboard image approved by the user (design/refs), seated customer eats"
+  },
+  {
+   "name": "Happy",
+   "reference": "storyboard image approved by the user (design/refs), served fast"
+  },
+  {
+   "name": "Angry",
+   "reference": "storyboard image approved by the user (design/refs), walks out after waiting"
+  }
+ ],
+ "note": "roblox-animation. Match a reference by ANGLE and fraction-of-reach, not distance."
+}

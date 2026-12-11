@@ -1,0 +1,118 @@
+{
+ "name": "stand",
+ "roles": [
+  {
+   "name": "grill_crackle",
+   "query": "fire crackle",
+   "kind": "SoundEffect",
+   "min_len": 2,
+   "max_len": 30,
+   "volume": 0.35,
+   "looped": true
+  },
+  {
+   "name": "grill_sizzle",
+   "query": "grill sizzle",
+   "kind": "SoundEffect",
+   "min_len": 0.5,
+   "max_len": 6,
+   "volume": 0.5
+  },
+  {
+   "name": "door_metal",
+   "query": "metal door open close",
+   "kind": "SoundEffect",
+   "min_len": 0.2,
+   "max_len": 3,
+   "volume": 0.5
+  },
+  {
+   "name": "chop",
+   "query": "knife chop wood",
+   "kind": "SoundEffect",
+   "min_len": 0.05,
+   "max_len": 1.5,
+   "volume": 0.6
+  },
+  {
+   "name": "lid_pop",
+   "query": "lid pop open",
+   "kind": "SoundEffect",
+   "min_len": 0.05,
+   "max_len": 1.5,
+   "volume": 0.5
+  },
+  {
+   "name": "steam",
+   "query": "steam hiss",
+   "kind": "SoundEffect",
+   "min_len": 0.5,
+   "max_len": 4,
+   "volume": 0.4
+  },
+  {
+   "name": "ding",
+   "query": "ding bell",
+   "kind": "SoundEffect",
+   "min_len": 0.2,
+   "max_len": 3,
+   "volume": 0.5
+  },
+  {
+   "name": "fridge_open",
+   "query": "fridge door open",
+   "kind": "SoundEffect",
+   "min_len": 0.3,
+   "max_len": 3,
+   "volume": 0.5
+  },
+  {
+   "name": "fridge_close",
+   "query": "fridge door close",
+   "kind": "SoundEffect",
+   "min_len": 0.2,
+   "max_len": 2,
+   "volume": 0.5
+  },
+  {
+   "name": "place_thud",
+   "query": "wood thud",
+   "kind": "SoundEffect",
+   "min_len": 0.05,
+   "max_len": 1.5,
+   "volume": 0.5
+  },
+  {
+   "name": "splash",
+   "query": "water splash small",
+   "kind": "SoundEffect",
+   "min_len": 0.2,
+   "max_len": 3,
+   "volume": 0.5
+  },
+  {
+   "name": "bubbles",
+   "query": "underwater bubbles",
+   "kind": "SoundEffect",
+   "min_len": 0.5,
+   "max_len": 5,
+   "volume": 0.4
+  },
+  {
+   "name": "flick",
+   "query": "water swish",
+   "kind": "SoundEffect",
+   "min_len": 0.1,
+   "max_len": 2,
+   "volume": 0.5
+  },
+  {
+   "name": "jet",
+   "query": "underwater whoosh",
+   "kind": "SoundEffect",
+   "min_len": 0.2,
+   "max_len": 5,
+   "volume": 0.5
+  }
+ ]
+}

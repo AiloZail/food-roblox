@@ -1,0 +1,329 @@
+{
+ "name": "stand",
+ "sounds": [
+  {
+   "role": "grill_crackle",
+   "id": 70454860851882,
+   "name": "Kaminfeuer mit Knistern",
+   "creator": "DistrokidOfficial",
+   "length": 140.1,
+   "volume": 0.35,
+   "looped": true,
+   "kind": "SoundEffect",
+   "source": "Roblox Creator Store, free, inserted by id. No upload.",
+   "note": "user picked B 2026-12-09 (old 6 s loop sounded odd)"
+  },
+  {
+   "role": "grill_sizzle",
+   "id": 6383289691,
+   "name": "Grilling Sizzle - Sound Effect_1",
+   "creator": "Vamonoz",
+   "length": 7.706,
+   "volume": 0.5,
+   "looped": false,
+   "kind": "SoundEffect",
+   "source": "Roblox Creator Store, free, inserted by id. No upload.",
+   "override": "Claude: name matched the role better than the top score"
+  },
+  {
+   "role": "door_metal",
+   "id": 107142674241891,
+   "name": "Gmod metal door open/close (gm_russia map)",
+   "creator": "MATT_992",
+   "length": 1.045,
+   "volume": 0.5,
+   "looped": false,
+   "kind": "SoundEffect",
+   "source": "Roblox Creator Store, free, inserted by id. No upload."
+  },
+  {
+   "role": "chop",
+   "id": 9120946512,
+   "name": "Wood Pound Dirt Banging Two Poles 5 (SFX)",
+   "creator": "ProSoundEffects",
+   "length": 0.631,
+   "volume": 0.6,
+   "looped": false,
+   "kind": "SoundEffect",
+   "source": "Roblox Creator Store, free, inserted by id. No upload.",
+   "listing_was_wrong": "listing said 1.0s, Studio measured 0.631s"
+  },
+  {
+   "role": "lid_pop",
+   "id": 9119669225,
+   "name": "Suction Pop 7 (SFX)",
+   "creator": "ProSoundEffects",
+   "length": 0.497,
+   "volume": 0.08,
+   "looped": false,
+   "kind": "SoundEffect",
+   "source": "Roblox Creator Store, free, inserted by id. No upload.",
+   "override": "Claude: name matched the role better than the top score",
+   "note": "user 2026-12-09: \"เสียงหมึกดังไปหน่อย เสียงหุงข้าวดังไป\" · then \"เบาอีกเยอะๆ\""
+  },
+  {
+   "role": "steam",
+   "id": 130730262452898,
+   "name": "steam hiss loop temp",
+   "creator": "silk2n_000",
+   "length": 1.72,
+   "volume": 0.07,
+   "looped": false,
+   "kind": "SoundEffect",
+   "source": "Roblox Creator Store, free, inserted by id. No upload.",
+   "note": "user 2026-12-09: \"เสียงหมึกดังไปหน่อย เสียงหุงข้าวดังไป\" · then \"เบาอีกเยอะๆ\""
+  },
+  {
+   "role": "ding",
+   "id": 18103166788,
+   "name": "bell ding",
+   "creator": "brokendaggers",
+   "length": 1.32,
+   "volume": 0.08,
+   "looped": false,
+   "kind": "SoundEffect",
+   "source": "Roblox Creator Store, free, inserted by id. No upload.",
+   "override": "Claude: name matched the role better than the top score",
+   "note": "user 2026-12-09: \"เสียงหมึกดังไปหน่อย เสียงหุงข้าวดังไป\" · then \"เบาอีกเยอะๆ\""
+  },
+  {
+   "role": "fridge_open",
+   "id": 73830484780236,
+   "name": "fridge door open",
+   "creator": "Vaska21k",
+   "length": 1.228,
+   "volume": 0.5,
+   "looped": false,
+   "kind": "SoundEffect",
+   "source": "Roblox Creator Store, free, inserted by id. No upload."
+  },
+  {
+   "role": "fridge_close",
+   "id": 94061142342306,
+   "name": "object_container_fridge_door_close_01 yup",
+   "creator": "pira_CZ",
+   "length": 0.977,
+   "volume": 0.5,
+   "looped": false,
+   "kind": "SoundEffect",
+   "source": "Roblox Creator Store, free, inserted by id. No upload."
+  },
+  {
+   "role": "place_thud",
+   "id": 9126267420,
+   "name": "Wood Hit Giant Wood Beam Dull Thuds Knocks 1 (SFX)",
+   "creator": "ProSoundEffects",
+   "length": 0.795,
+   "volume": 0.5,
+   "looped": false,
+   "kind": "SoundEffect",
+   "source": "Roblox Creator Store, free, inserted by id. No upload."
+  },
+  {
+   "role": "splash",
+   "id": 9119293555,
+   "name": "Small Splash Shallow Water Fountain Pool 1 (SFX)",
+   "creator": "ProSoundEffects",
+   "length": 2.795,
+   "volume": 0.5,
+   "looped": false,
+   "kind": "SoundEffect",
+   "source": "Roblox Creator Store, free, inserted by id. No upload."
+  },
+  {
+   "role": "bubbles",
+   "id": 9125409840,
+   "name": "Bubbles Small Underwater Above Water Quality (SFX)",
+   "creator": "ProSoundEffects",
+   "length": 1.454,
+   "volume": 0.4,
+   "looped": false,
+   "kind": "SoundEffect",
+   "source": "Roblox Creator Store, free, inserted by id. No upload.",
+   "listing_was_wrong": "listing said 1.0s, Studio measured 1.454s"
+  },
+  {
+   "role": "flick",
+   "id": 9117947974,
+   "name": "Puddle Stomps Small Water Splashes 18 (SFX)",
+   "creator": "ProSoundEffects",
+   "length": 0.361,
+   "volume": 0.5,
+   "looped": false,
+   "kind": "SoundEffect",
+   "source": "Roblox Creator Store, free, inserted by id. No upload.",
+   "override": "Claude: name matched the role better than the top score"
+  },
+  {
+   "role": "jet",
+   "id": 9113604980,
+   "name": "Bubble Swells Underwater Pass Bys Pulsing 2 (SFX)",
+   "creator": "ProSoundEffects",
+   "length": 4.17,
+   "volume": 0.1,
+   "looped": false,
+   "kind": "SoundEffect",
+   "source": "Roblox Creator Store, free, inserted by id. No upload.",
+   "note": "user 2026-12-09: \"เสียงหมึกดังไปหน่อย เสียงหุงข้าวดังไป\" · then \"เบาอีกเยอะๆ\""
+  },
+  {
+   "role": "lid_close",
+   "id": 9126267420,
+   "name": "Wood Hit Giant Wood Beam Dull Thuds Knocks 1 (SFX)",
+   "creator": "ProSoundEffects",
+   "length": 0.795,
+   "volume": 0.08,
+   "looped": false,
+   "kind": "SoundEffect",
+   "source": "Roblox Creator Store, free, inserted by id. No upload.",
+   "note": "user 2026-12-09: \"เสียงหมึกดังไปหน่อย เสียงหุงข้าวดังไป\" (rice cooker lid; place_thud stays for the counter) · then \"เบาอีกเยอะๆ\""
+  },
+  {
+   "role": "wok_clank",
+   "id": 9125781216,
+   "name": "Pot Clank Hit Metal Pan Some Ring Handle Sto (SFX)",
+   "creator": "ProSoundEffects",
+   "length": 1.68,
+   "volume": 0.12,
+   "looped": false,
+   "kind": "SoundEffect",
+   "source": "Roblox Creator Store, free, inserted by id. No upload.",
+   "note": "group 2 (2026-12-09), measured in Studio; quiet by default (user found 0.25-0.5 too loud)"
+  },
+  {
+   "role": "wok_sizzle",
+   "id": 116385812959086,
+   "name": "sizzle",
+   "creator": "EconomicGaster",
+   "length": 1.63,
+   "volume": 0.1,
+   "looped": false,
+   "kind": "SoundEffect",
+   "source": "Roblox Creator Store, free, inserted by id. No upload.",
+   "note": "group 2 (2026-12-09), measured in Studio; quiet by default (user found 0.25-0.5 too loud)"
+  },
+  {
+   "role": "conveyor_hum",
+   "id": 171186876,
+   "name": "Vending Machine Hum (Loopable!)",
+   "creator": "Zusik",
+   "length": 58.15,
+   "volume": 0.06,
+   "looped": true,
+   "kind": "SoundEffect",
+   "source": "Roblox Creator Store, free, inserted by id. No upload.",
+   "note": "group 2 (2026-12-09), measured in Studio; quiet by default (user found 0.25-0.5 too loud)"
+  },
+  {
+   "role": "shine",
+   "id": 9116394545,
+   "name": "Magic Glows Soft Clusters Of Chiming Hits 1 (SFX)",
+   "creator": "ProSoundEffects",
+   "length": 1.43,
+   "volume": 0.12,
+   "looped": false,
+   "kind": "SoundEffect",
+   "source": "Roblox Creator Store, free, inserted by id. No upload.",
+   "note": "group 2 (2026-12-09), measured in Studio; quiet by default (user found 0.25-0.5 too loud)"
+  },
+  {
+   "role": "tray_clink",
+   "id": 9116902317,
+   "name": "Metal Tray 1 (SFX)",
+   "creator": "ProSoundEffects",
+   "length": 1.78,
+   "volume": 0.12,
+   "looped": false,
+   "kind": "SoundEffect",
+   "source": "Roblox Creator Store, free, inserted by id. No upload.",
+   "note": "group 2 (2026-12-09), measured in Studio; quiet by default (user found 0.25-0.5 too loud)"
+  },
+  {
+   "role": "stool_clack",
+   "id": 9117450752,
+   "name": "Plastic Chair 2 (SFX)",
+   "creator": "ProSoundEffects",
+   "length": 0.88,
+   "volume": 0.1,
+   "looped": false,
+   "kind": "SoundEffect",
+   "source": "Roblox Creator Store, free, inserted by id. No upload.",
+   "note": "group 3 shopfront (2026-12-10), measured in Studio; quiet by default"
+  },
+  {
+   "role": "wood_creak",
+   "id": 118045282328349,
+   "name": "wood creak",
+   "creator": "Jansku020202",
+   "length": 1.25,
+   "volume": 0.08,
+   "looped": false,
+   "kind": "SoundEffect",
+   "source": "Roblox Creator Store, free, inserted by id. No upload.",
+   "note": "group 3 shopfront (2026-12-10), measured in Studio; quiet by default"
+  },
+  {
+   "role": "cloth_flap",
+   "id": 9113819190,
+   "name": "Cloth Flap 1 (SFX)",
+   "creator": "ProSoundEffects",
+   "length": 0.63,
+   "volume": 0.08,
+   "looped": false,
+   "kind": "SoundEffect",
+   "source": "Roblox Creator Store, free, inserted by id. No upload.",
+   "note": "group 3 shopfront (2026-12-10), measured in Studio; quiet by default"
+  },
+  {
+   "role": "air_hiss",
+   "id": 9116495722,
+   "name": "Medium Pressure Air Release 2 (SFX)",
+   "creator": "ProSoundEffects",
+   "length": 4.875,
+   "volume": 0.1,
+   "looped": false,
+   "kind": "SoundEffect",
+   "source": "Roblox Creator Store, free, inserted by id. No upload.",
+   "override": "Claude 2026-12-10: name matches a tank valve; the only in-band candidate was named just 'air'"
+  },
+  {
+   "role": "boat_engine",
+   "id": 9112780932,
+   "name": "Fishing Boat 1 (SFX)",
+   "creator": "ProSoundEffects",
+   "length": 36.01,
+   "volume": 0.05,
+   "looped": true,
+   "kind": "SoundEffect",
+   "source": "Roblox Creator Store, free, inserted by id. No upload.",
+   "override": "Claude 2026-12-10: idling fishing boat as the moored long-tail's ambient loop (too long for a click)"
+  }
+ ],
+ "unfilled": [],
+ "rejected": [
+  {
+   "role": "grill_sizzle",
+   "id": 6383289691,
+   "name": "Grilling Sizzle - Sound Effect_1",
+   "reason": "length 7.706s outside the 0.5-6s band for this role"
+  },
+  {
+   "role": "grill_sizzle",
+   "id": 123998835568020,
+   "name": "Sizzle & Grill",
+   "reason": "length 179.600s outside the 0.5-6s band for this role"
+  },
+  {
+   "role": "steam",
+   "id": 4772620521,
+   "name": "Steam Hiss",
+   "reason": "length 5.224s outside the 0.5-4s band for this role"
+  },
+  {
+   "role": "steam",
+   "id": 8585781328,
+   "name": "Steam hiss / Cylinder drains",
+   "reason": "length 9.447s outside the 0.5-4s band for this role"
+  }
+ ]
+}

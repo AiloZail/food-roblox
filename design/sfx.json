@@ -1,0 +1,110 @@
+{
+ "name": "KruaRimLe",
+ "roles": [
+  {
+   "name": "Waves",
+   "query": "ocean waves beach ambience loop",
+   "kind": "Ambience",
+   "min_len": 10,
+   "max_len": 120,
+   "volume": 0.4
+  },
+  {
+   "name": "Gulls",
+   "query": "seagulls",
+   "kind": "Ambience",
+   "min_len": 2,
+   "max_len": 30,
+   "volume": 0.3
+  },
+  {
+   "name": "Bubbles",
+   "query": "underwater bubbles",
+   "kind": "SoundEffect",
+   "min_len": 0.3,
+   "max_len": 5,
+   "volume": 0.5
+  },
+  {
+   "name": "OxygenWarning",
+   "query": "low oxygen alarm beep",
+   "kind": "SoundEffect",
+   "min_len": 0.2,
+   "max_len": 3,
+   "volume": 0.6
+  },
+  {
+   "name": "Catch",
+   "query": "pickup pop",
+   "kind": "SoundEffect",
+   "min_len": 0.1,
+   "max_len": 1.5,
+   "volume": 0.5
+  },
+  {
+   "name": "Sizzle",
+   "query": "frying sizzle",
+   "kind": "SoundEffect",
+   "min_len": 1,
+   "max_len": 10,
+   "volume": 0.5
+  },
+  {
+   "name": "PlateDown",
+   "query": "plate on table",
+   "kind": "SoundEffect",
+   "min_len": 0.1,
+   "max_len": 1.5,
+   "volume": 0.5
+  },
+  {
+   "name": "Bell",
+   "query": "shop door bell",
+   "kind": "SoundEffect",
+   "min_len": 0.2,
+   "max_len": 3,
+   "volume": 0.5
+  },
+  {
+   "name": "Coins",
+   "query": "coins cash register",
+   "kind": "SoundEffect",
+   "min_len": 0.2,
+   "max_len": 2,
+   "volume": 0.5
+  },
+  {
+   "name": "Angry",
+   "query": "angry grunt",
+   "kind": "SoundEffect",
+   "min_len": 0.2,
+   "max_len": 2,
+   "volume": 0.5
+  },
+  {
+   "name": "StarLost",
+   "query": "lose negative sting",
+   "kind": "SoundEffect",
+   "min_len": 0.3,
+   "max_len": 3,
+   "volume": 0.6
+  },
+  {
+   "name": "MusicChill",
+   "query": "chill lofi",
+   "kind": "Music",
+   "min_len": 60,
+   "max_len": 300,
+   "volume": 0.3
+  },
+  {
+   "name": "MusicService",
+   "query": "upbeat lofi",
+   "kind": "Music",
+   "min_len": 60,
+   "max_len": 300,
+   "volume": 0.3
+  }
+ ],
+ "note": "roblox-sfx. One role per thing the game needs a sound FOR."
+}

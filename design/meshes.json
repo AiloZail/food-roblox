@@ -1,0 +1,120 @@
+{
+ "assets": [
+  {
+   "name": "Shrimp",
+   "prompt": "a Shrimp in the approved game style (see design/PROFILE.md), Thai seaside restaurant",
+   "tris": 800
+  },
+  {
+   "name": "SeaBass",
+   "prompt": "a SeaBass in the approved game style (see design/PROFILE.md), Thai seaside restaurant",
+   "tris": 800
+  },
+  {
+   "name": "Squid",
+   "prompt": "a Squid in the approved game style (see design/PROFILE.md), Thai seaside restaurant",
+   "tris": 800
+  },
+  {
+   "name": "HolyBasil",
+   "prompt": "a HolyBasil in the approved game style (see design/PROFILE.md), Thai seaside restaurant",
+   "tris": 800
+  },
+  {
+   "name": "Chili",
+   "prompt": "a Chili in the approved game style (see design/PROFILE.md), Thai seaside restaurant",
+   "tris": 800
+  },
+  {
+   "name": "Lime",
+   "prompt": "a Lime in the approved game style (see design/PROFILE.md), Thai seaside restaurant",
+   "tris": 800
+  },
+  {
+   "name": "RiceSack",
+   "prompt": "a RiceSack in the approved game style (see design/PROFILE.md), Thai seaside restaurant",
+   "tris": 800
+  },
+  {
+   "name": "SaltJar",
+   "prompt": "a SaltJar in the approved game style (see design/PROFILE.md), Thai seaside restaurant",
+   "tris": 800
+  },
+  {
+   "name": "GrilledShrimp",
+   "prompt": "a GrilledShrimp in the approved game style (see design/PROFILE.md), Thai seaside restaurant",
+   "tris": 800
+  },
+  {
+   "name": "SaltCrustedSeaBass",
+   "prompt": "a SaltCrustedSeaBass in the approved game style (see design/PROFILE.md), Thai seaside restaurant",
+   "tris": 800
+  },
+  {
+   "name": "BasilSquidRice",
+   "prompt": "a BasilSquidRice in the approved game style (see design/PROFILE.md), Thai seaside restaurant",
+   "tris": 800
+  },
+  {
+   "name": "CharcoalGrill",
+   "prompt": "a CharcoalGrill in the approved game style (see design/PROFILE.md), Thai seaside restaurant",
+   "tris": 800
+  },
+  {
+   "name": "WokBurner",
+   "prompt": "a WokBurner in the approved game style (see design/PROFILE.md), Thai seaside restaurant",
+   "tris": 800
+  },
+  {
+   "name": "RiceCooker",
+   "prompt": "a RiceCooker in the approved game style (see design/PROFILE.md), Thai seaside restaurant",
+   "tris": 800
+  },
+  {
+   "name": "Fridge",
+   "prompt": "a Fridge in the approved game style (see design/PROFILE.md), Thai seaside restaurant",
+   "tris": 1500
+  },
+  {
+   "name": "ServingCounter",
+   "prompt": "a ServingCounter in the approved game style (see design/PROFILE.md), Thai seaside restaurant",
+   "tris": 1500
+  },
+  {
+   "name": "Table",
+   "prompt": "a Table in the approved game style (see design/PROFILE.md), Thai seaside restaurant",
+   "tris": 800
+  },
+  {
+   "name": "Chair",
+   "prompt": "a Chair in the approved game style (see design/PROFILE.md), Thai seaside restaurant",
+   "tris": 800
+  },
+  {
+   "name": "ShopSign",
+   "prompt": "a ShopSign in the approved game style (see design/PROFILE.md), Thai seaside restaurant",
+   "tris": 800
+  },
+  {
+   "name": "Lantern",
+   "prompt": "a Lantern in the approved game style (see design/PROFILE.md), Thai seaside restaurant",
+   "tris": 800
+  },
+  {
+   "name": "DropBuoy",
+   "prompt": "a DropBuoy in the approved game style (see design/PROFILE.md), Thai seaside restaurant",
+   "tris": 800
+  },
+  {
+   "name": "Boat",
+   "prompt": "a Boat in the approved game style (see design/PROFILE.md), Thai seaside restaurant",
+   "tris": 1500
+  },
+  {
+   "name": "CoralRock",
+   "prompt": "a CoralRock in the approved game style (see design/PROFILE.md), Thai seaside restaurant",
+   "tris": 800
+  }
+ ],
+ "note": "roblox-3d-model. Colour: PAINT it (paint_texture.py), never project it. Final prompts come from user-approved concept images (design/refs)."
+}

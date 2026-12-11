@@ -1,0 +1,9 @@
+{
+ "name": "kruarimle_group2",
+ "roles": [
+  { "name": "wok_toss", "query": "wok stir fry", "kind": "SoundEffect", "min_len": 0.3, "max_len": 4.0, "volume": 0.15 },
+  { "name": "conveyor_hum", "query": "conveyor belt motor loop", "kind": "SoundEffect", "min_len": 1.0, "max_len": 60, "volume": 0.12, "looped": true },
+  { "name": "shine", "query": "sparkle shine", "kind": "SoundEffect", "min_len": 0.2, "max_len": 2.5, "volume": 0.15 },
+  { "name": "tray_clink", "query": "metal tray drop", "kind": "SoundEffect", "min_len": 0.2, "max_len": 3.0, "volume": 0.15 }
+ ]
+}

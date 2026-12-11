@@ -1,0 +1,35 @@
+{
+ "name": "BeachMap",
+ "theme": "Thai fishing village beach: restaurant stall, garden, market, pier, three sea zones",
+ "areas": [
+  {
+   "name": "Restaurant",
+   "purpose": "kitchen and tables, grows with shop level (2 to 10 tables)"
+  },
+  {
+   "name": "Garden",
+   "purpose": "6 plots behind the restaurant"
+  },
+  {
+   "name": "Market",
+   "purpose": "rice and salt stall"
+  },
+  {
+   "name": "Pier",
+   "purpose": "boat and dive entry"
+  },
+  {
+   "name": "Shallow",
+   "purpose": "sea 0-30 studs deep, shrimp"
+  },
+  {
+   "name": "Reef",
+   "purpose": "sea 30-70 studs deep, sea bass and squid"
+  },
+  {
+   "name": "Deep",
+   "purpose": "sea 70-120 studs deep, rare items, unlocked by chef level"
+  }
+ ],
+ "note": "roblox-map spec. Build from a REFERENCE IMAGE, never from imagination. Full spec in section 3 after the style is approved."
+}

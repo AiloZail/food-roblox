@@ -1,0 +1,168 @@
+--!strict
+-- HudController - display only. Reads ReplicatedStorage.GameState attributes and
+-- the local player's attributes; never decides anything.
+-- Placeholder look for section 2; section 3 restyles it.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Knit = require(ReplicatedStorage.Packages.Knit)
+local Names = require(ReplicatedStorage.Shared.Config.Names)
+
+local HudController = Knit.CreateController({ Name = "HudController" })
+
+local function label(
+	parent: Instance,
+	name: string,
+	pos: UDim2,
+	size: UDim2,
+	align: Enum.TextXAlignment?
+): TextLabel
+	local t = Instance.new("TextLabel")
+	t.Name = name
+	t.Position = pos
+	t.Size = size
+	t.BackgroundColor3 = Color3.fromRGB(20, 30, 40)
+	t.BackgroundTransparency = 0.35
+	t.TextColor3 = Color3.new(1, 1, 1)
+	t.Font = Enum.Font.GothamBold
+	t.TextSize = 18
+	t.TextWrapped = true
+	t.TextXAlignment = align or Enum.TextXAlignment.Left
+	t.TextYAlignment = Enum.TextYAlignment.Top
+	t.Text = ""
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, 8)
+	pad.PaddingTop = UDim.new(0, 6)
+	pad.Parent = t
+	t.Parent = parent
+	return t
+end
+
+function HudController:KnitStart()
+	local player = Players.LocalPlayer
+	local gs = ReplicatedStorage:WaitForChild("GameState", 20) :: Folder?
+	if not gs then
+		warn("[Hud] no GameState")
+		return
+	end
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "KruaHud"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = false
+	gui.Parent = player:WaitForChild("PlayerGui")
+	self.Gui = gui
+
+	local top = label(gui, "Top", UDim2.fromOffset(10, 10), UDim2.fromOffset(330, 150))
+	local held = label(
+		gui,
+		"Held",
+		UDim2.new(0.5, -200, 1, -150),
+		UDim2.fromOffset(400, 34),
+		Enum.TextXAlignment.Center
+	)
+	local oxy = label(
+		gui,
+		"Oxygen",
+		UDim2.new(0.5, -200, 1, -110),
+		UDim2.fromOffset(400, 56),
+		Enum.TextXAlignment.Center
+	)
+	local forecast = label(gui, "Forecast", UDim2.new(1, -310, 0, 10), UDim2.fromOffset(300, 200))
+	local summary = label(
+		gui,
+		"Summary",
+		UDim2.new(0.5, -220, 0.2, 0),
+		UDim2.fromOffset(440, 230),
+		Enum.TextXAlignment.Center
+	)
+	summary.TextSize = 22
+	local toast = label(
+		gui,
+		"Toast",
+		UDim2.new(0.5, -220, 0, 10),
+		UDim2.fromOffset(440, 36),
+		Enum.TextXAlignment.Center
+	)
+	toast.BackgroundColor3 = Color3.fromRGB(200, 120, 30)
+
+	local toastUntil = 0
+	local function showToast(text: any)
+		if type(text) == "string" and text ~= "" then
+			toast.Text = text
+			toastUntil = os.clock() + 3
+		end
+	end
+	player:GetAttributeChangedSignal("Toast"):Connect(function()
+		showToast(player:GetAttribute("Toast"))
+	end)
+	gs:GetAttributeChangedSignal("Toast"):Connect(function()
+		showToast(gs:GetAttribute("Toast"))
+	end)
+
+	RunService.RenderStepped:Connect(function()
+		local phase = gs:GetAttribute("Phase") or "Morning"
+		local endsAt = gs:GetAttribute("PhaseEndsAt") or 0
+		local left = if endsAt > 0
+			then math.max(0, math.ceil(endsAt - workspace:GetServerTimeNow()))
+			else nil
+		local lines = {
+			`วันที่ {gs:GetAttribute("Day") or 1}  {Names[phase] or phase}{if left
+				then `  เหลือ {left} วิ`
+				else ""}`,
+			`ดาว {gs:GetAttribute("Stars") or 0}   ฿ {gs:GetAttribute("Money") or 0}   ร้าน Lv {gs:GetAttribute(
+				"ShopLevel"
+			) or 1}`,
+			`โควตา {gs:GetAttribute("Served") or 0}/{gs:GetAttribute("Quota") or 0} จาน · เดินออก {gs:GetAttribute(
+				"Walkouts"
+			) or 0}`,
+			`เชฟ Lv {player:GetAttribute("ChefLevel") or 1} ({player:GetAttribute("ChefXp") or 0}/{player:GetAttribute(
+				"ChefXpNext"
+			) or 100}) · สมุด {player:GetAttribute("BookCount") or 0}`,
+		}
+		if phase == "Morning" then
+			table.insert(
+				lines,
+				`พร้อม {gs:GetAttribute("ReadyCount") or 0}/{gs:GetAttribute(
+					"PlayerCount"
+				) or 1}`
+			)
+		end
+		local cards = gs:GetAttribute("Cards")
+		if type(cards) == "string" and cards ~= "" then
+			table.insert(lines, `การ์ด: {cards}`)
+		end
+		top.Text = table.concat(lines, "\n")
+
+		local holding = player:GetAttribute("Holding")
+		held.Visible = type(holding) == "string" and holding ~= ""
+		held.Text = holding or ""
+
+		local zone = player:GetAttribute("Zone")
+		local ox, oxMax =
+			player:GetAttribute("Oxygen") or 0, player:GetAttribute("OxygenMax") or 100
+		oxy.Visible = phase == "Dive" or (type(zone) == "string" and zone ~= "")
+		local warn = player:GetAttribute("OxygenWarn") or 0
+		oxy.BackgroundColor3 = if warn >= 2
+			then Color3.fromRGB(200, 30, 30)
+			elseif warn == 1 then Color3.fromRGB(200, 140, 30)
+			else Color3.fromRGB(20, 60, 110)
+		local bag = player:GetAttribute("Bag") or ""
+		oxy.Text =
+			`ออกซิเจน {ox}/{oxMax}  ลึก {player:GetAttribute("Depth") or 0} ({zone or ""})\nกระเป๋า {player:GetAttribute(
+				"BagKg"
+			) or 0}/{player:GetAttribute("BagCap") or 10} กก. {bag}`
+
+		forecast.Visible = phase == "Morning"
+		forecast.Text = gs:GetAttribute("Forecast") or ""
+
+		local s = gs:GetAttribute("Summary")
+		summary.Visible = phase == "Close" and type(s) == "string" and s ~= ""
+		summary.Text = s or ""
+
+		toast.Visible = os.clock() < toastUntil
+	end)
+end
+
+return HudController

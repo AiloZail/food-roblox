@@ -1,0 +1,102 @@
+# 99 skins for the Stud UI kit. Same layout as the approved kit (left HUD tiles 2 cols, money bottom-left,
+# floating offers right, window with title bar + close, big green-or-accent main button). Only the LOOK changes.
+# id | name | frame material / motif | 4 main colours (panel, bar, button, ink) | button shape | title font vibe
+01|Jelly Pop|wobbly translucent jelly frames, glossy highlight blobs|#FF4FA3,#7A3CFF,#3DE07A,#2A0B3D|soft round blob|bubbly round
+02|Comic Burst|paper panels, halftone dots, thick black ink, tilted corners|#FFD21F,#FF3B3B,#2EC7FF,#111111|tilted rectangle|comic caps
+03|Neon Arcade|bright cyan/magenta glow lines on deep violet (not dark grey), cut corners|#2B1166,#FF2BD6,#24F0FF,#0A0420|cut-corner hex|pixel-ish bold
+04|Wood & Gold|wooden planks, gold rivets, cloth ribbon title|#C98A4B,#2F7BDB,#46C346,#3B1F0E|plank sign|fantasy serif bold
+05|Candy Stripe|peppermint red/white stripes, glossy candy buttons|#FF5A5A,#FFFFFF,#35D07F,#7A1020|capsule candy|chunky rounded
+06|Ice Crystal|frosted ice blocks, crystal shards on corners|#8FE3FF,#3A6BFF,#2FE0C0,#0E2A6B|crystal facet|sharp clean
+07|Lava Rock|cracked volcanic rock with glowing orange cracks|#FF7A1A,#B3261E,#FFC300,#2A0D05|rock slab|heavy stone
+08|Slime Lab|green goo drips on edges, lab glass|#7CFF4A,#9B3CFF,#FF8A00,#123300|dripping pill|goofy round
+09|Space Station|white hull panels, blue light strips, bolts|#EAF2FF,#2E6CFF,#FF4D6D,#0B1A40|rounded hull|tech wide
+10|Jungle Leaf|big leaves on corners, vine title, bamboo buttons|#3CCB5A,#FFB300,#FF5E3A,#0D3B12|bamboo stick|tiki bold
+11|Pirate Map|parchment, rope border, wax seal close|#F2D49B,#2E86DE,#E84118,#4A2A10|rope-wrapped|pirate serif
+12|Robot Metal|brushed steel, hazard stripes, screws|#B8C6D6,#FFB100,#2ECC71,#1E2630|bolted plate|stencil caps
+13|Cloud Sky|puffy white clouds as frames, sky blue, rainbow accents|#7FD3FF,#FF6FB5,#46D369,#1B4F8C|cloud puff|soft round
+14|Pixel 8-bit|chunky pixel stair corners, 2-tone shading|#4A7BFF,#FF4A4A,#38D84A,#10142B|pixel stepped|8-bit pixel
+15|Sushi Bar|wood counter, nori wrap borders, rice white|#FFF4E0,#E53935,#43A047,#1C1C1C|nori band|brush caps
+16|Toy Box|plastic toy blocks, round pegs instead of studs|#FF4D4D,#2D9CFF,#FFD000,#1A1A40|rounded block|toy round
+17|Galaxy Glitter|purple nebula panels with star sparkle, gold edges|#6B2BFF,#FF5FD2,#FFD54A,#12002E|star-tip|space bold
+18|Desert Temple|sandstone carvings, turquoise gems|#F4C27A,#19B5A6,#E85D2A,#4B2A0A|carved tablet|ancient caps
+19|Ocean Wave|water panels, wave crest title, bubbles|#1FB6FF,#0057D9,#FFC93C,#002B55|wave-cap|splashy round
+20|Bakery|biscuit/cookie frames, frosting drip title|#F7B267,#FF6FA8,#7BD389,#5A2E0E|cookie round|sweet round
+21|Steampunk Brass|brass pipes, gauges, copper rivets (bright warm)|#E2A73B,#1F8FA8,#5DBB46,#3A2208|pipe button|victorian bold
+22|Graffiti Wall|brick wall + spray paint, drips, tags|#FF3D8B,#2BD9FF,#B6FF3D,#141414|spray blob|graffiti caps
+23|Fruit Splash|juicy fruit slices as corners (orange, kiwi), juicy colours|#FF9F1C,#2EC4B6,#E71D36,#3A1600|fruit slice|juicy round
+24|Ninja Scroll|paper scroll windows, red lacquer, black ink brush|#FFF1D6,#D62828,#2A9D8F,#111111|scroll bar|brush caps
+25|Knight Castle|stone brick + blue banners, gold crest|#9FB3C8,#2B59C3,#F2C14E,#1B2433|shield|medieval bold
+26|Gem Mine|faceted gem panels, rainbow refraction|#3BE8B0,#A855F7,#FFB703,#0B2E2A|cut gem|crystal bold
+27|Bubble Gum|stretchy pink bubble frames, glossy|#FF8AD8,#59D8FF,#78E36B,#5B1046|bubble round|bubbly
+28|Sports Arena|jersey stripes, scoreboard titles, stitched edges|#2F80ED,#F2C94C,#27AE60,#0B1F44|jersey tag|sport italic
+29|Racing Track|checkered flag strips, speed lines, carbon|#E63946,#F1FAEE,#2EC4B6,#111827|speed parallelogram|racing italic
+30|Farm Barn|red barn wood, hay, white trims|#D64933,#F6C344,#5FB548,#3A140D|barn board|country bold
+31|Spooky Cute|friendly purple/orange halloween, tiny bats|#8E44FF,#FF8C1A,#49D86A,#1E0B33|tombstone round|spooky cute
+32|Winter Gift|wrapped gift boxes, ribbon bows, snow caps|#E63946,#2A9D8F,#F4D35E,#1D1D3B|gift box|holiday round
+33|Easter Pastel Bright|bright egg shapes (saturated, not cream)|#FF7EB6,#7AD7F0,#9BE564,#3A1A5C|egg|bouncy round
+34|Dino Park|dino scales, bone corners, jungle green|#6BCB3B,#FF7F11,#FFD23F,#1F3A0E|bone|prehistoric bold
+35|Music Stage|equalizer bars, speaker grills, spotlight|#FF2E93,#2DE1FC,#FFE600,#130624|speaker round|disco bold
+36|Circus Tent|red/yellow tent stripes, light bulbs rim|#E63946,#FFD60A,#06D6A0,#2B0A0A|ticket stub|circus serif
+37|Magic Book|open spellbook pages, rune glow|#7B4BFF,#FFC857,#3DDC97,#1E0F40|rune stone|magic serif
+38|Honey Hive|hexagon honeycomb panels, honey drip|#FFC107,#FF7043,#8BC34A,#3E2300|hexagon|chubby round
+39|Cyber Grid|bright teal grid panels, glitch edges|#00E5C3,#FF3DAA,#FFE14D,#04202A|bracket|mono bold
+40|Paper Craft|cut paper layers, tape strips, stitched|#FF6B6B,#4ECDC4,#FFE66D,#2D2D2D|torn paper|hand bold
+41|Clay Mold|soft clay with fingerprints, puffy|#FF9248,#5C7CFA,#51CF66,#3B1E08|clay blob|soft round
+42|Marble Royal|white marble, gold trims, royal blue|#F3F4F8,#2547D0,#2ECC71,#2A2A3A|gilded|royal serif
+43|Origami|folded paper triangles, crisp creases|#FF5D73,#2EC4B6,#FFD166,#1B1B3A|folded tab|clean caps
+44|Mushroom Forest|red cap with white dots, moss|#E5383B,#80B918,#FFBA08,#2B1608|mushroom cap|storybook
+45|Arctic Penguin|snow, ice, cute penguin blue|#BDEBFF,#1D7BFF,#FF8C42,#0B2545|snow cap|soft round
+46|Rainbow Road|rainbow gradient bars, star edges|#FF4D4D,#4D9DFF,#4DFF88,#1A1A1A|rainbow pill|bold italic
+47|Bank Vault|steel vault door circles, gold bars|#C9D1DA,#FFC300,#2ECC71,#1F2933|vault round|money bold
+48|Chef Kitchen|tiles, chef hat, spatula|#FFFFFF,#FF6B35,#2EC4B6,#1A1A1A|tile|kitchen round
+49|Tropical Beach|surfboard buttons, palm leaves, sand|#2EC4F1,#FF9F1C,#7AE582,#08324A|surfboard|beachy bold
+50|Volcano Island|tiki + lava, bright orange|#FF6B00,#00B4D8,#80ED99,#2B0F00|tiki plank|tiki
+51|Haunted Mansion Bright|purple wallpaper, gold frames|#9D4EDD,#FFB703,#06D6A0,#1A0530|picture frame|gothic bold
+52|Alien Goo|green alien skin, saucer buttons|#A3FF3A,#B23AFF,#3AF4FF,#142400|saucer|alien round
+53|Superhero|cape red + star badge, comic shading|#1E5EFF,#FF2E2E,#FFD400,#0A0F2C|badge|hero caps
+54|Fairy Garden|flower petals frames, glitter dust|#FF7AC6,#8B5CF6,#4ADE80,#3B0A2E|petal|whimsy
+55|Train Station|ticket, rails, signal lights|#2D6CDF,#F2B705,#2BB673,#101D33|ticket|rail caps
+56|Robot Toy|wind-up toy, key on side, primary colours|#FF3B30,#007AFF,#FFCC00,#111111|capsule|toy bold
+57|Coral Reef|corals, fish scale tiles|#FF7F6E,#00C2D1,#FFD93D,#1A2E4F|shell|ocean round
+58|Cotton Candy|fluffy pink/blue swirl|#FFA3E0,#7FD8FF,#8CF2A0,#5E2A6B|fluff|bubbly
+59|Gold Rush|gold nuggets, mine cart wood|#FFC43D,#3E8E7E,#E85D04,#3A2200|nugget|western bold
+60|Western Saloon|wanted-poster paper, wood, horseshoe|#E9C46A,#E76F51,#2A9D8F,#3D2A12|wanted tag|western serif
+61|K-Pop Sparkle|holographic gradients, heart shapes|#FF6EC7,#7C83FD,#4DEEEA,#2B1055|heart|cute bold
+62|Samurai Gold|black lacquer + gold + red (bright accents)|#D62828,#FCBF49,#2A9D8F,#0D0D0D|katana plate|brush caps
+63|Panda Bamboo|bamboo, panda black/white, cute|#7BC950,#FFFFFF,#FF6F59,#141414|bamboo|cute round
+64|Robot Factory|conveyor belts, yellow/black|#FFD000,#3A86FF,#06D6A0,#1A1A1A|belt|industrial
+65|Sweet Donut|donut sprinkles frames|#FF8FAB,#FFB703,#8AC926,#4A1F0B|donut ring|sweet round
+66|Soda Pop|fizzy bubbles, bottle caps|#FF4D6D,#4CC9F0,#B5E48C,#260F14|bottle cap|fizzy round
+67|Watercolor|soft paint blots, bright pigments|#6EC6FF,#FF7BAC,#7EE081,#1F2A44|paint blot|hand script
+68|Chalkboard Bright|blue chalkboard, coloured chalk|#2B6CB0,#FFD23F,#3BCEAC,#0B1D33|chalk box|chalk hand
+69|Sticker Bomb|stickers with white borders overlapping|#FF5E5B,#00CECB,#FFED66,#1B1B1B|sticker|sticker bold
+70|Ancient Egypt|gold + lapis blue, hieroglyph bands|#F4B942,#1F4FBF,#2BB673,#2A1A05|cartouche|ancient caps
+71|Viking|wood shields, braided rope, runes|#C1773B,#2E6BD6,#F2C94C,#2B1609|round shield|norse bold
+72|Mecha Hangar|orange mecha armor plates, panel lines|#FF7A00,#2F80ED,#27AE60,#14171F|armor plate|mech caps
+73|Snow Globe|glass dome, snow sparkles, red base|#D7F1FF,#E63946,#2A9D8F,#16324F|dome|holiday serif
+74|Balloon Party|balloons, confetti, ribbons|#FF4D8D,#3EC1FF,#FFD23F,#2A0F3A|balloon|party round
+75|Ice Cream|scoops and waffle cone pattern|#FFB3C6,#9BF6FF,#CAFFBF,#5C2E0E|scoop|sweet round
+76|Garden Picnic|gingham cloth, wicker|#FF6B6B,#4ECDC4,#FFE66D,#3A2410|gingham|picnic round
+77|Lego-free Brick Neon|glossy neon bricks (not studs)|#FF2E63,#08D9D6,#F9ED69,#252A34|brick|bold
+78|Hologram|bright cyan holo panels, scanlines|#5CF2FF,#B44CFF,#FFE45C,#071B2E|holo tab|futuristic
+79|Mining Craft|ore blocks, pickaxe, cave gems (original)|#8D99AE,#FF9F1C,#2EC4B6,#1D1D1D|ore block|chunky
+80|Zen Garden Bright|raked sand, stone, sakura pink|#F7D6E0,#5BC0EB,#9BC53D,#2E2E3A|stone|calm brush
+81|Rocket Launch|rocket fins, flame buttons|#F1F5FF,#FF4B3E,#FFB400,#0D1B3D|rocket fin|space caps
+82|Treasure Chest|chest wood + gold corners|#B5651D,#FFD23F,#2EC4B6,#2D1606|chest lid|treasure serif
+83|Bee Stripes|yellow/black stripes, tiny wings|#FFD60A,#111111,#38B000,#000000|stripe pill|chubby
+84|Party Tropic Neon|bright pink/teal flamingo vibes|#FF5DA2,#00D2C6,#FFE156,#2A0830|flamingo|fun italic
+85|Paint Bucket|paint splats, drips, brush strokes|#FF4F79,#3A86FF,#FFBE0B,#1A1A1A|splat|hand bold
+86|Detective|manila folder, stamps, tape|#F2D492,#C0392B,#2E86AB,#2B2B2B|folder tab|typewriter
+87|Hot Air Balloon|patchwork fabric, baskets|#FF8C42,#3FA7D6,#59CD90,#3A1E0F|basket|airy round
+88|Kawaii Food|smiley faces on panels, blush cheeks|#FFB5A7,#FCD5CE,#B8F2E6,#5E3023|face blob|cute round
+89|Moon Base|grey-blue craters, bright lights|#AFC3E0,#FF6F3C,#45D483,#1B2541|crater|space round
+90|Volleyball Beach|beach ball panels|#FF595E,#1982C4,#FFCA3A,#0F1A2B|ball|sport round
+91|Gaming Console|controller buttons, D-pad corners|#5D5FEF,#FF5C8A,#3DDC97,#141432|ABXY|console bold
+92|Cactus Desert|cacti corners, sunset orange|#FF9E5E,#3FB950,#FF4D6D,#3A1A0A|cactus pad|western round
+93|Lantern Festival|red paper lanterns, gold tassels|#E63946,#FFB703,#06D6A0,#2B0505|lantern|festive brush
+94|Fishing Dock|wood dock, rope, buoy red/white|#4CC9F0,#F72585,#B5E48C,#10263D|buoy|nautical
+95|Crayon Kid|crayon scribbles, wobbly lines|#FFD23F,#3BCEAC,#EE4266,#2B2B2B|scribble|crayon hand
+96|Golf Green|grass, flag, dimpled ball|#6CCB5F,#FFFFFF,#FF6B6B,#123B16|dimple ball|clean sport
+97|Pet Shop|paw prints, bone buttons, collars|#FF9F80,#5EC8F2,#8BE38B,#3A1F14|paw|cute round
+98|Royal Cards|playing card suits, red/black, gold|#FFFFFF,#E63946,#2A9D8F,#111111|card|casino serif
+99|Crystal Prism|rainbow prism light, glass edges|#E0F7FF,#B983FF,#5CE1E6,#1E1E3F|prism|crisp bold

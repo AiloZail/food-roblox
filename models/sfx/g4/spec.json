@@ -1,0 +1,7 @@
+{
+ "name": "kruarimle_group4_diving",
+ "roles": [
+  { "name": "air_hiss", "query": "air valve hiss", "kind": "SoundEffect", "min_len": 0.3, "max_len": 3.0, "volume": 0.1 },
+  { "name": "boat_engine", "query": "boat engine start", "kind": "SoundEffect", "min_len": 1.0, "max_len": 6.0, "volume": 0.1 }
+ ]
+}

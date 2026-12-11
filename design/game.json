@@ -1,0 +1,982 @@
+{
+  "title": "KruaRimLe",
+  "slug": "Kruarimle",
+  "pitch": "Dive for real seafood, grow herbs and buy rice, then cook Thai dishes for a seaside restaurant at night; keep its stars above zero for 15 days or the whole run resets.",
+  "core_loop": [
+    "Morning: read tonight's forecast board, buy ingredients, appliances and upgrades, tend the garden, set up the kitchen",
+    "Afternoon: dive for what the forecast needs against an oxygen bar; bank catch in the boat hold or at the drop buoy",
+    "Evening: open the shop, seat customer groups, cook at stations, serve before patience runs out",
+    "Close: check quota, gain or lose stars, earn chef XP, save; every 3rd day pick 1 of 2 cards"
+  ],
+  "win_condition": "Survive day 15 with at least one star: open a new branch, keep 3 cards, continue into endless days.",
+  "lose_condition": "From day 4, stars drop below 0 (walkouts, wrong dishes, missed quota): the run resets; chef level and collection stay. Days 1-3 stars floor at 0.",
+  "players": {
+    "min": 1,
+    "max": 4
+  },
+  "session_minutes": 35,
+  "out_of_scope": [
+    "Robux purchases, game passes and any paid advantage",
+    "trading between players",
+    "hired staff NPCs (no staff is a design rule, appliances replace them)",
+    "more than the 3 MVP recipes plus 2 unlockable recipes in v1",
+    "global leaderboards",
+    "PvP or competing restaurants on one server",
+    "player-built free-form restaurant decoration beyond fixed appliance slots"
+  ],
+  "stages": {
+    "map": {
+      "spec": "design/map.json",
+      "status": "todo"
+    },
+    "meshes": {
+      "spec": "design/meshes.json",
+      "status": "todo"
+    },
+    "ui": {
+      "spec": "design/ui.json",
+      "status": "todo"
+    },
+    "animation": {
+      "spec": "design/animations.json",
+      "status": "todo"
+    },
+    "vfx": {
+      "spec": "design/vfx.json",
+      "status": "todo"
+    },
+    "sfx": {
+      "spec": "design/sfx.json",
+      "status": "todo"
+    }
+  },
+  "systems": [
+    {
+      "name": "DayCycleService",
+      "side": "server",
+      "owns": "current day number, phase (morning/dive/service/close) and phase timer"
+    },
+    {
+      "name": "RunStateService",
+      "side": "server",
+      "owns": "run state: money, stars, shop level, owned appliances and upgrades, held cards, quota progress, game over and franchise"
+    },
+    {
+      "name": "DiveService",
+      "side": "server",
+      "owns": "each diver's oxygen, bag and weight, the shared boat hold, blackout and buoy deposits"
+    },
+    {
+      "name": "GardenService",
+      "side": "server",
+      "owns": "garden plots: crop, water state and growth timer"
+    },
+    {
+      "name": "MarketService",
+      "side": "server",
+      "owns": "market stock and purchases (validated against money)"
+    },
+    {
+      "name": "KitchenService",
+      "side": "server",
+      "owns": "station contents, cooking timers, held plate per player and the shared fridge"
+    },
+    {
+      "name": "CustomerService",
+      "side": "server",
+      "owns": "tonight's forecast, customer groups, seating, orders, shared patience per group and payment"
+    },
+    {
+      "name": "ProgressService",
+      "side": "server",
+      "owns": "persistent chef XP and level, unlocks and the ingredient collection book (DataStore) plus the end-of-day run save"
+    },
+    {
+      "name": "HudController",
+      "side": "client",
+      "owns": "display only: oxygen, stars, money, clock, quota and the order bubbles"
+    },
+    {
+      "name": "InteractController",
+      "side": "client",
+      "owns": "input only: prompts for pick up, cook, serve, catch; sends requests the server validates"
+    }
+  ],
+  "config": {
+    "Phases": {
+      "MorningMaxSeconds": 120,
+      "MorningEndsWhenAllReady": true,
+      "DiveSeconds": 240,
+      "ServiceSeconds": 300,
+      "CloseSeconds": 30
+    },
+    "Run": {
+      "DaysPerRun": 15,
+      "CardEveryDays": 3,
+      "CardChoices": 2,
+      "FranchiseKeepCards": 3,
+      "StartMoney": 100
+    },
+    "Stars": {
+      "Start": 0,
+      "Max": 5,
+      "QuotaMet": 0.5,
+      "NoWalkoutBonus": 0.5,
+      "CriticServed": 1,
+      "Walkout": -0.5,
+      "WrongDish": -0.25,
+      "MissedQuota": -1,
+      "CriticMissed": -1,
+      "GameOverBelow": 0,
+      "ProtectedDays": 3
+    },
+    "Oxygen": {
+      "Tank": 100,
+      "DrainPerSecond": 1.0,
+      "WarnFractions": [
+        0.3,
+        0.1
+      ],
+      "ZoneDrainMultiplier": {
+        "Shallow": 1.0,
+        "Reef": 1.5,
+        "Deep": 2.2
+      }
+    },
+    "Zones": {
+      "Shallow": {
+        "MinDepth": 0,
+        "MaxDepth": 30
+      },
+      "Reef": {
+        "MinDepth": 30,
+        "MaxDepth": 70
+      },
+      "Deep": {
+        "MinDepth": 70,
+        "MaxDepth": 120
+      }
+    },
+    "Carry": {
+      "BagCapacityKg": 10,
+      "BoatHoldKg": 30,
+      "OverweightSpeedMultiplier": 0.6,
+      "SwimSpeed": 16
+    },
+    "SeaItems": {
+      "Shrimp": {
+        "WeightKg": 0.5,
+        "Zone": "Shallow",
+        "MaxAlive": 24
+      },
+      "SeaBass": {
+        "WeightKg": 2,
+        "Zone": "Reef",
+        "MaxAlive": 12
+      },
+      "Squid": {
+        "WeightKg": 1,
+        "Zone": "Reef",
+        "MaxAlive": 16
+      }
+    },
+    "Garden": {
+      "Plots": 6,
+      "Crops": {
+        "HolyBasil": {
+          "GrowSeconds": 60,
+          "Yield": 3
+        },
+        "Chili": {
+          "GrowSeconds": 90,
+          "Yield": 2
+        },
+        "Lime": {
+          "GrowSeconds": 120,
+          "Yield": 2
+        }
+      }
+    },
+    "Market": {
+      "Rice": 5,
+      "Salt": 3
+    },
+    "Recipes": {
+      "GrilledShrimp": {
+        "Ingredients": [
+          "Shrimp"
+        ],
+        "Station": "CharcoalGrill",
+        "CookSeconds": 8,
+        "Price": 20
+      },
+      "SaltCrustedSeaBass": {
+        "Ingredients": [
+          "SeaBass",
+          "Salt"
+        ],
+        "Station": "CharcoalGrill",
+        "CookSeconds": 12,
+        "Price": 45
+      },
+      "BasilSquidRice": {
+        "Ingredients": [
+          "Squid",
+          "HolyBasil",
+          "Chili",
+          "Rice"
+        ],
+        "Station": "Wok",
+        "CookSeconds": 10,
+        "Price": 50,
+        "RequiresAppliance": "WokBurner"
+      }
+    },
+    "Customers": {
+      "PatienceSecondsPerStage": [
+        60,
+        45,
+        35,
+        35
+      ],
+      "Stages": [
+        "WaitTable",
+        "WaitOrder",
+        "WaitFood"
+      ],
+      "MaxTipFraction": 0.5,
+      "GroupsDay1": 4,
+      "GroupsDay15": 14,
+      "GroupSizeMaxByDay": [
+        {
+          "FromDay": 1,
+          "Max": 2
+        },
+        {
+          "FromDay": 6,
+          "Max": 3
+        },
+        {
+          "FromDay": 11,
+          "Max": 4
+        }
+      ],
+      "PlayerCountMultiplier": [
+        1,
+        1.5,
+        2,
+        2.5
+      ],
+      "ForecastVariancePerDish": 1
+    },
+    "RewardMultiplier": [
+      1,
+      1.5,
+      2,
+      2
+    ],
+    "ShopLevels": [
+      {
+        "Level": 1,
+        "Tables": 2,
+        "ApplianceSlots": 3,
+        "UpgradeCost": 0
+      },
+      {
+        "Level": 2,
+        "Tables": 4,
+        "ApplianceSlots": 5,
+        "UpgradeCost": 150
+      },
+      {
+        "Level": 3,
+        "Tables": 6,
+        "ApplianceSlots": 7,
+        "UpgradeCost": 400
+      },
+      {
+        "Level": 4,
+        "Tables": 8,
+        "ApplianceSlots": 9,
+        "UpgradeCost": 900
+      },
+      {
+        "Level": 5,
+        "Tables": 10,
+        "ApplianceSlots": 12,
+        "UpgradeCost": 1800
+      }
+    ],
+    "ChefXp": {
+      "PerDaySurvived": 50,
+      "PerDishServed": 5,
+      "PerRareItem": 20,
+      "XpToNextLevelPerLevel": 100,
+      "MaxLevel": 20,
+      "FranchiseXpMultiplier": 1.5,
+      "CriticXpMultiplier": 2
+    },
+    "QuotaServedFraction": [
+      {
+        "FromDay": 1,
+        "Fraction": 0.6
+      },
+      {
+        "FromDay": 6,
+        "Fraction": 0.7
+      },
+      {
+        "FromDay": 11,
+        "Fraction": 0.8
+      }
+    ],
+    "StarterKit": {
+      "Appliances": [
+        "CharcoalGrill",
+        "CuttingBoard",
+        "RiceCooker",
+        "Fridge",
+        "ServingCounter"
+      ],
+      "Recipes": [
+        "GrilledShrimp",
+        "SaltCrustedSeaBass"
+      ]
+    },
+    "Shop": {
+      "Appliances": {
+        "WokBurner": {
+          "Tiers": [
+            80
+          ],
+          "Effect": "unlocks BasilSquidRice"
+        },
+        "CharcoalGrillExtra": {
+          "Tiers": [
+            60,
+            150,
+            300
+          ],
+          "Effect": "+1 grill slot per tier"
+        },
+        "RiceCookerBig": {
+          "Tiers": [
+            50,
+            120
+          ],
+          "Effect": "rice portions per cook 4 -> 8 -> 12"
+        },
+        "Tray": {
+          "Tiers": [
+            70,
+            180
+          ],
+          "Effect": "carry 2 -> 3 plates"
+        },
+        "DoorBell": {
+          "Tiers": [
+            40,
+            100
+          ],
+          "Effect": "+10 / +20 seconds WaitTable patience"
+        },
+        "SharpKnife": {
+          "Tiers": [
+            45,
+            110,
+            220
+          ],
+          "Effect": "chop 15% / 30% / 45% faster"
+        },
+        "FridgeByStove": {
+          "Tiers": [
+            40
+          ],
+          "Effect": "a fridge next to the stove"
+        }
+      },
+      "DiveUpgrades": {
+        "OxygenTank": {
+          "Tiers": [
+            60,
+            150,
+            300
+          ],
+          "Effect": "+15% oxygen per tier"
+        },
+        "Bag": {
+          "Tiers": [
+            50,
+            120,
+            250
+          ],
+          "Effect": "+3 kg per tier"
+        },
+        "BoatHold": {
+          "Tiers": [
+            40,
+            100,
+            200
+          ],
+          "Effect": "+15 kg per tier"
+        },
+        "Fins": {
+          "Tiers": [
+            55,
+            130,
+            260
+          ],
+          "Effect": "+10% swim speed per tier"
+        }
+      },
+      "RecipePrice": 100,
+      "ShopLevelCost": [
+        0,
+        150,
+        400,
+        900,
+        1800
+      ],
+      "Catalogue": "fixed"
+    },
+    "Cards": {
+      "OfferEveryDays": 3,
+      "OfferShape": [
+        "Menu",
+        "Event"
+      ],
+      "Menu": [
+        "TomYumGoong",
+        "PapayaCrabSalad",
+        "ShrimpFriedRice",
+        "FriedMackerel"
+      ],
+      "Event": {
+        "TouristSeason": {
+          "CustomerMul": 1.3,
+          "PatienceMul": 0.85,
+          "MoneyMul": 1.2
+        },
+        "Monsoon": {
+          "SeaVisibilityMul": 0.6,
+          "HotDishMoneyMul": 1.2
+        },
+        "NeighbourAuntie": {
+          "FreeRice": true,
+          "RequiresRecipe": "RiceSoup"
+        },
+        "OnlineReviewer": {
+          "FastServeStars": 0.25,
+          "SlowServeStars": -0.25
+        },
+        "LongHoliday": {
+          "GroupSizeBonus": 1,
+          "TipMul": 1.5
+        },
+        "MorningMarket": {
+          "MarketPriceMul": 0.7,
+          "MorningSecondsDelta": -30
+        },
+        "HighTide": {
+          "OxygenDrainMul": 1.1,
+          "RareSpawnMul": 2
+        },
+        "RegularGuest": {
+          "InfinitePatienceGroups": 1,
+          "SameOrder": true
+        }
+      }
+    },
+    "ChefUnlocks": [
+      "",
+      "",
+      "Lemongrass",
+      "Recipe:TomYumGoong",
+      "Cosmetic:ChefOutfitColor",
+      "Zone:Deep",
+      "Crab+Papaya",
+      "Recipe:PapayaCrabSalad",
+      "Egg+FishSauce",
+      "Recipe:ShrimpFriedRice",
+      "Mussel",
+      "Cosmetic:Lanterns",
+      "Card:FriedMackerel",
+      "Cosmetic:Apron",
+      "Card:Monsoon",
+      "Cosmetic:ShopSign",
+      "Card:HighTide",
+      "Cosmetic:Hat",
+      "Card:RegularGuest",
+      "Cosmetic:BoatPaint",
+      "Cosmetic:GoldenWok"
+    ],
+    "Critic": {
+      "Day": 15,
+      "OrdersMostExpensive": true,
+      "PatienceMul": 0.5
+    },
+    "Endless": {
+      "ExtraGroupsPerDay": 1,
+      "PatienceMulPerDay": 0.98,
+      "FranchiseAnyTime": true,
+      "FranchiseKeepCards": 3
+    },
+    "CookingMiniGame": {
+      "StepSeconds": [
+        2,
+        3
+      ],
+      "Kinds": {
+        "Chop": "tap to the beat",
+        "Flip": "press when the colour is right",
+        "Stir": "circle the stick"
+      },
+      "GoodSpeedMul": 0.7,
+      "GoodTipBonus": 0.1,
+      "FailBurns": false,
+      "FailStars": 0,
+      "Skippable": true
+    },
+    "Tuning": {
+      "HandCapacity": 4,
+      "EatSeconds": 10,
+      "ServiceSpawnFraction": 0.8,
+      "CardChoiceSeconds": 20,
+      "SurfaceRefillPerSecond": 25,
+      "FishRespawnSeconds": 8,
+      "PromptDistance": 8,
+      "TickSeconds": 0.25,
+      "GrillSlotsBase": 1,
+      "FastServePatienceFraction": 0.5,
+      "SummarySeconds": 8
+    },
+    "UpgradeEffects": {
+      "OxygenTankPerTier": 0.15,
+      "BagKgPerTier": 3,
+      "BoatHoldKgPerTier": 15,
+      "FinsSpeedPerTier": 0.1,
+      "SharpKnifeCookFasterPerTier": 0.15,
+      "DoorBellSecondsPerTier": 10,
+      "TrayPlatesByTier": [
+        1,
+        2,
+        3
+      ],
+      "RicePortionsByTier": [
+        4,
+        8,
+        12
+      ]
+    }
+  },
+  "publish": {
+    "universe_id": null,
+    "place_id": null
+  },
+  "plan": {
+    "overview": "KruaRimLe (ครัวริมเล). Co-op restaurant roguelite with diving, Roblox, PC and mobile, age 9+, 1-4 players.",
+    "pitch_and_usp": "Your catch becomes your menu. Roblox fishing games turn fish into coins and Roblox restaurant games are idle tycoons or arena rushes; this is the only one where what you dive for is what you serve, inside a 15-day run with real stakes.",
+    "core_concept": "0 min: dive and grab shrimp, grill it, serve the first customer. 5 min: first full day, first appliance bought, learn the boat hold and buoy. 30 min: day 3 card pick, a second recipe, a bigger shop. Tomorrow: chef level unlocks a new recipe or dive zone to try in a new run.",
+    "player_experience": "Calm seaside mornings planning from the forecast, tense dives where oxygen forces a choice to bank or push deeper, a busy but readable evening rush, and something new to buy or unlock every day or two. First win: first served plate inside 3 minutes of joining.",
+    "audience": "Casual and social Roblox players: fishing-game fans and friend groups of 2-4 who like co-op cooking.",
+    "market": "Looked at Restaurant Tycoon 2/3, Cook Burgers, UnderCooked, SERVICE, Fisch, Fish It!, Abyss and Dive Down (see design/research.md). Fishing is huge but ends in coins; restaurant games lack stakes or a world. Gap: catch-to-menu roguelite.",
+    "mechanics": "Swim and dive with oxygen and bag weight; catch by prompt; boat hold and drop buoy; garden plant/water/harvest; morning forecast board; morning shop for ingredients, appliances and upgrades; kitchen stations with timed cooking; carry one plate; seat and serve customer groups; stars as life; money; cards every 3 days; shop level upgrades. No rent. Cooking steps are short Cooking-Mama-feel mini-games (chop, flip, stir): good = faster and a tip bonus, miss = slower only, skippable.",
+    "progression": "Short: tonight's forecast and quota, stars climbing from 0 toward 5. Medium: cheap first-tier appliances and dive upgrades, pricier higher tiers, shop level 1-5 and cards inside the 15-day run. Long: chef level 1-20 unlocks recipes, ingredients, zones, cards and cosmetics (options, never raw power) plus the collection book.",
+    "content": "Sea: shrimp, sea bass, squid (later crab, mussel). Garden: holy basil, chili, lime (later lemongrass, papaya). Market: rice, salt. Dishes: grilled shrimp, salt-crusted sea bass, basil squid with rice (unlock: papaya crab salad, tom yum). NPCs: seated customers with patience bars, one food critic on day 15. Appliances: charcoal grill, wok burner, rice cooker, fridge, serving counter.",
+    "world": "One beach map: restaurant (always open, theme warm wood stall), garden behind it, market stall, pier with boat. Sea zones: Shallow 0-30 (easy, shrimp), Reef 30-70 (sea bass, squid), Deep 70-120 (rare items, locked until chef level unlock).",
+    "story": "You take over a small seaside stall from your grandmother and grow it into a beachfront restaurant. Kept to one intro line.",
+    "ui_ux": "Screens: HUD (oxygen, stars, money, clock, quota), forecast board, morning shop, carry bag and boat hold, order bubbles over customers, end-of-day summary, card pick, collection book, game over. Common actions take one press via proximity prompts.",
+    "tutorial": "Day 1 is the tutorial: arrow to the market (buy rice), to the garden (water basil), to the boat, dive to catch 3 shrimp, return, grill one, serve the waiting customer. Hints stop once each step is done once.",
+    "art_direction": "Style chosen by the user from three test images (A low-poly, B stud, C rounded toy; prompts in design/prompts/01-style-test.md). Ingredients, dishes and props in Blender; buildings in Parts; sea and beach in Terrain. Customer look decided by the user. Every asset follows design/PROFILE.md once the user picks.",
+    "audio": "Music: chill lo-fi in morning, soft underwater ambience while diving, upbeat lo-fi during service, calm close. SFX: waves, gulls, bubbles, oxygen warning, catch, sizzle, plate down, bell, coins, angry customer, star lost, game over.",
+    "technical_architecture": "Knit services listed in systems; plain RemoteEvents in shared/Net; every tunable in shared/Config generated from game.json; pure rules (stars, quota, oxygen, recipes, forecast) in shared/Core with lune specs.",
+    "data_saving": "DataStore keeps chef XP/level, unlocks, collection book and the run snapshot written at the end of each day. On load failure the player plays with defaults and saving is disabled for that session with a visible notice, so a good save is never overwritten.",
+    "security": "Server owns money, stars, oxygen, inventory and cooking. Server checks distance to station/fish/customer, cooldowns, recipe ingredients held, money before purchase; the client only sends intents.",
+    "multiplayer": "One restaurant per server, 1-4 players sharing it. Difficulty and rewards scale with players present at phase start. A player who leaves drops what they hold at the counter; the run continues for the rest.",
+    "monetisation": {
+      "declined": "no Robux in v1; out_of_scope says no paid advantage"
+    },
+    "economy": "Money enters from dish prices plus tips (faster serve = bigger tip). It leaves through market ingredients, appliances, upgrades and shop levels bought in the morning. No rent. Resets with the run. XP is earned only, never spent.",
+    "retention": "Chef level unlocks new recipes and zones to try, collection book completion, and endless days after day 15 with franchise cards.",
+    "social": {
+      "declined": "co-op on one server is the social feature; no trading, leaderboards or parties in v1"
+    }
+  },
+  "asset_plan": [
+    {
+      "entity": "beach world",
+      "needs": [
+        {
+          "stage": "map",
+          "name": "BeachMap",
+          "why": "restaurant, garden, market, pier and three sea zones must be reachable"
+        }
+      ]
+    },
+    {
+      "entity": "sea ingredients",
+      "needs": [
+        {
+          "stage": "meshes",
+          "name": "Shrimp",
+          "why": "Shrimp is caught underwater and carried"
+        },
+        {
+          "stage": "meshes",
+          "name": "SeaBass",
+          "why": "SeaBass is caught underwater and carried"
+        },
+        {
+          "stage": "meshes",
+          "name": "Squid",
+          "why": "Squid is caught underwater and carried"
+        }
+      ]
+    },
+    {
+      "entity": "garden and market ingredients",
+      "needs": [
+        {
+          "stage": "meshes",
+          "name": "HolyBasil",
+          "why": "HolyBasil is harvested or bought and used in a recipe"
+        },
+        {
+          "stage": "meshes",
+          "name": "Chili",
+          "why": "Chili is harvested or bought and used in a recipe"
+        },
+        {
+          "stage": "meshes",
+          "name": "Lime",
+          "why": "Lime is harvested or bought and used in a recipe"
+        },
+        {
+          "stage": "meshes",
+          "name": "RiceSack",
+          "why": "RiceSack is harvested or bought and used in a recipe"
+        },
+        {
+          "stage": "meshes",
+          "name": "SaltJar",
+          "why": "SaltJar is harvested or bought and used in a recipe"
+        }
+      ]
+    },
+    {
+      "entity": "dishes",
+      "needs": [
+        {
+          "stage": "meshes",
+          "name": "GrilledShrimp",
+          "why": "GrilledShrimp is carried on a plate and served"
+        },
+        {
+          "stage": "meshes",
+          "name": "SaltCrustedSeaBass",
+          "why": "SaltCrustedSeaBass is carried on a plate and served"
+        },
+        {
+          "stage": "meshes",
+          "name": "BasilSquidRice",
+          "why": "BasilSquidRice is carried on a plate and served"
+        }
+      ]
+    },
+    {
+      "entity": "kitchen",
+      "needs": [
+        {
+          "stage": "meshes",
+          "name": "CharcoalGrill",
+          "why": "CharcoalGrill is a cooking or storage station"
+        },
+        {
+          "stage": "meshes",
+          "name": "WokBurner",
+          "why": "WokBurner is a cooking or storage station"
+        },
+        {
+          "stage": "meshes",
+          "name": "RiceCooker",
+          "why": "RiceCooker is a cooking or storage station"
+        },
+        {
+          "stage": "meshes",
+          "name": "Fridge",
+          "why": "Fridge is a cooking or storage station"
+        },
+        {
+          "stage": "meshes",
+          "name": "ServingCounter",
+          "why": "ServingCounter is a cooking or storage station"
+        }
+      ]
+    },
+    {
+      "entity": "restaurant furniture",
+      "needs": [
+        {
+          "stage": "meshes",
+          "name": "Table",
+          "why": "Table is placed in the shop"
+        },
+        {
+          "stage": "meshes",
+          "name": "Chair",
+          "why": "Chair is placed in the shop"
+        },
+        {
+          "stage": "meshes",
+          "name": "ShopSign",
+          "why": "ShopSign is placed in the shop"
+        },
+        {
+          "stage": "meshes",
+          "name": "Lantern",
+          "why": "Lantern is placed in the shop"
+        }
+      ]
+    },
+    {
+      "entity": "sea props",
+      "needs": [
+        {
+          "stage": "meshes",
+          "name": "DropBuoy",
+          "why": "DropBuoy is part of the dive loop or the reef"
+        },
+        {
+          "stage": "meshes",
+          "name": "Boat",
+          "why": "Boat is part of the dive loop or the reef"
+        },
+        {
+          "stage": "meshes",
+          "name": "CoralRock",
+          "why": "CoralRock is part of the dive loop or the reef"
+        }
+      ]
+    },
+    {
+      "entity": "player",
+      "needs": [
+        {
+          "stage": "animation",
+          "name": "Swim",
+          "why": "the diver swims underwater"
+        },
+        {
+          "stage": "animation",
+          "name": "CarryPlate",
+          "why": "a player holds a plate while walking"
+        },
+        {
+          "stage": "animation",
+          "name": "Chop",
+          "why": "player chops basil, chili and lime on the cutting board, big readable knife rhythm"
+        },
+        {
+          "stage": "animation",
+          "name": "GrillFlip",
+          "why": "player flips shrimp or fish on the charcoal grill"
+        },
+        {
+          "stage": "animation",
+          "name": "WokToss",
+          "why": "player tosses basil squid in the wok with a flame burst"
+        },
+        {
+          "stage": "animation",
+          "name": "RiceScoop",
+          "why": "player scoops rice from the cooker onto a plate"
+        },
+        {
+          "stage": "animation",
+          "name": "Plating",
+          "why": "player finishes a dish with a flourish before carrying it"
+        }
+      ]
+    },
+    {
+      "entity": "customer",
+      "needs": [
+        {
+          "stage": "animation",
+          "name": "Eat",
+          "why": "seated customer eats"
+        },
+        {
+          "stage": "animation",
+          "name": "Happy",
+          "why": "served fast"
+        },
+        {
+          "stage": "animation",
+          "name": "Angry",
+          "why": "walks out after waiting"
+        }
+      ]
+    },
+    {
+      "entity": "effects",
+      "needs": [
+        {
+          "stage": "vfx",
+          "name": "Bubbles",
+          "why": "diver breath underwater"
+        },
+        {
+          "stage": "vfx",
+          "name": "Steam",
+          "why": "cooked dish is ready"
+        },
+        {
+          "stage": "vfx",
+          "name": "GrillSmoke",
+          "why": "grill is cooking"
+        },
+        {
+          "stage": "vfx",
+          "name": "RareSparkle",
+          "why": "rare item underwater"
+        },
+        {
+          "stage": "vfx",
+          "name": "StarLoss",
+          "why": "a star is lost"
+        },
+        {
+          "stage": "vfx",
+          "name": "WokFlame",
+          "why": "flame burst on a good wok toss"
+        },
+        {
+          "stage": "vfx",
+          "name": "ChopBits",
+          "why": "herb pieces fly on each chop"
+        }
+      ]
+    },
+    {
+      "entity": "screens",
+      "needs": [
+        {
+          "stage": "ui",
+          "name": "Hud",
+          "why": "oxygen, stars, money, clock, quota"
+        },
+        {
+          "stage": "ui",
+          "name": "CarryBag",
+          "why": "what the diver holds, its weight, and the boat hold"
+        },
+        {
+          "stage": "ui",
+          "name": "OrderBubble",
+          "why": "what a customer ordered and patience"
+        },
+        {
+          "stage": "ui",
+          "name": "DaySummary",
+          "why": "quota, stars, money and XP at close"
+        },
+        {
+          "stage": "ui",
+          "name": "CardPick",
+          "why": "1 of 2 cards every 3 days"
+        },
+        {
+          "stage": "ui",
+          "name": "CollectionBook",
+          "why": "ingredient cards"
+        },
+        {
+          "stage": "ui",
+          "name": "GameOver",
+          "why": "run reset screen"
+        },
+        {
+          "stage": "ui",
+          "name": "ForecastBoard",
+          "why": "tonight's groups and dish counts shown in the morning"
+        },
+        {
+          "stage": "ui",
+          "name": "MorningShop",
+          "why": "buy ingredients, appliances, upgrades and shop levels"
+        }
+      ]
+    },
+    {
+      "entity": "sound",
+      "needs": [
+        {
+          "stage": "sfx",
+          "name": "Waves",
+          "why": "beach ambience"
+        },
+        {
+          "stage": "sfx",
+          "name": "Gulls",
+          "why": "beach ambience"
+        },
+        {
+          "stage": "sfx",
+          "name": "Bubbles",
+          "why": "underwater"
+        },
+        {
+          "stage": "sfx",
+          "name": "OxygenWarning",
+          "why": "30% and 10% warnings"
+        },
+        {
+          "stage": "sfx",
+          "name": "Catch",
+          "why": "an item is caught"
+        },
+        {
+          "stage": "sfx",
+          "name": "Sizzle",
+          "why": "food on the grill or wok"
+        },
+        {
+          "stage": "sfx",
+          "name": "PlateDown",
+          "why": "a dish is served"
+        },
+        {
+          "stage": "sfx",
+          "name": "Bell",
+          "why": "a customer arrives"
+        },
+        {
+          "stage": "sfx",
+          "name": "Coins",
+          "why": "payment"
+        },
+        {
+          "stage": "sfx",
+          "name": "Angry",
+          "why": "customer walks out"
+        },
+        {
+          "stage": "sfx",
+          "name": "StarLost",
+          "why": "a star is lost"
+        },
+        {
+          "stage": "sfx",
+          "name": "MusicChill",
+          "why": "morning and close"
+        },
+        {
+          "stage": "sfx",
+          "name": "MusicService",
+          "why": "evening rush"
+        }
+      ]
+    }
+  ]
+}

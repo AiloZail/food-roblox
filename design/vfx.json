@@ -1,0 +1,40 @@
+{
+ "effects": [
+  {
+   "name": "Bubbles",
+   "purpose": "diver breath underwater",
+   "from": "a recipe harvested into your own roblox-vfx library"
+  },
+  {
+   "name": "Steam",
+   "purpose": "cooked dish is ready",
+   "from": "a recipe harvested into your own roblox-vfx library"
+  },
+  {
+   "name": "GrillSmoke",
+   "purpose": "grill is cooking",
+   "from": "a recipe harvested into your own roblox-vfx library"
+  },
+  {
+   "name": "RareSparkle",
+   "purpose": "rare item underwater",
+   "from": "a recipe harvested into your own roblox-vfx library"
+  },
+  {
+   "name": "StarLoss",
+   "purpose": "a star is lost",
+   "from": "a recipe harvested into your own roblox-vfx library"
+  },
+  {
+   "name": "WokFlame",
+   "purpose": "flame burst on a good wok toss",
+   "from": "a recipe harvested into your own roblox-vfx library"
+  },
+  {
+   "name": "ChopBits",
+   "purpose": "herb pieces fly on each chop",
+   "from": "a recipe harvested into your own roblox-vfx library"
+  }
+ ],
+ "note": "roblox-vfx. Harvest effects, never generate them from scratch."
+}

@@ -1,0 +1,110 @@
+--!strict
+-- Customers: how many groups tonight, their sizes and orders, patience and tips.
+-- Randomness comes in as `rng(lo, hi) -> integer` so specs can pin it.
+
+local Forecast = {}
+
+export type Group = { size: number, orders: { string } }
+
+local function playerIndex(players: number, list: { any }): any
+	return list[math.clamp(players, 1, #list)]
+end
+
+--- Number of groups on `day` for `players` players (before card multipliers).
+function Forecast.groupCount(
+	day: number,
+	players: number,
+	cfg: any,
+	endless: any,
+	runDays: number
+): number
+	local d = math.clamp(day, 1, runDays)
+	local t = if runDays > 1 then (d - 1) / (runDays - 1) else 0
+	local base = cfg.GroupsDay1 + (cfg.GroupsDay15 - cfg.GroupsDay1) * t
+	if day > runDays then
+		base += (day - runDays) * endless.ExtraGroupsPerDay
+	end
+	return math.max(1, math.floor(base * playerIndex(players, cfg.PlayerCountMultiplier) + 0.5))
+end
+
+function Forecast.maxGroupSize(day: number, rows: { { FromDay: number, Max: number } }): number
+	local m = 1
+	for _, row in rows do
+		if day >= row.FromDay then
+			m = row.Max
+		end
+	end
+	return m
+end
+
+--- Seconds of patience per stage. Endless days shave a fraction off each day.
+function Forecast.patience(
+	players: number,
+	day: number,
+	cfg: any,
+	endless: any,
+	runDays: number
+): number
+	local p = playerIndex(players, cfg.PatienceSecondsPerStage)
+	if day > runDays then
+		p *= endless.PatienceMulPerDay ^ (day - runDays)
+	end
+	return p
+end
+
+--- Build tonight's groups. Every member orders one dish from `menu`.
+function Forecast.groups(
+	count: number,
+	maxSize: number,
+	sizeBonus: number,
+	menu: { string },
+	rng: (number, number) -> number
+): { Group }
+	local out = {}
+	if #menu == 0 then
+		return out
+	end
+	for _ = 1, count do
+		local size = math.min(rng(1, maxSize) + sizeBonus, 4)
+		local orders = {}
+		for _ = 1, size do
+			table.insert(orders, menu[rng(1, #menu)])
+		end
+		table.insert(out, { size = size, orders = orders })
+	end
+	return out
+end
+
+--- Dish counts the board shows: true count +/- variance, never below 0.
+function Forecast.board(
+	groups: { Group },
+	variance: number,
+	rng: (number, number) -> number
+): { [string]: number }
+	local truth: { [string]: number } = {}
+	for _, g in groups do
+		for _, dish in g.orders do
+			truth[dish] = (truth[dish] or 0) + 1
+		end
+	end
+	local shown = {}
+	for dish, n in truth do
+		shown[dish] = math.max(0, n + rng(-variance, variance))
+	end
+	return shown
+end
+
+function Forecast.customers(groups: { Group }): number
+	local n = 0
+	for _, g in groups do
+		n += g.size
+	end
+	return n
+end
+
+--- Tip for one dish, scaled by how much patience was left (0..1).
+function Forecast.tip(price: number, patienceLeft: number, maxTipFraction: number): number
+	return math.floor(price * maxTipFraction * math.clamp(patienceLeft, 0, 1) + 0.5)
+end
+
+return Forecast

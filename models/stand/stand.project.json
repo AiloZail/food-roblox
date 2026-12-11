@@ -1,0 +1,6 @@
+{ "name": "StandPack", "tree": { "$className": "Folder",
+  "Shared": { "$path": "../../src/shared" },
+  "StandKit": { "$className": "Folder",
+    "StandItems": { "$path": "StandItems.luau" },
+    "StandBuild": { "$path": "StandBuild.luau" } },
+  "StandDemo": { "$path": "StandDemo.client.luau" } } }

@@ -1,0 +1,50 @@
+{
+ "screens": [
+  {
+   "name": "Hud",
+   "purpose": "oxygen, stars, money, clock, quota",
+   "elements": []
+  },
+  {
+   "name": "CarryBag",
+   "purpose": "what the diver holds, its weight, and the boat hold",
+   "elements": []
+  },
+  {
+   "name": "OrderBubble",
+   "purpose": "what a customer ordered and patience",
+   "elements": []
+  },
+  {
+   "name": "DaySummary",
+   "purpose": "quota, stars, money and XP at close",
+   "elements": []
+  },
+  {
+   "name": "CardPick",
+   "purpose": "1 of 2 cards every 3 days",
+   "elements": []
+  },
+  {
+   "name": "CollectionBook",
+   "purpose": "ingredient cards",
+   "elements": []
+  },
+  {
+   "name": "GameOver",
+   "purpose": "run reset screen",
+   "elements": []
+  },
+  {
+   "name": "ForecastBoard",
+   "purpose": "tonight's groups and dish counts shown in the morning",
+   "elements": []
+  },
+  {
+   "name": "MorningShop",
+   "purpose": "buy ingredients, appliances, upgrades and shop levels",
+   "elements": []
+  }
+ ],
+ "note": "roblox-ui or folk-stud-ui spec, chosen with the style. Elements filled in section 3 from an approved mockup."
+}

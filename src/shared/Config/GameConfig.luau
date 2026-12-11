@@ -1,0 +1,478 @@
+--!strict
+-- GENERATED FILE - DO NOT EDIT BY HAND.
+-- Source: design/game.json `config`
+-- Regenerate: python ~/.claude/skills/create-roblox-game/scripts/gen_config.py --dir <game>
+-- Every tunable in the game lives here, so a balance pass is a data edit to the
+-- contract and never a code edit. `gen_config.py --check` fails if this file and
+-- the contract have drifted apart.
+
+local GameConfig = {
+	Phases = {
+		MorningMaxSeconds = 120,
+		MorningEndsWhenAllReady = true,
+		DiveSeconds = 240,
+		ServiceSeconds = 300,
+		CloseSeconds = 30,
+	},
+	Run = {
+		DaysPerRun = 15,
+		CardEveryDays = 3,
+		CardChoices = 2,
+		FranchiseKeepCards = 3,
+		StartMoney = 100,
+	},
+	Stars = {
+		Start = 0,
+		Max = 5,
+		QuotaMet = 0.5,
+		NoWalkoutBonus = 0.5,
+		CriticServed = 1,
+		Walkout = -0.5,
+		WrongDish = -0.25,
+		MissedQuota = -1,
+		CriticMissed = -1,
+		GameOverBelow = 0,
+		ProtectedDays = 3,
+	},
+	Oxygen = {
+		Tank = 100,
+		DrainPerSecond = 1,
+		WarnFractions = {
+			0.3,
+			0.1,
+		},
+		ZoneDrainMultiplier = {
+			Shallow = 1,
+			Reef = 1.5,
+			Deep = 2.2,
+		},
+	},
+	Zones = {
+		Shallow = {
+			MinDepth = 0,
+			MaxDepth = 30,
+		},
+		Reef = {
+			MinDepth = 30,
+			MaxDepth = 70,
+		},
+		Deep = {
+			MinDepth = 70,
+			MaxDepth = 120,
+		},
+	},
+	Carry = {
+		BagCapacityKg = 10,
+		BoatHoldKg = 30,
+		OverweightSpeedMultiplier = 0.6,
+		SwimSpeed = 16,
+	},
+	SeaItems = {
+		Shrimp = {
+			WeightKg = 0.5,
+			Zone = "Shallow",
+			MaxAlive = 24,
+		},
+		SeaBass = {
+			WeightKg = 2,
+			Zone = "Reef",
+			MaxAlive = 12,
+		},
+		Squid = {
+			WeightKg = 1,
+			Zone = "Reef",
+			MaxAlive = 16,
+		},
+	},
+	Garden = {
+		Plots = 6,
+		Crops = {
+			HolyBasil = {
+				GrowSeconds = 60,
+				Yield = 3,
+			},
+			Chili = {
+				GrowSeconds = 90,
+				Yield = 2,
+			},
+			Lime = {
+				GrowSeconds = 120,
+				Yield = 2,
+			},
+		},
+	},
+	Market = {
+		Rice = 5,
+		Salt = 3,
+	},
+	Recipes = {
+		GrilledShrimp = {
+			Ingredients = {
+				"Shrimp",
+			},
+			Station = "CharcoalGrill",
+			CookSeconds = 8,
+			Price = 20,
+		},
+		SaltCrustedSeaBass = {
+			Ingredients = {
+				"SeaBass",
+				"Salt",
+			},
+			Station = "CharcoalGrill",
+			CookSeconds = 12,
+			Price = 45,
+		},
+		BasilSquidRice = {
+			Ingredients = {
+				"Squid",
+				"HolyBasil",
+				"Chili",
+				"Rice",
+			},
+			Station = "Wok",
+			CookSeconds = 10,
+			Price = 50,
+			RequiresAppliance = "WokBurner",
+		},
+	},
+	Customers = {
+		PatienceSecondsPerStage = {
+			60,
+			45,
+			35,
+			35,
+		},
+		Stages = {
+			"WaitTable",
+			"WaitOrder",
+			"WaitFood",
+		},
+		MaxTipFraction = 0.5,
+		GroupsDay1 = 4,
+		GroupsDay15 = 14,
+		GroupSizeMaxByDay = {
+			{
+				FromDay = 1,
+				Max = 2,
+			},
+			{
+				FromDay = 6,
+				Max = 3,
+			},
+			{
+				FromDay = 11,
+				Max = 4,
+			},
+		},
+		PlayerCountMultiplier = {
+			1,
+			1.5,
+			2,
+			2.5,
+		},
+		ForecastVariancePerDish = 1,
+	},
+	RewardMultiplier = {
+		1,
+		1.5,
+		2,
+		2,
+	},
+	ShopLevels = {
+		{
+			Level = 1,
+			Tables = 2,
+			ApplianceSlots = 3,
+			UpgradeCost = 0,
+		},
+		{
+			Level = 2,
+			Tables = 4,
+			ApplianceSlots = 5,
+			UpgradeCost = 150,
+		},
+		{
+			Level = 3,
+			Tables = 6,
+			ApplianceSlots = 7,
+			UpgradeCost = 400,
+		},
+		{
+			Level = 4,
+			Tables = 8,
+			ApplianceSlots = 9,
+			UpgradeCost = 900,
+		},
+		{
+			Level = 5,
+			Tables = 10,
+			ApplianceSlots = 12,
+			UpgradeCost = 1800,
+		},
+	},
+	ChefXp = {
+		PerDaySurvived = 50,
+		PerDishServed = 5,
+		PerRareItem = 20,
+		XpToNextLevelPerLevel = 100,
+		MaxLevel = 20,
+		FranchiseXpMultiplier = 1.5,
+		CriticXpMultiplier = 2,
+	},
+	QuotaServedFraction = {
+		{
+			FromDay = 1,
+			Fraction = 0.6,
+		},
+		{
+			FromDay = 6,
+			Fraction = 0.7,
+		},
+		{
+			FromDay = 11,
+			Fraction = 0.8,
+		},
+	},
+	StarterKit = {
+		Appliances = {
+			"CharcoalGrill",
+			"CuttingBoard",
+			"RiceCooker",
+			"Fridge",
+			"ServingCounter",
+		},
+		Recipes = {
+			"GrilledShrimp",
+			"SaltCrustedSeaBass",
+		},
+	},
+	Shop = {
+		Appliances = {
+			WokBurner = {
+				Tiers = {
+					80,
+				},
+				Effect = "unlocks BasilSquidRice",
+			},
+			CharcoalGrillExtra = {
+				Tiers = {
+					60,
+					150,
+					300,
+				},
+				Effect = "+1 grill slot per tier",
+			},
+			RiceCookerBig = {
+				Tiers = {
+					50,
+					120,
+				},
+				Effect = "rice portions per cook 4 -> 8 -> 12",
+			},
+			Tray = {
+				Tiers = {
+					70,
+					180,
+				},
+				Effect = "carry 2 -> 3 plates",
+			},
+			DoorBell = {
+				Tiers = {
+					40,
+					100,
+				},
+				Effect = "+10 / +20 seconds WaitTable patience",
+			},
+			SharpKnife = {
+				Tiers = {
+					45,
+					110,
+					220,
+				},
+				Effect = "chop 15% / 30% / 45% faster",
+			},
+			FridgeByStove = {
+				Tiers = {
+					40,
+				},
+				Effect = "a fridge next to the stove",
+			},
+		},
+		DiveUpgrades = {
+			OxygenTank = {
+				Tiers = {
+					60,
+					150,
+					300,
+				},
+				Effect = "+15% oxygen per tier",
+			},
+			Bag = {
+				Tiers = {
+					50,
+					120,
+					250,
+				},
+				Effect = "+3 kg per tier",
+			},
+			BoatHold = {
+				Tiers = {
+					40,
+					100,
+					200,
+				},
+				Effect = "+15 kg per tier",
+			},
+			Fins = {
+				Tiers = {
+					55,
+					130,
+					260,
+				},
+				Effect = "+10% swim speed per tier",
+			},
+		},
+		RecipePrice = 100,
+		ShopLevelCost = {
+			0,
+			150,
+			400,
+			900,
+			1800,
+		},
+		Catalogue = "fixed",
+	},
+	Cards = {
+		OfferEveryDays = 3,
+		OfferShape = {
+			"Menu",
+			"Event",
+		},
+		Menu = {
+			"TomYumGoong",
+			"PapayaCrabSalad",
+			"ShrimpFriedRice",
+			"FriedMackerel",
+		},
+		Event = {
+			TouristSeason = {
+				CustomerMul = 1.3,
+				PatienceMul = 0.85,
+				MoneyMul = 1.2,
+			},
+			Monsoon = {
+				SeaVisibilityMul = 0.6,
+				HotDishMoneyMul = 1.2,
+			},
+			NeighbourAuntie = {
+				FreeRice = true,
+				RequiresRecipe = "RiceSoup",
+			},
+			OnlineReviewer = {
+				FastServeStars = 0.25,
+				SlowServeStars = -0.25,
+			},
+			LongHoliday = {
+				GroupSizeBonus = 1,
+				TipMul = 1.5,
+			},
+			MorningMarket = {
+				MarketPriceMul = 0.7,
+				MorningSecondsDelta = -30,
+			},
+			HighTide = {
+				OxygenDrainMul = 1.1,
+				RareSpawnMul = 2,
+			},
+			RegularGuest = {
+				InfinitePatienceGroups = 1,
+				SameOrder = true,
+			},
+		},
+	},
+	ChefUnlocks = {
+		"",
+		"",
+		"Lemongrass",
+		"Recipe:TomYumGoong",
+		"Cosmetic:ChefOutfitColor",
+		"Zone:Deep",
+		"Crab+Papaya",
+		"Recipe:PapayaCrabSalad",
+		"Egg+FishSauce",
+		"Recipe:ShrimpFriedRice",
+		"Mussel",
+		"Cosmetic:Lanterns",
+		"Card:FriedMackerel",
+		"Cosmetic:Apron",
+		"Card:Monsoon",
+		"Cosmetic:ShopSign",
+		"Card:HighTide",
+		"Cosmetic:Hat",
+		"Card:RegularGuest",
+		"Cosmetic:BoatPaint",
+		"Cosmetic:GoldenWok",
+	},
+	Critic = {
+		Day = 15,
+		OrdersMostExpensive = true,
+		PatienceMul = 0.5,
+	},
+	Endless = {
+		ExtraGroupsPerDay = 1,
+		PatienceMulPerDay = 0.98,
+		FranchiseAnyTime = true,
+		FranchiseKeepCards = 3,
+	},
+	CookingMiniGame = {
+		StepSeconds = {
+			2,
+			3,
+		},
+		Kinds = {
+			Chop = "tap to the beat",
+			Flip = "press when the colour is right",
+			Stir = "circle the stick",
+		},
+		GoodSpeedMul = 0.7,
+		GoodTipBonus = 0.1,
+		FailBurns = false,
+		FailStars = 0,
+		Skippable = true,
+	},
+	Tuning = {
+		HandCapacity = 4,
+		EatSeconds = 10,
+		ServiceSpawnFraction = 0.8,
+		CardChoiceSeconds = 20,
+		SurfaceRefillPerSecond = 25,
+		FishRespawnSeconds = 8,
+		PromptDistance = 8,
+		TickSeconds = 0.25,
+		GrillSlotsBase = 1,
+		PassSlots = 4, -- plates the serving hatch holds (GDD: 3-5)
+		FastServePatienceFraction = 0.5,
+		SummarySeconds = 8,
+	},
+	UpgradeEffects = {
+		OxygenTankPerTier = 0.15,
+		BagKgPerTier = 3,
+		BoatHoldKgPerTier = 15,
+		FinsSpeedPerTier = 0.1,
+		SharpKnifeCookFasterPerTier = 0.15,
+		DoorBellSecondsPerTier = 10,
+		TrayPlatesByTier = {
+			1,
+			2,
+			3,
+		},
+		RicePortionsByTier = {
+			4,
+			8,
+			12,
+		},
+	},
+}
+
+return GameConfig

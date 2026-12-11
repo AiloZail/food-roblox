@@ -1,0 +1,5 @@
+{ "name": "GamePack", "tree": { "$className": "Folder",
+  "Packages": { "$path": "../../Packages" },
+  "Shared": { "$path": "../../src/shared" },
+  "Server": { "$path": "../../src/server" },
+  "Client": { "$path": "../../src/client" } } }
