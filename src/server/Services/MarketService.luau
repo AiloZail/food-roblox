@@ -101,12 +101,6 @@ function MarketService:_buildShop()
 		end)
 		table.insert(self.Offers, offer)
 	end
-	World.part(
-		"ShopBoard",
-		Vector3.new(s.x0 + #keys * s.dx / 2, 7, s.z - 2),
-		Vector3.new(20, 3, 1),
-		Color3.fromRGB(80, 60, 40)
-	)
 end
 
 --- Tier owned for a catalogue key. Shop level counts from 1, so level 1 = tier 1 owned.

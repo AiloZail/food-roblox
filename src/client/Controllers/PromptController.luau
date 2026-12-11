@@ -102,7 +102,8 @@ local function showPrompt(prompt: ProximityPrompt): () -> ()
 	shown, shownPrompt = thing, prompt
 	lookGlow.Adornee = thing
 	lookGlow.Enabled = prompt:GetAttribute("Hidden") ~= true
-	if thing and thing:FindFirstChild("Sign") then -- the sign already says it; the glow is enough
+	-- the sign already says it, or the thing shows itself (NoTag: plates on the hatch); the glow is enough
+	if thing and (thing:FindFirstChild("Sign") or thing:GetAttribute("NoTag")) then
 		return function()
 			if shownPrompt == prompt then
 				shown, shownPrompt = nil, nil
@@ -160,15 +161,6 @@ local function addStatus(holder: Instance)
 	local h = holder:GetAttribute("Height")
 	local bb = tag(holder.Parent, T.Studs.Y, if typeof(h) == "number" then h else 0)
 	bb.Name = "StatusTag"
-	-- a tag on a board takes the size the server gave it, in front of the board face, not inside it
-	local studs, side = holder:GetAttribute("Studs"), holder:GetAttribute("Side")
-	if typeof(studs) == "number" then
-		bb.Size = tagSize(studs)
-		bb.StudsOffset += Vector3.new(0, 0, T.FrontStuds)
-	end
-	if typeof(side) == "number" then
-		bb.StudsOffsetWorldSpace = Vector3.new(side, 0, 0)
-	end
 	local conn = bind(holder, Card.new(bb), false)
 	bb.Parent = gui
 	statuses[holder] = function()
@@ -194,10 +186,12 @@ local function addSign(holder: Instance)
 		return
 	end
 	local stops = {}
-	local faces = if holder:GetAttribute("OneSide")
-		then { Enum.NormalId.Right }
-		else { Enum.NormalId.Right, Enum.NormalId.Left }
-	for _, face in faces do -- the board's thin axis is X
+	local thinZ = board.Size.Z < board.Size.X -- a hanging or A-frame board is thin on X; the forecast board on Z
+	local front = if thinZ then Enum.NormalId.Back else Enum.NormalId.Right
+	local back = if thinZ then Enum.NormalId.Front else Enum.NormalId.Left
+	local faces = if holder:GetAttribute("OneSide") then { front } else { front, back }
+	local slot, slots = holder:GetAttribute("Slot"), holder:GetAttribute("Slots")
+	for _, face in faces do
 		local sg = Instance.new("SurfaceGui")
 		sg.Name = "SignPaint"
 		sg.Adornee = board
@@ -206,9 +200,48 @@ local function addSign(holder: Instance)
 		sg.PixelsPerStud = Icons.Sign.PixelsPerStud
 		sg.LightInfluence = if holder:GetAttribute("Chalk") then 0 else 0.3 -- chalk stays bright in the shade
 		sg.ResetOnSpawn = false
+		if holder:GetAttribute("Chalk") and (slot == nil or slot == 1) then -- one set of eraser smears per board
+			local smear = Instance.new("ImageLabel")
+			smear.Name = "Smudge"
+			smear.BackgroundTransparency = 1
+			smear.Size = UDim2.fromScale(1, 1)
+			smear.Image = Icons.Base .. "chalk_smudge.png"
+			smear.ImageTransparency = Icons.Sign.SmudgeTransparency
+			smear.ScaleType = Enum.ScaleType.Stretch
+			smear.Parent = sg
+		end
+		local host: Instance = sg
+		if typeof(slot) == "number" and typeof(slots) == "number" then
+			local cell = Instance.new("Frame") -- this row's slice of a shared board, a little inset
+			cell.BackgroundTransparency = 1
+			cell.AnchorPoint = Vector2.new(0.5, 0.5)
+			local J = Icons.Sign.ChalkJitter -- rows written by hand: not on one straight line
+			-- the end rows only drift inward, so nothing runs off the board edge
+			local lo = if slot == 1 then 0 else -J.RowX
+			local hi = if slot == slots then 0 else J.RowX
+			cell.Position = UDim2.fromScale(
+				(slot - 0.5) / slots + Random.new():NextNumber(lo, hi),
+				0.47 + Random.new():NextNumber(-J.RowY, J.RowY)
+			)
+			cell.Size = UDim2.fromScale(0.9 / slots, 0.62) -- inside the doodle border
+			local fit = Instance.new("UIAspectRatioConstraint") -- square, so the picture fills its slice and no more
+			fit.AspectRatio = 1
+			fit.Parent = cell
+			local line = Instance.new("ImageLabel") -- a chalk underline under each dish
+			line.Name = "Underline"
+			line.BackgroundTransparency = 1
+			line.AnchorPoint = Vector2.new(0.5, 0.5)
+			line.Position = UDim2.fromScale(0.5, 0.97)
+			line.Size = UDim2.fromScale(0.85, 0.17)
+			line.Image = Icons.Base .. "chalk_swoosh.png"
+			line.Rotation = Random.new():NextNumber(-J.Card, J.Card)
+			line.Parent = cell
+			cell.Parent = sg
+			host = cell
+		end
 		local conn = bind(
 			holder,
-			Card.new(sg, if holder:GetAttribute("Chalk") then "Chalk" else "Sign"),
+			Card.new(host, if holder:GetAttribute("Chalk") then "Chalk" else "Sign"),
 			false
 		)
 		sg.Parent = gui

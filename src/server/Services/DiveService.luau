@@ -46,6 +46,7 @@ function DiveService:KnitStart()
 	self.Run = Knit.GetService("RunStateService")
 	self.Progress = Knit.GetService("ProgressService")
 	self:_buildBoatAndBuoy()
+	self:_publishHold() -- the boat sign shows 0 before the first dive
 	for name, item in C.SeaItems do
 		for _ = 1, item.MaxAlive do
 			self:_spawnFish(name)
@@ -115,7 +116,8 @@ function DiveService:_buildBoatAndBuoy()
 	local boat =
 		World.part("Boat", World.v(L.Boat), Vector3.new(18, 2, 9), Color3.fromRGB(240, 240, 240))
 	boat.Material = Enum.Material.WoodPlanks
-	self.HoldLabel = World.label(boat, 4)
+	local S = require(ReplicatedStorage.Shared.Config.Icons).Sign
+	self.HoldLabel = World.sign(boat, Vector3.new(0, S.Boat.up, 0), S.Boat.yaw) -- wood, like the boat
 	World.prompt(boat, "Put", "Boat", function(p)
 		self:_deposit(p)
 	end)

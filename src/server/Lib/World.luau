@@ -161,6 +161,90 @@ function World.chalk(
 	return holder
 end
 
+--- Turns an existing flat part into a chalkboard: chalk-green face and a wooden frame round it.
+function World.chalkboard(board: BasePart, color: Color3?)
+	local S = Icons.Sign
+	board.Color = color or S.Chalk
+	local model, piece = signKit(board, CFrame.identity)
+	local thin = board.Size.Z -- the board stands with its thin axis on Z
+	local f = S.ChalkFrame * 2
+	piece(
+		"Frame",
+		Vector3.new(board.Size.X + f * 2, board.Size.Y + f * 2, thin * 0.6),
+		CFrame.identity,
+		S.PostWood
+	)
+	model.Parent = board
+end
+
+--- Dress the kitchen menu board (user picked A + D, 2026-12-11): chalk doodles round its front (-Z) face and a
+--- wall lamp over it shining down onto the board.
+function World.menuDress(board: BasePart)
+	local S = Icons.Sign.MenuLamp
+	local deco = Instance.new("Decal")
+	deco.Name = "ChalkBorder"
+	deco.Texture = Icons.Base .. "chalk_border.png"
+	deco.Face = Enum.NormalId.Front
+	deco.Parent = board
+	local paper = Icons.Sign.MenuPaperSize
+	local face = -board.Size.Z / 2 -- the front (-Z) face
+	local notes, note = signKit(board, CFrame.identity)
+	notes.Name = "MenuPapers"
+	for i, p in Icons.Sign.MenuPapers do
+		local at = CFrame.new(p.x, p.y, face - 0.02 - i * 0.01)
+			* CFrame.Angles(0, 0, math.rad(p.tilt))
+		note("Paper", Vector3.new(paper.X, paper.Y, 0.02), at, p.color)
+		local tape = note(
+			"Tape",
+			Vector3.new(paper.X * 0.5, 0.14, 0.02),
+			at * CFrame.new(0, paper.Y / 2, -0.02),
+			Icons.Sign.Tape
+		)
+		tape.Transparency = 0.25
+		local pic = note(
+			"Pic",
+			Vector3.new(paper.X * 0.85, paper.X * 0.85, 0.01),
+			at * CFrame.new(0, 0, -0.02),
+			p.color
+		)
+		pic.Transparency = 1
+		local d = Instance.new("Decal")
+		d.Texture = Icons.Base .. "item_" .. p.item .. ".png"
+		d.Face = Enum.NormalId.Front
+		d.Parent = pic
+	end
+	notes.Parent = board
+	local model, piece = signKit(board, CFrame.new(0, board.Size.Y / 2 + S.up, 0))
+	model.Name = "MenuLamp"
+	local iron = Icons.Sign.Iron
+	piece("Plate", Vector3.new(0.8, 0.5, 0.2), CFrame.identity, iron)
+	piece("Arm", Vector3.new(0.2, 0.2, S.out), CFrame.new(0, 0, -S.out / 2), iron)
+	local shadeAt = CFrame.new(0, 0, -S.out) * CFrame.Angles(S.tilt, 0, 0) -- bottom turned toward the board
+	piece("Shade", Vector3.new(2.2, 0.6, 1), shadeAt, iron)
+	local bulb =
+		piece("Bulb", Vector3.new(1.4, 0.15, 0.6), shadeAt * CFrame.new(0, -0.35, 0), S.Color)
+	bulb.Material = Enum.Material.Neon
+	local light = Instance.new("SpotLight")
+	light.Face = Enum.NormalId.Bottom
+	light.Color, light.Range, light.Brightness, light.Angle =
+		S.Color, S.Range, S.Brightness, S.Angle
+	light.Shadows = true
+	light.Parent = bulb
+	model.Parent = board
+end
+
+--- One picture-and-number in a row of `count` painted across a chalkboard (World.chalkboard); `index` from 1.
+function World.chalkRow(board: BasePart, index: number, count: number): Configuration
+	local h = Instance.new("Configuration")
+	h.Name = "Paint"
+	h:SetAttribute("Chalk", true)
+	h:SetAttribute("Slot", index)
+	h:SetAttribute("Slots", count)
+	h.Parent = board
+	CollectionService:AddTag(h, "Sign")
+	return h
+end
+
 --- Shows or hides a part and the sign hanging from it.
 function World.show(part: BasePart, on: boolean)
 	part.Transparency = if on then 0 else 1

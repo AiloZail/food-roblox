@@ -39,7 +39,8 @@ end
 local Card = {}
 
 --- `style` "Sign" paints straight onto a wooden board: no paper or hole, a dark painted edge, white digits.
---- "Chalk" draws on a chalkboard: chalk pictures (chalk_*.png from design/mock/chalk_icons.py), chalk digits.
+--- "Chalk" draws on a chalkboard by hand: chalk pictures and chalk digits (chalk_*.png, chalk_digit_<n>.png from
+--- design/mock/chalk_icons.py), each a little tilted and off-line so it never looks printed (user 2026-12-11).
 function Card.new(parent: Instance, style: ("Sign" | "Chalk")?): Card
 	local sign = style ~= nil
 	local chalk = style == "Chalk"
@@ -53,6 +54,13 @@ function Card.new(parent: Instance, style: ("Sign" | "Chalk")?): Card
 	root.BackgroundColor3 = T.Paper
 	root.BackgroundTransparency = if sign then 1 else 0
 	round(root, UDim.new(0, T.Corner))
+	-- hand-drawn wobble: picked once per card so a sign does not twitch when its number changes
+	local rng = Random.new()
+	local J = Icons.Sign.ChalkJitter
+	local function wob(range: number): number
+		return if chalk then rng:NextNumber(-range, range) else 0
+	end
+	root.Rotation = wob(J.Card)
 	local stroke = Instance.new("UIStroke")
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	stroke.Color = T.Ink
@@ -76,7 +84,9 @@ function Card.new(parent: Instance, style: ("Sign" | "Chalk")?): Card
 	round(hole, UDim.new(0.5, 0))
 
 	local itemSize = if sign then Icons.Sign.ItemSize else T.ItemSize
-	local pic = image(root, { Size = UDim2.fromScale(itemSize, itemSize) })
+	local pic =
+		image(root, { Size = UDim2.fromScale(itemSize, itemSize), Rotation = wob(J.Picture) })
+	local picShift = UDim2.fromScale(wob(J.Shift), wob(J.Shift))
 	local badge = image(root, {
 		Position = UDim2.fromScale(0.16, 0.78),
 		Size = UDim2.fromScale(T.BadgeSize, T.BadgeSize),
@@ -91,7 +101,35 @@ function Card.new(parent: Instance, style: ("Sign" | "Chalk")?): Card
 	num.TextScaled = true
 	num.Font = if chalk then Enum.Font.PatrickHand else Enum.Font.FredokaOne
 	num.TextColor3 = if sign then Icons.Sign.Number else T.Ink
+	num.Visible = not chalk
 	num.Parent = root
+	-- chalk digits: one picture per digit, each with its own tilt and size, like a hand wrote them
+	local chalkNum = Instance.new("Frame")
+	chalkNum.BackgroundTransparency = 1
+	chalkNum.AnchorPoint = Vector2.new(1, 1)
+	chalkNum.Position = UDim2.fromScale(0.97 + wob(J.Shift), 0.97 + wob(J.Shift))
+	chalkNum.Size = UDim2.fromScale(0.6, J.NumberSize)
+	chalkNum.Rotation = wob(J.Number)
+	chalkNum.Visible = chalk
+	chalkNum.Parent = root
+	local row = Instance.new("UIListLayout")
+	row.FillDirection = Enum.FillDirection.Horizontal
+	row.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	row.VerticalAlignment = Enum.VerticalAlignment.Bottom
+	row.Padding = UDim.new(-0.08, 0)
+	row.Parent = chalkNum
+	local digits: { ImageLabel } = {}
+	for d = 1, 3 do
+		local g = Instance.new("ImageLabel")
+		g.BackgroundTransparency = 1
+		g.LayoutOrder = d
+		g.SizeConstraint = Enum.SizeConstraint.RelativeYY
+		local h = 1 + wob(J.DigitSize)
+		g.Size = UDim2.fromScale(h * 0.8, h)
+		g.Rotation = wob(J.Digit)
+		g.Parent = chalkNum
+		digits[d] = g
+	end
 	local numStroke = Instance.new("UIStroke") -- paper edge keeps the digits readable over the picture
 	numStroke.Color = if sign then T.Ink else T.Paper
 	numStroke.Enabled = not chalk
@@ -121,8 +159,15 @@ function Card.new(parent: Instance, style: ("Sign" | "Chalk")?): Card
 			else ""
 		badge.Visible = a == "No" and i ~= nil
 		-- with a number the picture moves left to make room for it
-		pic.Position = if n then UDim2.fromScale(0.36, 0.5) else UDim2.fromScale(0.5, 0.5)
+		pic.Position = (if n then UDim2.fromScale(0.36, 0.5) else UDim2.fromScale(0.5, 0.5))
+			+ picShift
 		num.Text = if n then tostring(n) else ""
+		local text = if n then tostring(math.floor(n)) else ""
+		for d, g in digits do
+			local ch = string.sub(text, d, d)
+			g.Visible = ch ~= ""
+			g.Image = if ch ~= "" then Icons.Base .. "chalk_digit_" .. ch .. ".png" else ""
+		end
 	end
 	function self.bar(frac: number?, color: Color3?)
 		barBack.Visible = frac ~= nil

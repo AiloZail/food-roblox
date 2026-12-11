@@ -15,7 +15,6 @@ return {
 		Studs = Vector2.new(2.6, 1.95), -- a paper tag in the world (user 2026-12-11: 1.8 was too small to read)
 		MinPixels = 40, -- added on top of the stud size, so a far tag never shrinks below this many pixels tall
 		Pixels = Vector2.new(84, 63), -- a toast with no thing to sit on, top edge of the screen
-		FrontStuds = 1, -- a board tag is pulled this far toward the camera so the board does not hide it
 		MaxDistance = 60,
 		ToastSeconds = 2.5,
 		ToastY = 0.07, -- of screen height, tag centre
@@ -32,6 +31,12 @@ return {
 		PunchScale = 1.15,
 		PunchSeconds = 0.12,
 	},
+	-- dish -> its stud model (src/shared/Models), set on the serving hatch instead of a tag (user 2026-12-11)
+	DishModel = {
+		GrilledShrimp = "GrilledPrawns",
+		SaltCrustedSeaBass = "SaltFish",
+		BasilSquidRice = "BasilSquid",
+	} :: { [string]: string },
 	Glow = {
 		Color = rgb(255, 255, 255),
 		Fill = 0.88, -- transparency
@@ -64,5 +69,47 @@ return {
 		Kitchen = Vector2.new(2.6, 1.9), -- on top of grills and fridge crates (3.5 studs apart)
 		KitchenBack = 0.8, -- foot this far behind the top centre, away from the cook
 		FridgeBackRowStand = 2.4, -- back-row crates lift their board over the front row's
+		-- hand-drawn look on chalkboards (user: "too straight, too tidy"): random ranges, degrees or fractions
+		ChalkJitter = {
+			Card = 6, -- whole drawing tilt
+			Picture = 9,
+			Number = 9,
+			Digit = 10, -- each digit on its own
+			DigitSize = 0.12,
+			Shift = 0.06, -- picture and number nudge off their line
+			RowX = 0.03, -- a row on the forecast board drifts this much of the board width
+			RowY = 0.04, -- and this much of its height (small: the doodle border sits round the edge)
+			NumberSize = 0.42, -- of card height
+		},
+		SmudgeTransparency = 0.15, -- eraser smears over a chalkboard face (chalk_smudge.png)
+		ChalkBlack = Color3.fromRGB(34, 36, 38), -- the kitchen menu board (user 2026-12-11)
+		-- paper notes taped over the menu board's chalk (user 2026-12-11): board-centre offset x, y (studs; +x is the
+		-- viewer's left, the board faces -Z), tilt deg,
+		-- the ingredient picture on it; they sit over corner doodles like notes stuck up later
+		MenuPapers = {
+			-- small sticky notes (user: "small, like notes"), each its own colour
+			{ x = 3.85, y = 2.05, tilt = 8, item = "Chili", color = Color3.fromRGB(255, 236, 140) },
+			{ x = 3.0, y = 1.75, tilt = -5, item = "Lime", color = Color3.fromRGB(255, 196, 206) },
+			{
+				x = -3.85,
+				y = -1.85,
+				tilt = -7,
+				item = "HolyBasil",
+				color = Color3.fromRGB(190, 230, 255),
+			},
+		},
+		MenuPaperSize = Vector2.new(0.85, 0.85),
+		Tape = Color3.fromRGB(240, 230, 180),
+		-- wall lamp over the menu board: above its top edge, out from the wall, shade tipped back toward the board
+		MenuLamp = {
+			up = 0.6,
+			out = 1.8,
+			tilt = math.rad(-35),
+			Range = 12,
+			Brightness = 3,
+			Angle = 110,
+			Color = Color3.fromRGB(255, 205, 130),
+		},
+		Boat = { up = 5, yaw = math.pi }, -- hanging wooden sign over the boat, facing the beach (-X)
 	},
 }

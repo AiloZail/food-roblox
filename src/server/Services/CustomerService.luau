@@ -10,8 +10,8 @@ local Knit = require(ReplicatedStorage.Packages.Knit)
 local C = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Look = require(ReplicatedStorage.Shared.Config.CustomerLook)
 local L = require(ReplicatedStorage.Shared.Config.Layout)
-local Names = require(ReplicatedStorage.Shared.Config.Names)
 local Icons = require(ReplicatedStorage.Shared.Config.Icons)
+local Names = require(ReplicatedStorage.Shared.Config.Names)
 local Forecast = require(ReplicatedStorage.Shared.Core.Forecast)
 local Recipes = require(ReplicatedStorage.Shared.Core.Recipes)
 local World = require(script.Parent.Parent.Lib.World)
@@ -109,9 +109,11 @@ function CustomerService:KnitStart()
 	local board = World.part(
 		"ForecastBoard",
 		World.v(L.ForecastBoard),
-		Vector3.new(14, 9, 1),
-		Color3.fromRGB(30, 60, 40)
+		World.v(L.ForecastBoardSize),
+		Icons.Sign.ChalkBlack
 	)
+	World.chalkboard(board, Icons.Sign.ChalkBlack) -- GDD 4: tonight's menu on a black chalkboard in the kitchen
+	World.menuDress(board)
 	self.Board = board
 	self.BoardRows = {} :: { Configuration }
 	self:RefreshTables()
@@ -181,28 +183,14 @@ function CustomerService:MakeForecast()
 		table.insert(lines, "นักวิจารณ์จะมาคืนนี้!")
 	end
 	local text = table.concat(lines, "\n")
-	-- the board shows pictures and counts only (GDD 4): guests, then each dish tonight, then the critic
 	for _, r in self.BoardRows do
 		r:Destroy()
 	end
-	local rows = { { "Guest", #groups } }
-	for _, dish in menu do
-		table.insert(rows, { dish, board[dish] or 0 })
-	end
-	if day == C.Critic.Day then
-		table.insert(rows, { "Critic", 1 })
-	end
+	-- tonight's menu only: no counts, no guests (user 2026-12-11: numbers on the board looked messy)
 	self.BoardRows = {}
-	for i, r in rows do
-		local slot = self.Board.Size.X / #rows
-		local studs = math.min(
-			Look.BoardCardStuds,
-			slot * Look.BoardCardGap * Icons.Tag.Studs.Y / Icons.Tag.Studs.X
-		)
-		local h = World.label(self.Board, -studs / 2)
-		h:SetAttribute("Studs", studs)
-		h:SetAttribute("Side", (i - (#rows + 1) / 2) * slot)
-		World.setLabel(h, nil, r[1], r[2])
+	for i, dish in menu do
+		local h = World.chalkRow(self.Board, i, #menu)
+		World.setLabel(h, nil, dish)
 		table.insert(self.BoardRows, h)
 	end
 	self.Run.State:SetAttribute("Forecast", text)

@@ -13,6 +13,8 @@ local Names = require(ReplicatedStorage.Shared.Config.Names)
 local Recipes = require(ReplicatedStorage.Shared.Core.Recipes)
 local World = require(script.Parent.Parent.Lib.World)
 local Icons = require(ReplicatedStorage.Shared.Config.Icons)
+local Models = ReplicatedStorage.Shared.Models
+local ModelBuild = require(Models.ModelBuild) :: any
 
 local KitchenService = Knit.CreateService({ Name = "KitchenService" })
 
@@ -30,7 +32,7 @@ type Slot = {
 	readyAt: number?,
 	enabled: boolean,
 }
-type Pass = { part: Part, prompt: ProximityPrompt, label: Configuration, dish: string? }
+type Pass = { part: Part, prompt: ProximityPrompt, dish: string?, model: Model?, shown: string? }
 
 local BOX = 3 -- greybox station size, studs
 
@@ -238,7 +240,8 @@ function KitchenService:_buildPass()
 		local pos = Vector3.new(s.x0 + (i - 1) * s.dx, s.y, s.z)
 		local part =
 			World.part(`Pass_{i}`, pos, Vector3.new(2.6, 0.4, 2), Color3.fromRGB(245, 245, 240))
-		local slot: Pass = { part = part, label = World.label(part, 2) } :: any
+		part:SetAttribute("NoTag", true) -- the plate model shows what waits here (GDD 4)
+		local slot: Pass = { part = part } :: any
 		slot.prompt = World.prompt(part, "Put", "Tray", function(p)
 			self:_usePass(p, slot)
 		end)
@@ -268,10 +271,28 @@ end
 function KitchenService:_refreshPass()
 	for _, s in self.Pass do
 		local d = s.dish
-		World.setLabel(s.label, nil, d)
 		World.setPrompt(s.prompt, if d then "Take" else "Put", d or "Tray")
-		s.part.Transparency = if d then 0 else 1
+		-- the plate itself sits on the hatch, no tag (GDD 4); the slot box is only the prompt's anchor
+		s.part.Transparency = 1
 		s.part.CanCollide = false
+		if s.shown ~= d then
+			if s.model then
+				s.model:Destroy()
+				s.model = nil
+			end
+			local name = if d then Icons.DishModel[d] else nil
+			local data = if name then Models:FindFirstChild(name .. "Data") else nil
+			if name and data then
+				local m: Model = ModelBuild(
+					require(data) :: any,
+					s.part.CFrame * CFrame.new(0, -s.part.Size.Y / 2, 0),
+					name
+				)
+				m.Parent = s.part
+				s.model = m
+			end
+			s.shown = d
+		end
 	end
 end
 

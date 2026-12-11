@@ -22,7 +22,9 @@ return {
 		Reef = { min = { 90, -58, -60 }, max = { 155, -32, 60 } },
 	},
 	CustomerDoor = { -55, 3, 40 },
-	ForecastBoard = { -12, 6, 34 },
+	-- tonight's menu, black chalkboard on the kitchen side of the hatch wall (face z -9.27), above the stations
+	ForecastBoard = { -26, 8.6, -9.5 },
+	ForecastBoardSize = { 9, 5.5, 0.4 },
 	ReadyBell = { -12, 2, 22 },
 	-- the play-size shop (Shop5FullK, Thai pavilion with a closed kitchen) and what the player may arrange in it.
 	-- Model metres (x, y) map to world studs as (Origin.x + 4.5x, Origin.z - 4.5y): turned 180° so the front faces +Z.
