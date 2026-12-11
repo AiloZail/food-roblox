@@ -8,13 +8,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Knit = require(ReplicatedStorage.Packages.Knit)
 local C = require(ReplicatedStorage.Shared.Config.GameConfig)
 local L = require(ReplicatedStorage.Shared.Config.Layout)
-local Names = require(ReplicatedStorage.Shared.Config.Names)
 local Economy = require(ReplicatedStorage.Shared.Core.Economy)
 local World = require(script.Parent.Parent.Lib.World)
 
 local MarketService = Knit.CreateService({ Name = "MarketService" })
 
-type Offer = { key: string, tiers: { number }, prompt: ProximityPrompt, label: TextLabel }
+type Offer = { key: string, tiers: { number }, prompt: ProximityPrompt }
 
 function MarketService:KnitStart()
 	self.Run = Knit.GetService("RunStateService")
@@ -45,11 +44,10 @@ function MarketService:_buildMarket()
 			Vector3.new(3, 3, 3),
 			Color3.fromRGB(250, 200, 90)
 		)
-		World.label(part, `ตลาด: {Names[item]}`, 3)
-		self.MarketPrompts[item] = World.prompt(part, "ซื้อ", "", function(p)
+		self.MarketPrompts[item] = World.prompt(part, "Buy", item, function(p)
 			local cost = self:_price(price)
 			if not self.Run:Spend(cost) then
-				p:SetAttribute("Toast", "เงินไม่พอ")
+				World.toast(p, "No", "Coin")
 				return
 			end
 			local n = 1
@@ -83,22 +81,17 @@ function MarketService:_buildShop()
 			Vector3.new(3, 3, 3),
 			Color3.fromRGB(120, 200, 230)
 		)
-		local offer: Offer = { key = key, tiers = tiers, label = World.label(part, "", 3) } :: any
-		offer.prompt = World.prompt(part, "ซื้อ", Names[key], function(p)
+		local offer: Offer = { key = key, tiers = tiers } :: any
+		offer.prompt = World.prompt(part, "Buy", key, function(p)
 			self:_buy(p, offer)
 		end)
 		table.insert(self.Offers, offer)
 	end
-	local board = World.part(
+	World.part(
 		"ShopBoard",
 		Vector3.new(s.x0 + #keys * s.dx / 2, 7, s.z - 2),
 		Vector3.new(20, 3, 1),
 		Color3.fromRGB(80, 60, 40)
-	)
-	World.label(
-		board,
-		"ร้านค้าตอนเช้า (เปิดเฉพาะตอนเช้า)",
-		0
 	)
 end
 
@@ -109,10 +102,7 @@ end
 
 function MarketService:_buy(p: Player, offer: Offer)
 	if self.Day.Phase ~= "Morning" then
-		p:SetAttribute(
-			"Toast",
-			"ร้านค้าเปิดเฉพาะตอนเช้า"
-		)
+		World.toast(p, "No", offer.key)
 		return
 	end
 	local cost = Economy.nextCost(offer.tiers, self:_owned(offer.key))
@@ -120,7 +110,7 @@ function MarketService:_buy(p: Player, offer: Offer)
 		return
 	end
 	if not self.Run:Spend(cost) then
-		p:SetAttribute("Toast", "เงินไม่พอ")
+		World.toast(p, "No", "Coin")
 		return
 	end
 	if offer.key == "ShopLevel" then
@@ -138,14 +128,11 @@ function MarketService:_refresh()
 	local morning = self.Day.Phase == "Morning"
 	for _, o in self.Offers do
 		local cost = Economy.nextCost(o.tiers, self:_owned(o.key))
-		local name = Names[o.key] or o.key
-		o.label.Text = if cost
-			then `{name} ฿{cost}`
-			else `{name} (สูงสุดแล้ว)`
+		World.setPrompt(o.prompt, "Buy", o.key, cost)
 		o.prompt.Enabled = morning and cost ~= nil
 	end
 	for item, prompt in self.MarketPrompts do
-		prompt.ObjectText = `{Names[item]} ฿{self:_price(C.Market[item])}`
+		World.setPrompt(prompt, "Buy", item, self:_price(C.Market[item]))
 	end
 end
 

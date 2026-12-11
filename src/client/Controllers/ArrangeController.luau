@@ -15,7 +15,7 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 
 local Knit = require(ReplicatedStorage.Packages.Knit)
 local L = require(ReplicatedStorage.Shared.Config.Layout)
-local Names = require(ReplicatedStorage.Shared.Config.Names)
+local Toast = require(ReplicatedStorage.Shared.Core.Toast)
 local Arrange = require(ReplicatedStorage.Shared.Core.Arrange)
 local Net = require(ReplicatedStorage.Shared.Net)
 
@@ -54,9 +54,9 @@ local function find(id: string): Arrange.Item?
 	return nil
 end
 
-local function toast(text: string)
-	player:SetAttribute("Toast", nil) -- the same text twice still shows
-	player:SetAttribute("Toast", text)
+local function toast(act: string, item: string?)
+	player:SetAttribute("Toast", nil) -- the same toast twice still shows
+	player:SetAttribute("Toast", Toast.format(act, item))
 end
 
 local function drop()
@@ -176,9 +176,9 @@ local function place()
 	if not it then
 		return
 	end
-	local ok, why = allowed(it)
+	local ok = allowed(it)
 	if not ok then
-		toast(Names[`Arrange_{why}`])
+		toast("No") -- the red ghost already shows where
 		return
 	end
 	if remote then

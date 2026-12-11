@@ -9,6 +9,9 @@ local RunService = game:GetService("RunService")
 
 local Knit = require(ReplicatedStorage.Packages.Knit)
 local Names = require(ReplicatedStorage.Shared.Config.Names)
+local Icons = require(ReplicatedStorage.Shared.Config.Icons)
+local Toast = require(ReplicatedStorage.Shared.Core.Toast)
+local Card = require(script.Parent.Parent.Ui.Card)
 
 local HudController = Knit.CreateController({ Name = "HudController" })
 
@@ -78,20 +81,31 @@ function HudController:KnitStart()
 		Enum.TextXAlignment.Center
 	)
 	summary.TextSize = 22
-	local toast = label(
-		gui,
-		"Toast",
-		UDim2.new(0.5, -220, 0, 10),
-		UDim2.fromOffset(440, 36),
-		Enum.TextXAlignment.Center
-	)
-	toast.BackgroundColor3 = Color3.fromRGB(200, 120, 30)
+	-- toast (GDD 4, look B): a paper tag on the thing just pressed (PromptController), else a small tag at the
+	-- top edge; "Act:Item:Num" from Core.Toast
+	local T = Icons.Tag
+	local prompts = Knit.GetController("PromptController")
+	local toastFrame = Instance.new("Frame")
+	toastFrame.Name = "Toast"
+	toastFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+	toastFrame.Position = UDim2.fromScale(0.5, T.ToastY)
+	toastFrame.Size = UDim2.fromOffset(T.Pixels.X, T.Pixels.Y)
+	toastFrame.BackgroundTransparency = 1
+	toastFrame.Visible = false
+	toastFrame.Parent = gui
+	local toastCard = Card.new(toastFrame)
+	toastCard.root.Active = false
 
 	local toastUntil = 0
 	local function showToast(text: any)
 		if type(text) == "string" and text ~= "" then
-			toast.Text = text
-			toastUntil = os.clock() + 3
+			local a, i, n = Toast.parse(text)
+			if prompts:Flash(a, i, n) then
+				return
+			end
+			toastCard.set(a, i, n)
+			toastCard.punch()
+			toastUntil = os.clock() + T.ToastSeconds
 		end
 	end
 	player:GetAttributeChangedSignal("Toast"):Connect(function()
@@ -161,7 +175,7 @@ function HudController:KnitStart()
 		summary.Visible = phase == "Close" and type(s) == "string" and s ~= ""
 		summary.Text = s or ""
 
-		toast.Visible = os.clock() < toastUntil
+		toastFrame.Visible = os.clock() < toastUntil
 	end)
 end
 

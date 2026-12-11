@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Knit = require(ReplicatedStorage.Packages.Knit)
 local C = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Economy = require(ReplicatedStorage.Shared.Core.Economy)
+local World = require(script.Parent.Parent.Lib.World)
 
 local ProgressService = Knit.CreateService({ Name = "ProgressService" })
 
@@ -100,7 +101,7 @@ function ProgressService:Collect(p: Player, item: string)
 	local prof = self.Profiles[p]
 	if prof and not prof.book[item] then
 		prof.book[item] = true
-		p:SetAttribute("Toast", "สมุดสะสม: ได้ของใหม่")
+		World.toast(p, "Ready", item)
 		self:_publish(p)
 	end
 end
@@ -131,11 +132,7 @@ function ProgressService:DayEnded(
 		)
 		prof.run = runSave
 		if prof.level > before then
-			local unlock = C.ChefUnlocks[prof.level + 1] or ""
-			p:SetAttribute(
-				"Toast",
-				`เลเวลเชฟ {prof.level}! ปลดล็อก: {unlock}`
-			)
+			World.toast(p, "Ready", nil, prof.level)
 		end
 		self:_publish(p)
 		task.spawn(self._save, self, p)

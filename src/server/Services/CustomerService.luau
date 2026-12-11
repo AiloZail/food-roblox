@@ -11,6 +11,7 @@ local C = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Look = require(ReplicatedStorage.Shared.Config.CustomerLook)
 local L = require(ReplicatedStorage.Shared.Config.Layout)
 local Names = require(ReplicatedStorage.Shared.Config.Names)
+local Icons = require(ReplicatedStorage.Shared.Config.Icons)
 local Forecast = require(ReplicatedStorage.Shared.Core.Forecast)
 local Recipes = require(ReplicatedStorage.Shared.Core.Recipes)
 local World = require(script.Parent.Parent.Lib.World)
@@ -31,7 +32,7 @@ type Group = {
 	greet: ProximityPrompt?,
 	model: Model?,
 	guests: { BasePart },
-	label: TextLabel?,
+	label: Configuration?,
 	critic: boolean,
 	infinite: boolean,
 }
@@ -93,14 +94,9 @@ function CustomerService:KnitStart()
 			stool:SetAttribute("ArrangeId", id)
 			table.insert(t.stools, stool)
 		end
-		t.prompt = World.prompt(
-			part,
-			"รับออร์เดอร์",
-			`โต๊ะ {i}`,
-			function(p)
-				self:_useTable(p, t)
-			end
-		)
+		t.prompt = World.prompt(part, "Order", "Table", function(p)
+			self:_useTable(p, t)
+		end)
 		table.insert(self.Tables, t)
 	end
 	self.Door = World.part(
@@ -116,9 +112,8 @@ function CustomerService:KnitStart()
 		Vector3.new(14, 9, 1),
 		Color3.fromRGB(30, 60, 40)
 	)
-	self.BoardLabel = World.label(board, "กระดานพยากรณ์", 0)
-	local bb = self.BoardLabel.Parent :: BillboardGui
-	bb.Size = UDim2.fromOffset(320, 220)
+	self.Board = board
+	self.BoardRows = {} :: { Configuration }
 	self:RefreshTables()
 	self.Arrange.Changed:Connect(function()
 		self:RefreshTables()
@@ -186,7 +181,30 @@ function CustomerService:MakeForecast()
 		table.insert(lines, "นักวิจารณ์จะมาคืนนี้!")
 	end
 	local text = table.concat(lines, "\n")
-	self.BoardLabel.Text = text
+	-- the board shows pictures and counts only (GDD 4): guests, then each dish tonight, then the critic
+	for _, r in self.BoardRows do
+		r:Destroy()
+	end
+	local rows = { { "Guest", #groups } }
+	for _, dish in menu do
+		table.insert(rows, { dish, board[dish] or 0 })
+	end
+	if day == C.Critic.Day then
+		table.insert(rows, { "Critic", 1 })
+	end
+	self.BoardRows = {}
+	for i, r in rows do
+		local slot = self.Board.Size.X / #rows
+		local studs = math.min(
+			Look.BoardCardStuds,
+			slot * Look.BoardCardGap * Icons.Tag.Studs.Y / Icons.Tag.Studs.X
+		)
+		local h = World.label(self.Board, -studs / 2)
+		h:SetAttribute("Studs", studs)
+		h:SetAttribute("Side", (i - (#rows + 1) / 2) * slot)
+		World.setLabel(h, nil, r[1], r[2])
+		table.insert(self.BoardRows, h)
+	end
 	self.Run.State:SetAttribute("Forecast", text)
 	self.Run:StartDay(Forecast.customers(groups))
 	print(`[Customers] forecast day {day}: {#groups} groups, quota {self.Run.Run.quota}`)
@@ -239,19 +257,14 @@ function CustomerService:_spawn(spec: any, index: number)
 	end
 	model.PrimaryPart = g.guests[1]
 	g.model = model
-	g.label = World.label(g.guests[1], "", Look.LabelHeight)
+	g.label = World.label(g.guests[1], Look.LabelHeight)
 	-- the player greets the group at the door; it then follows them until they pick a table
 	local head = Instance.new("Attachment")
 	head.Position = Vector3.new(0, Look.PromptHeight, 0)
 	head.Parent = g.guests[1]
-	local greet = World.prompt(
-		g.guests[1],
-		"รับลูกค้า",
-		`ลูกค้า {g.size} คน`,
-		function(p)
-			self:_greet(p, g)
-		end
-	)
+	local greet = World.prompt(g.guests[1], "Seat", "Guest", function(p)
+		self:_greet(p, g)
+	end)
 	greet.Parent = head
 	g.greet = greet
 	table.insert(self.Active, g)
@@ -309,7 +322,7 @@ function CustomerService:_leave(g: Group, mood: string?)
 		self.Tables[g.tableIndex].group = nil
 	end
 	if g.label then
-		(g.label.Parent :: Instance):Destroy()
+		g.label:Destroy()
 	end
 	if g.greet then
 		g.greet.Enabled = false
@@ -369,15 +382,12 @@ function CustomerService:_greet(p: Player, g: Group)
 		return
 	end
 	if self:_ledBy(p) then
-		p:SetAttribute(
-			"Toast",
-			"พาลูกค้ากลุ่มก่อนไปนั่งก่อน"
-		)
+		World.toast(p, "No", "Guest")
 		return
 	end
 	g.leader = p;
 	(g.greet :: ProximityPrompt).Enabled = false
-	p:SetAttribute("Toast", "เลือกโต๊ะว่างให้ลูกค้า")
+	World.toast(p, "Seat", "Table")
 	self:_follow(g)
 	for _, o in self.Active do -- the queue closes up behind them
 		if not o.tableIndex then
@@ -417,10 +427,7 @@ end
 function CustomerService:_seatAt(p: Player, i: number, t: Table)
 	local g = self:_ledBy(p)
 	if not g then
-		p:SetAttribute(
-			"Toast",
-			"ไปรับลูกค้าที่หน้าร้านก่อน"
-		)
+		World.toast(p, "Wait", "Guest")
 		return
 	end
 	if not t.open or t.group then
@@ -446,12 +453,12 @@ function CustomerService:_useTable(p: Player, t: Table)
 		local left = g.patience / g.patienceMax
 		local dish, wanted = self.Kitchen:TakePlateFor(p, g.orders)
 		if not dish then
-			p:SetAttribute("Toast", "ยังไม่มีจานในมือ")
+			World.toast(p, "No", "Tray")
 			return
 		end
 		if not wanted then
 			self.Run:AddStars(C.Stars.WrongDish, "wrong dish")
-			p:SetAttribute("Toast", "เสิร์ฟผิดจาน!")
+			World.toast(p, "No", dish)
 			return
 		end
 		table.remove(g.orders, table.find(g.orders, dish) :: number)
@@ -478,7 +485,7 @@ function CustomerService:_useTable(p: Player, t: Table)
 end
 
 function CustomerService:_refreshLabel(g: Group)
-	local label = g.label :: TextLabel
+	local label = g.label :: Configuration
 	local frac = g.patience / g.patienceMax
 	-- mood shows as text colour (green, yellow, red) and as the guests' face and clip (regulars stay happy)
 	local m = if g.infinite
@@ -487,38 +494,29 @@ function CustomerService:_refreshLabel(g: Group)
 		then 1
 		elseif frac > Look.MoodBored then 2
 		else 3
-	label.TextColor3 = MOOD_COLORS[m]
 	local mood = if g.stage == "Eating" then "Eat" else ({ "Happy", "Bored", "Angry" })[m]
 	for _, a in g.guests do
 		a:SetAttribute("Mood", mood)
 	end
-	local bar = string.rep("■", math.ceil(frac * 8)) .. string.rep("□", 8 - math.ceil(frac * 8))
-	local what
+	-- what the group wants as a picture, patience as a coloured bar under it (GDD 4: no words)
+	local act, item, num = nil, nil, nil
 	if g.stage == "WaitTable" then
-		what = if g.leader
-			then "ตามไปที่โต๊ะ"
-			else "รอคนมารับ"
+		act, item = if g.leader then "Seat" else "Wait", "Guest"
 	elseif g.stage == "WaitOrder" then
-		what = "รอสั่ง"
+		act = "Order"
 	elseif g.stage == "WaitFood" then
-		local names = {}
-		for _, d in g.orders do
-			table.insert(names, Names[d])
-		end
-		what = table.concat(names, ", ")
-	else
-		what = "กำลังกิน"
+		item, num = g.orders[1], if #g.orders > 1 then #g.orders else nil
 	end
-	label.Text = `{g.critic and "นักวิจารณ์: " or ""}{what}\n{if g.stage
-			== "Eating"
-		then ""
-		else bar}`
+	if g.critic and item == nil then
+		item = "Critic"
+	end
+	World.setLabel(label, act, item, num)
+	label:SetAttribute("Bar", if g.stage == "Eating" then nil else frac)
+	label:SetAttribute("BarColor", MOOD_COLORS[m])
 	if g.tableIndex then
 		local t = self.Tables[g.tableIndex]
 		t.prompt.Enabled = g.stage == "WaitOrder" or g.stage == "WaitFood"
-		t.prompt.ActionText = if g.stage == "WaitOrder"
-			then "รับออร์เดอร์"
-			else "เสิร์ฟ"
+		World.setPrompt(t.prompt, if g.stage == "WaitOrder" then "Order" else "Put", "Table")
 	end
 end
 
@@ -549,7 +547,7 @@ function CustomerService:_tick(dt: number)
 	for _, t in self.Tables do
 		if t.group == nil then
 			t.prompt.Enabled = leading and t.open
-			t.prompt.ActionText = "ให้นั่งโต๊ะนี้"
+			World.setPrompt(t.prompt, "Seat", "Table")
 		end
 	end
 end

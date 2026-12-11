@@ -1,5 +1,5 @@
 --!strict
--- Thai display names for every key the player can see. Text only, no rules.
+-- Thai names for every key. Logs and design notes only: the game shows no words (GDD 4), pictures come from Icons.
 
 return {
 	Shrimp = "กุ้ง",
@@ -43,11 +43,4 @@ return {
 	Dive = "ดำน้ำ",
 	Service = "เปิดร้าน",
 	Close = "สรุปวัน",
-	-- arranging the shop
-	ArrangeHelp = "จัดร้าน: คลิกของเพื่อหยิบ คลิกพื้นเพื่อวาง กด R หมุน Q วางคืน · จบ: กด E หรือคลิกแท่นต้อนรับ",
-	ArrangeDone = "เลิกจัดร้าน",
-	ArrangeMorningOnly = "จัดร้านได้เฉพาะช่วงเช้า",
-	Arrange_zone = "วางตรงนี้ไม่ได้: ผิดโซน (ของครัวอยู่ในครัว โต๊ะอยู่นอกครัว)",
-	Arrange_overlap = "วางไม่ได้: ทับของอื่น",
-	Arrange_blocked = "วางไม่ได้: จะปิดทางเดิน",
 }

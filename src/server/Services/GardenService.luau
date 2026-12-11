@@ -7,7 +7,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Knit = require(ReplicatedStorage.Packages.Knit)
 local C = require(ReplicatedStorage.Shared.Config.GameConfig)
 local L = require(ReplicatedStorage.Shared.Config.Layout)
-local Names = require(ReplicatedStorage.Shared.Config.Names)
 local World = require(script.Parent.Parent.Lib.World)
 
 local GardenService = Knit.CreateService({ Name = "GardenService" })
@@ -25,7 +24,7 @@ type Plot = {
 	readyAt: number,
 	part: Part,
 	prompt: ProximityPrompt,
-	label: TextLabel,
+	label: Configuration,
 }
 
 function GardenService:KnitStart()
@@ -51,9 +50,9 @@ function GardenService:KnitStart()
 			state = "Empty",
 			readyAt = 0,
 			part = part,
-			label = World.label(part, "", 3),
+			label = World.label(part, 3),
 		} :: any
-		plot.prompt = World.prompt(part, "ปลูก", Names[plot.crop], function(p)
+		plot.prompt = World.prompt(part, "Plant", plot.crop, function(p)
 			self:_use(p, plot)
 		end)
 		table.insert(self.Plots, plot)
@@ -87,21 +86,18 @@ function GardenService:_tick()
 		if plot.state == "Growing" and now >= plot.readyAt then
 			plot.state = "Ripe"
 		end
-		local name = Names[plot.crop]
-		local text, action = name, "ปลูก"
+		local act, num: number? = "Plant", nil
 		if plot.state == "Dry" then
-			text, action = `{name}: ต้องรดน้ำ`, "รดน้ำ"
+			act = "Water"
 		elseif plot.state == "Growing" then
-			text, action =
-				`{name}: โตอีก {math.ceil(plot.readyAt - now)} วิ`,
-				"กำลังโต..."
+			act, num = "Wait", math.ceil(plot.readyAt - now)
 		elseif plot.state == "Ripe" then
-			text, action =
-				`{name}: เก็บได้ x{C.Garden.Crops[plot.crop].Yield}`, "เก็บ"
+			act, num = "Harvest", C.Garden.Crops[plot.crop].Yield
 		end
 		plot.part.Color = COLORS[plot.state]
-		plot.label.Text = text
-		plot.prompt.ActionText = action
+		-- far away the card shows what grows and how long is left; near it the prompt says what to do
+		World.setLabel(plot.label, if plot.state == "Growing" then "Wait" else nil, plot.crop, num)
+		World.setPrompt(plot.prompt, act, plot.crop, num)
 		plot.prompt.Enabled = plot.state ~= "Growing"
 	end
 end

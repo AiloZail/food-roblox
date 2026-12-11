@@ -26,7 +26,9 @@ return {
 	PromptHeight = 3, -- "รับลูกค้า" prompt above the first guest's feet
 	FollowGap = 4, -- studs behind the player to the first row of a led group
 	FollowStep = 1.5, -- studs the player must move before followers get a new spot
-	LabelHeight = 7.2, -- order/patience label above the feet
+	LabelHeight = 7.2, -- order/patience card above the feet
+	BoardCardStuds = 3, -- forecast board: largest card height in studs; cards share the board width in one row
+	BoardCardGap = 0.9, -- of each card's slot
 	LeaveSeconds = 14, -- server keeps a leaving guest this long so they can walk out
 	-- patience fraction -> mood clip
 	MoodHappy = 0.5, -- above: Happy

@@ -2,6 +2,8 @@
 -- Placeholder-part helpers shared by every service. Boxes are the correct look
 -- for section 2; section 3 swaps the art, not these anchors.
 
+local CollectionService = game:GetService("CollectionService")
+local Toast = require(game:GetService("ReplicatedStorage").Shared.Core.Toast)
 local GameConfig = require(game:GetService("ReplicatedStorage").Shared.Config.GameConfig)
 
 local World = {}
@@ -41,36 +43,43 @@ function World.part(
 	return p
 end
 
---- A floating label above a part. Returns the TextLabel so callers can update it.
-function World.label(part: BasePart, text: string, height: number?): TextLabel
-	local bb = Instance.new("BillboardGui")
-	bb.Size = UDim2.fromOffset(220, 60)
-	bb.StudsOffset = Vector3.new(0, height or 3, 0)
-	bb.AlwaysOnTop = false
-	bb.MaxDistance = 80
-	bb.Parent = part
-	local t = Instance.new("TextLabel")
-	t.Size = UDim2.fromScale(1, 1)
-	t.BackgroundTransparency = 1
-	t.TextScaled = true
-	t.Font = Enum.Font.GothamBold
-	t.TextColor3 = Color3.new(1, 1, 1)
-	t.TextStrokeTransparency = 0.3
-	t.Text = text
-	t.Parent = bb
-	return t
+--- A picture card floating over a part (GDD 4: no text). Returns the holder; set what it shows with
+--- World.setLabel. PromptController draws every holder tagged "Status".
+function World.label(part: BasePart, height: number?): Configuration
+	local h = Instance.new("Configuration")
+	h.Name = "Status"
+	h:SetAttribute("Height", height or 3)
+	h.Parent = part
+	CollectionService:AddTag(h, "Status")
+	return h
+end
+
+--- What a status card shows: `act` an act_ icon key (make_icons.py ACTIONS), `item` an icon key, `num` a number; all nil hides it.
+function World.setLabel(h: Configuration, act: string?, item: string?, num: number?)
+	h:SetAttribute("Act", act)
+	h:SetAttribute("Item", item)
+	h:SetAttribute("Num", num)
+end
+
+--- Picture-only prompt (GDD 4: no text). `act` is an act_ icon key (make_icons.py ACTIONS), `item` an icon key (Names keys plus Table,
+--- Boat, Buoy, Guest), `num` an optional number; PromptController draws the card from these attributes.
+function World.setPrompt(p: ProximityPrompt, act: string, item: string?, num: number?)
+	p.ActionText = act -- not shown (Style Custom); kept so logs and probes can read it
+	p:SetAttribute("Act", act)
+	p:SetAttribute("Item", item)
+	p:SetAttribute("Num", num)
 end
 
 --- A ProximityPrompt; the engine enforces distance, the callback validates state.
 function World.prompt(
 	part: BasePart,
-	action: string,
-	object: string?,
+	act: string,
+	item: string?,
 	onTrigger: (Player) -> ()
 ): ProximityPrompt
 	local p = Instance.new("ProximityPrompt")
-	p.ActionText = action
-	p.ObjectText = object or ""
+	p.Style = Enum.ProximityPromptStyle.Custom
+	World.setPrompt(p, act, item)
 	p.MaxActivationDistance = GameConfig.Tuning.PromptDistance
 	p.HoldDuration = 0
 	p.RequiresLineOfSight = false
@@ -78,10 +87,16 @@ function World.prompt(
 	p.Triggered:Connect(function(player: Player)
 		local ok, err = pcall(onTrigger, player)
 		if not ok then
-			warn(`[KruaRimLe] prompt {part.Name}/{action} failed: {err}`)
+			warn(`[KruaRimLe] prompt {part.Name}/{act} failed: {err}`)
 		end
 	end)
 	return p
+end
+
+--- A picture toast on a player (or on GameState for everyone): Core.Toast "Act:Item:Num", no words.
+function World.toast(target: Instance, act: string?, item: string?, num: number?)
+	target:SetAttribute("Toast", nil) -- the same toast twice still shows
+	target:SetAttribute("Toast", Toast.format(act, item, num))
 end
 
 function World.rootPart(player: Player): BasePart?

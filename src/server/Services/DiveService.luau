@@ -115,28 +115,22 @@ function DiveService:_buildBoatAndBuoy()
 	local boat =
 		World.part("Boat", World.v(L.Boat), Vector3.new(18, 2, 9), Color3.fromRGB(240, 240, 240))
 	boat.Material = Enum.Material.WoodPlanks
-	self.HoldLabel = World.label(boat, "คลังเรือ", 4)
-	World.prompt(
-		boat,
-		"ฝากของเข้าคลังเรือ",
-		"เรือ",
-		function(p)
-			self:_deposit(p)
-		end
-	)
+	self.HoldLabel = World.label(boat, 4)
+	World.prompt(boat, "Put", "Boat", function(p)
+		self:_deposit(p)
+	end)
 	local buoy =
 		World.part("Buoy", World.v(L.Buoy), Vector3.new(3, 3, 3), Color3.fromRGB(255, 80, 40))
 	buoy.Shape = Enum.PartType.Ball
 	buoy.Material = Enum.Material.Neon
-	World.label(buoy, "ทุ่นส่งของ", 3)
-	World.prompt(buoy, "ส่งของขึ้นเรือ", "ทุ่น", function(p)
+	World.prompt(buoy, "Put", "Buoy", function(p)
 		self:_deposit(p)
 	end)
 end
 
 function DiveService:_publishHold()
 	local kg = kgOf(self.Hold)
-	self.HoldLabel.Text = `คลังเรือ {kg}/{self:HoldCap()} กก.`
+	World.setLabel(self.HoldLabel, nil, "BoatHold", kg)
 end
 
 function DiveService:_deposit(p: Player)
@@ -150,7 +144,7 @@ function DiveService:_deposit(p: Player)
 	end
 	self.Bag[p] = left
 	if #left > 0 then
-		p:SetAttribute("Toast", "คลังเรือเต็ม")
+		World.toast(p, "No", "BoatHold")
 	end
 	self:_publishHold()
 end
@@ -173,14 +167,9 @@ function DiveService:_spawnFish(name: string)
 	local fish = World.part(name, rnd(), size, FISH_COLORS[name] or Color3.new(1, 1, 1))
 	fish.CanCollide = false
 	fish.Material = Enum.Material.SmoothPlastic
-	local prompt = World.prompt(
-		fish,
-		"จับ",
-		`{Names[name]} {item.WeightKg} กก.`,
-		function(p)
-			self:_catch(p, fish, name)
-		end
-	)
+	local prompt = World.prompt(fish, "Take", name, function(p)
+		self:_catch(p, fish, name)
+	end)
 	prompt.MaxActivationDistance = C.Tuning.PromptDistance
 	local alive = true
 	fish.Destroying:Connect(function()
@@ -207,10 +196,7 @@ function DiveService:_catch(p: Player, fish: BasePart, name: string)
 	self.Bag[p] = bag
 	local kg = C.SeaItems[name].WeightKg
 	if not Dive.canCarry(kgOf(bag), kg, self:BagCap()) then
-		p:SetAttribute(
-			"Toast",
-			"กระเป๋าเต็ม: ฝากของที่เรือหรือทุ่นก่อน"
-		)
+		World.toast(p, "No", "Bag")
 		return
 	end
 	table.insert(bag, { name = name, kg = kg })
@@ -249,10 +235,7 @@ function DiveService:_tickPlayer(p: Player, dt: number)
 		bagKg = 0
 		ox = tank
 		World.teleport(p, World.v(L.Boat))
-		p:SetAttribute(
-			"Toast",
-			"หมดสติ! ของในกระเป๋าหายหมด"
-		)
+		World.toast(p, "No", "OxygenTank")
 		print(`[Dive] {p.Name} blacked out`)
 	end
 	self.Oxygen[p] = ox

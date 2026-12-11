@@ -14,7 +14,6 @@ local Knit = require(ReplicatedStorage.Packages.Knit)
 local Signal = require(ReplicatedStorage.Packages.Signal)
 local C = require(ReplicatedStorage.Shared.Config.GameConfig)
 local L = require(ReplicatedStorage.Shared.Config.Layout)
-local Names = require(ReplicatedStorage.Shared.Config.Names)
 local Arrange = require(ReplicatedStorage.Shared.Core.Arrange)
 local Net = require(ReplicatedStorage.Shared.Net)
 local World = require(script.Parent.Parent.Lib.World)
@@ -38,7 +37,7 @@ function ArrangeService:KnitStart()
 	host.Transparency, host.CanCollide = 1, false
 	host:SetAttribute("ArrangeId", "Host") -- clicking it in arrange mode finishes
 	CollectionService:AddTag(host, "Arrangeable")
-	World.prompt(host, "จัดร้าน", "แท่นต้อนรับ", function(p)
+	World.prompt(host, "Arrange", nil, function(p)
 		self:_toggle(p)
 	end)
 	self.Run.State:GetAttributeChangedSignal("Phase"):Connect(function()
@@ -71,12 +70,11 @@ end
 
 function ArrangeService:_toggle(p: Player)
 	if not self:_morning() then
-		p:SetAttribute("Toast", Names.ArrangeMorningOnly)
+		World.toast(p, "No", "Arrange")
 		return
 	end
 	local on = not p:GetAttribute("Arranging")
 	p:SetAttribute("Arranging", if on then true else nil)
-	p:SetAttribute("Toast", if on then Names.ArrangeHelp else Names.ArrangeDone)
 end
 
 --- Every item currently in the shop.
@@ -186,9 +184,9 @@ function ArrangeService:_move(p: Player, id: unknown, x: unknown, z: unknown, ro
 		z = Arrange.snap(z, S.Cell),
 		rot = math.floor(rot) % 4,
 	}
-	local ok, why = Arrange.check(spec, Arrange.fromLayout(lay), cand)
+	local ok = Arrange.check(spec, Arrange.fromLayout(lay), cand)
 	if not ok then
-		p:SetAttribute("Toast", Names[`Arrange_{why}`])
+		World.toast(p, "No") -- the red ghost already shows where; the toast says "not here"
 		return
 	end
 	lay[id] = { cand.x, cand.z, cand.rot }

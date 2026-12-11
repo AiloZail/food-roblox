@@ -23,13 +23,13 @@ type Slot = {
 	id: string, -- ArrangeService item id (Grill1.., Wok)
 	part: Part,
 	prompt: ProximityPrompt,
-	label: TextLabel,
+	label: Configuration,
 	contents: { string },
 	dish: string?,
 	readyAt: number?,
 	enabled: boolean,
 }
-type Pass = { part: Part, prompt: ProximityPrompt, label: TextLabel, dish: string? }
+type Pass = { part: Part, prompt: ProximityPrompt, label: Configuration, dish: string? }
 
 local BOX = 3 -- greybox station size, studs
 
@@ -159,15 +159,14 @@ function KitchenService:_buildFridge()
 		)
 		mark(crate, "Fridge")
 		table.insert(self.CrateParts, crate)
-		self.Crates[item] = World.prompt(crate, "หยิบ", "", function(p)
+		self.Crates[item] = World.prompt(crate, "Take", item, function(p)
 			self:_pick(p, item)
 		end)
 	end
 	local trash = World.part("Trash", Vector3.zero, Vector3.one * BOX, Color3.fromRGB(60, 60, 60))
 	mark(trash, "Trash")
 	self.TrashPart = trash
-	World.label(trash, "ถังขยะ", 2.5)
-	World.prompt(trash, "ทิ้งของในมือ", "ถังขยะ", function(p)
+	World.prompt(trash, "Trash", nil, function(p)
 		self.Hand[p], self.Plates[p] = {}, {}
 		self:_publishHeld(p)
 	end)
@@ -177,7 +176,7 @@ end
 function KitchenService:_refreshFridge()
 	for item, prompt in self.Crates do
 		local n = self.Run.Run.fridge[item] or 0
-		prompt.ObjectText = `{Names[item]} x{n}`
+		World.setPrompt(prompt, "Take", item, n)
 		prompt.Enabled = n > 0
 	end
 end
@@ -202,18 +201,13 @@ function KitchenService:_newSlot(station: string, id: string, color: Color3, idx
 		station = station,
 		id = id,
 		part = part,
-		label = World.label(part, "", 3),
+		label = World.label(part, 3),
 		contents = {},
 		enabled = false,
 	} :: any
-	slot.prompt = World.prompt(
-		part,
-		"ใส่วัตถุดิบ",
-		Names[station],
-		function(p)
-			self:_use(p, slot)
-		end
-	)
+	slot.prompt = World.prompt(part, "Put", station, function(p)
+		self:_use(p, slot)
+	end)
 	table.insert(self.Slots, slot)
 end
 
@@ -234,15 +228,10 @@ function KitchenService:_buildPass()
 		local pos = Vector3.new(s.x0 + (i - 1) * s.dx, s.y, s.z)
 		local part =
 			World.part(`Pass_{i}`, pos, Vector3.new(2.6, 0.4, 2), Color3.fromRGB(245, 245, 240))
-		local slot: Pass = { part = part, label = World.label(part, "", 2) } :: any
-		slot.prompt = World.prompt(
-			part,
-			"วางจาน",
-			"ที่วางจาน",
-			function(p)
-				self:_usePass(p, slot)
-			end
-		)
+		local slot: Pass = { part = part, label = World.label(part, 2) } :: any
+		slot.prompt = World.prompt(part, "Put", "Tray", function(p)
+			self:_usePass(p, slot)
+		end)
 		table.insert(self.Pass, slot)
 	end
 	self:_refreshPass()
@@ -252,10 +241,7 @@ function KitchenService:_usePass(p: Player, slot: Pass)
 	local plates = self:Plates_(p)
 	if slot.dish then
 		if #self:Hand_(p) > 0 or #plates >= self:PlateCapacity() then
-			p:SetAttribute(
-				"Toast",
-				"มือไม่ว่าง หยิบจานไม่ได้"
-			)
+			World.toast(p, "No", "Tray")
 			return
 		end
 		table.insert(plates, slot.dish :: string)
@@ -272,8 +258,8 @@ end
 function KitchenService:_refreshPass()
 	for _, s in self.Pass do
 		local d = s.dish
-		s.label.Text = if d then Names[d] or d else ""
-		s.prompt.ActionText = if d then "หยิบจาน" else "วางจาน"
+		World.setLabel(s.label, nil, d)
+		World.setPrompt(s.prompt, if d then "Take" else "Put", d or "Tray")
 		s.part.Transparency = if d then 0 else 1
 		s.part.CanCollide = false
 	end
@@ -291,7 +277,7 @@ function KitchenService:RefreshStations()
 		end
 		show(s.part, on)
 		s.prompt.Enabled = on
-		s.label.Visible = on
+		s.label:SetAttribute("Hidden", not on)
 	end
 	local fridge = self.Arrange:CFrameOf("Fridge")
 	local gap = L.Shop.FridgeGap
@@ -335,10 +321,7 @@ function KitchenService:_use(p: Player, s: Slot)
 		end
 		local known = self.Run.Run.known
 		if not Recipes.isPrefix(merged, s.station, known, C.Recipes) then
-			p:SetAttribute(
-				"Toast",
-				"ใส่แบบนี้ไม่ได้: ไม่มีสูตรไหนใช้"
-			)
+			World.toast(p, "No", s.station)
 			return
 		end
 		s.contents = merged
@@ -363,22 +346,14 @@ function KitchenService:_tick()
 		if s.readyAt and now >= s.readyAt then
 			s.readyAt = nil
 		end
-		local text, action
+		local act, item, num: number? = "Put", s.station, nil
 		if s.dish and s.readyAt then
-			text = `กำลังทำ {Names[s.dish]} {math.ceil(s.readyAt - now)} วิ`
-			action = "กำลังทำ..."
+			act, item, num = "Wait", s.dish, math.ceil(s.readyAt - now)
 		elseif s.dish then
-			text = `{Names[s.dish]} เสร็จแล้ว`
-			action = "ยกจาน"
-		elseif #s.contents > 0 then
-			text = nameList(s.contents)
-			action = "ใส่วัตถุดิบ / หยิบคืน"
-		else
-			text = Names[s.station]
-			action = "ใส่วัตถุดิบ"
+			act, item = "Take", s.dish
 		end
-		s.label.Text = text
-		s.prompt.ActionText = action
+		World.setLabel(s.label, act, item, num)
+		World.setPrompt(s.prompt, act, item, num)
 	end
 end
 

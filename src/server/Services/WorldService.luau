@@ -61,8 +61,7 @@ function WorldService:KnitInit()
 	spawn.Color = WOOD
 	spawn.Parent = World.root()
 
-	local sign = World.part("ShopSign", World.v(L.Sign), Vector3.new(20, 4, 1), WOOD)
-	World.label(sign, "ครัวริมเล", 0)
+	World.part("ShopSign", World.v(L.Sign), Vector3.new(20, 4, 1), WOOD)
 	-- the shop: play-size pavilion (floor, walls, kitchen room); its invisible Collide boxes do the walking
 	local S = L.Shop
 	local data = require(Models:FindFirstChild(S.Model .. "Data") :: ModuleScript) :: any

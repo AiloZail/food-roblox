@@ -12,7 +12,6 @@ local Knit = require(ReplicatedStorage.Packages.Knit)
 local Net = require(ReplicatedStorage.Shared.Net)
 local C = require(ReplicatedStorage.Shared.Config.GameConfig)
 local L = require(ReplicatedStorage.Shared.Config.Layout)
-local Names = require(ReplicatedStorage.Shared.Config.Names)
 local Economy = require(ReplicatedStorage.Shared.Core.Economy)
 local World = require(script.Parent.Parent.Lib.World)
 
@@ -43,8 +42,7 @@ function DayCycleService:KnitStart()
 		Vector3.new(2, 4, 2),
 		Color3.fromRGB(255, 215, 0)
 	)
-	World.label(bell, "กดพร้อม", 3)
-	self.BellPrompt = World.prompt(bell, "พร้อม", "กระดิ่ง", function(p)
+	self.BellPrompt = World.prompt(bell, "Ready", "DoorBell", function(p)
 		if self.Phase == "Morning" then
 			self.Ready[p] = not self.Ready[p]
 			self:_publishReady()
@@ -239,7 +237,7 @@ function DayCycleService:_offerCards()
 		run.known[pick] = true
 	end
 	print(`[Day] card chosen: {pick}`)
-	self.State:SetAttribute("Toast", `การ์ดใหม่: {Names[pick] or pick}`)
+	World.toast(self.State, "Ready", if C.Recipes[pick] then pick else nil)
 	self.Run:Publish()
 end
 
