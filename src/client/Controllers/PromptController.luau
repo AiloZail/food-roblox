@@ -35,10 +35,16 @@ local function anchor(inst: Instance?): Instance?
 	return inst
 end
 
+-- stud size plus a pixel floor: near, the tag is a real-sized object; far, it stays readable
+local function tagSize(studs: number): UDim2
+	local ratio = T.Studs.X / T.Studs.Y
+	return UDim2.new(studs * ratio, T.MinPixels * ratio, studs, T.MinPixels)
+end
+
 local function tag(adornee: Instance?, studs: number, offsetY: number): BillboardGui
 	local bb = Instance.new("BillboardGui")
 	bb.Adornee = anchor(adornee)
-	bb.Size = UDim2.fromScale(studs * T.Studs.X / T.Studs.Y, studs)
+	bb.Size = tagSize(studs)
 	bb.StudsOffset = Vector3.new(0, offsetY, 0)
 	bb.SizeOffset = Vector2.new(0, 0.5) -- the tag's bottom edge sits at the anchor point, not its middle
 	bb.MaxDistance = T.MaxDistance
@@ -96,6 +102,14 @@ local function showPrompt(prompt: ProximityPrompt): () -> ()
 	shown, shownPrompt = thing, prompt
 	lookGlow.Adornee = thing
 	lookGlow.Enabled = prompt:GetAttribute("Hidden") ~= true
+	if thing and thing:FindFirstChild("Sign") then -- the sign already says it; the glow is enough
+		return function()
+			if shownPrompt == prompt then
+				shown, shownPrompt = nil, nil
+				lookGlow.Enabled = false
+			end
+		end
+	end
 	local bb = tag(thing, T.Studs.Y, 0)
 	bb.Name = "PromptTag"
 	bb.ExtentsOffsetWorldSpace = Vector3.new(0, 1, 0) -- on top of the thing, whatever its size
@@ -149,7 +163,7 @@ local function addStatus(holder: Instance)
 	-- a tag on a board takes the size the server gave it, in front of the board face, not inside it
 	local studs, side = holder:GetAttribute("Studs"), holder:GetAttribute("Side")
 	if typeof(studs) == "number" then
-		bb.Size = UDim2.fromScale(studs * T.Studs.X / T.Studs.Y, studs)
+		bb.Size = tagSize(studs)
 		bb.StudsOffset += Vector3.new(0, 0, T.FrontStuds)
 	end
 	if typeof(side) == "number" then
@@ -167,6 +181,53 @@ local function removeStatus(holder: Instance)
 	local stop = statuses[holder]
 	if stop then
 		statuses[holder] = nil
+		stop()
+	end
+end
+
+-- a hanging sign (look C): the picture and number painted on both faces of its board
+local signs: { [Instance]: () -> () } = {}
+
+local function addSign(holder: Instance)
+	local board = holder.Parent
+	if signs[holder] or not (board and board:IsA("BasePart")) then
+		return
+	end
+	local stops = {}
+	local faces = if holder:GetAttribute("OneSide")
+		then { Enum.NormalId.Right }
+		else { Enum.NormalId.Right, Enum.NormalId.Left }
+	for _, face in faces do -- the board's thin axis is X
+		local sg = Instance.new("SurfaceGui")
+		sg.Name = "SignPaint"
+		sg.Adornee = board
+		sg.Face = face
+		sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		sg.PixelsPerStud = Icons.Sign.PixelsPerStud
+		sg.LightInfluence = if holder:GetAttribute("Chalk") then 0 else 0.3 -- chalk stays bright in the shade
+		sg.ResetOnSpawn = false
+		local conn = bind(
+			holder,
+			Card.new(sg, if holder:GetAttribute("Chalk") then "Chalk" else "Sign"),
+			false
+		)
+		sg.Parent = gui
+		table.insert(stops, function()
+			conn:Disconnect()
+			sg:Destroy()
+		end)
+	end
+	signs[holder] = function()
+		for _, stop in stops do
+			stop()
+		end
+	end
+end
+
+local function removeSign(holder: Instance)
+	local stop = signs[holder]
+	if stop then
+		signs[holder] = nil
 		stop()
 	end
 end
@@ -210,6 +271,11 @@ function PromptController:KnitStart()
 	CollectionService:GetInstanceRemovedSignal("Status"):Connect(removeStatus)
 	for _, h in CollectionService:GetTagged("Status") do
 		addStatus(h)
+	end
+	CollectionService:GetInstanceAddedSignal("Sign"):Connect(addSign)
+	CollectionService:GetInstanceRemovedSignal("Sign"):Connect(removeSign)
+	for _, h in CollectionService:GetTagged("Sign") do
+		addSign(h)
 	end
 end
 

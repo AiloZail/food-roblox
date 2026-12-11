@@ -5,6 +5,7 @@
 local CollectionService = game:GetService("CollectionService")
 local Toast = require(game:GetService("ReplicatedStorage").Shared.Core.Toast)
 local GameConfig = require(game:GetService("ReplicatedStorage").Shared.Config.GameConfig)
+local Icons = require(game:GetService("ReplicatedStorage").Shared.Config.Icons)
 
 local World = {}
 
@@ -52,6 +53,130 @@ function World.label(part: BasePart, height: number?): Configuration
 	h.Parent = part
 	CollectionService:AddTag(h, "Status")
 	return h
+end
+
+-- a sign welded to `part` (so it moves when the part moves); `at` is its frame in the part's frame. Returns the
+-- model and a function that adds one piece at a CFrame in that frame.
+local function signKit(
+	part: BasePart,
+	at: CFrame
+): (Model, (string, Vector3, CFrame, Color3) -> Part)
+	local model = Instance.new("Model")
+	model.Name = "Sign"
+	local origin = part.CFrame * at
+	return model,
+		function(name: string, size: Vector3, cf: CFrame, color: Color3): Part
+			local p = World.part(name, Vector3.zero, size, color, model)
+			p.CFrame = origin * cf
+			p.Anchored, p.Massless = false, true
+			p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
+			local w = Instance.new("WeldConstraint")
+			w.Part0, w.Part1 = part, p
+			w.Parent = p
+			return p
+		end
+end
+
+-- the holder PromptController paints on a board ("Sign" tag); `oneSide` paints only the front (+X) face
+local function painted(
+	model: Model,
+	part: BasePart,
+	board: BasePart,
+	oneSide: boolean
+): Configuration
+	model.Parent = part
+	local h = Instance.new("Configuration")
+	h.Name = "Paint"
+	h:SetAttribute("OneSide", oneSide)
+	h.Parent = board
+	CollectionService:AddTag(h, "Sign")
+	return h
+end
+
+--- A wooden sign hanging from a post behind it (GDD 4 look C: garden plots only).
+--- `offset` is the board centre in the part's frame; the board faces the part's X axis turned by `yaw`, painted on
+--- both faces. Returns a holder like World.label (set it with World.setLabel); PromptController paints holders
+--- tagged "Sign" on their board, and shows no prompt tag on a thing that has a sign.
+function World.sign(part: BasePart, offset: Vector3, yaw: number?): Configuration
+	local S = Icons.Sign
+	local model, piece = signKit(part, CFrame.new(offset) * CFrame.Angles(0, yaw or 0, 0))
+	local b, t = S.Board, S.Post
+	local board = piece("Board", b, CFrame.identity, S.Wood)
+	local armY = b.Y / 2 + S.Chain + t / 2
+	local reach = S.PostBack + b.X / 2
+	-- the arm runs from the post top forward over the board; the post goes down to the part's floor
+	piece("Arm", Vector3.new(reach + t / 2, t, t), CFrame.new(-reach / 2, armY, 0), S.PostWood)
+	local floorY = -(offset.Y + part.Size.Y / 2)
+	piece("Bar", Vector3.new(t, t, b.Z), CFrame.new(0, armY, 0), S.PostWood) -- the chains hang from this
+	local postH = armY + t / 2 - floorY
+	piece("Post", Vector3.new(t, postH, t), CFrame.new(-reach, floorY + postH / 2, 0), S.PostWood)
+	for _, z in { -b.Z * 0.35, b.Z * 0.35 } do
+		piece(
+			"Chain",
+			Vector3.new(0.12, S.Chain, 0.12),
+			CFrame.new(0, b.Y / 2 + S.Chain / 2, z),
+			S.Iron
+		)
+	end
+	return painted(model, part, board, false)
+end
+
+--- A standing A-frame chalkboard (GDD 4: everything but garden plots). `foot` is the floor point under its top
+--- edge, in the part's frame; it faces the part's X axis turned by `yaw`. `board` is its width and height, `stand`
+--- lifts it on a wooden block (a back-row fridge crate shows over the front row). Returns a holder like World.sign.
+function World.chalk(
+	part: BasePart,
+	foot: Vector3,
+	yaw: number?,
+	board: Vector2,
+	stand: number?
+): Configuration
+	local S = Icons.Sign
+	local lift = stand or 0
+	local model, piece = signKit(part, CFrame.new(foot) * CFrame.Angles(0, yaw or 0, 0))
+	if lift > 0 then
+		piece(
+			"Stand",
+			Vector3.new(S.ChalkDepth * 2, lift, board.X * 0.6),
+			CFrame.new(0, lift / 2, 0),
+			S.PostWood
+		)
+	end
+	local f, th = S.ChalkFrame, S.ChalkTilt
+	local len = board.Y + f * 2
+	local d, h = len * math.sin(th), len * math.cos(th)
+	-- front panel leans back to the top edge; a plain back panel mirrors it
+	local front = CFrame.new(d / 2, lift + h / 2, 0) * CFrame.Angles(0, 0, th)
+	piece("Frame", Vector3.new(0.2, len, board.X + f * 2), front, S.PostWood)
+	piece(
+		"Back",
+		Vector3.new(0.2, len, board.X + f * 2),
+		CFrame.new(-d / 2, lift + h / 2, 0) * CFrame.Angles(0, 0, -th),
+		S.PostWood
+	)
+	local face =
+		piece("Board", Vector3.new(0.1, board.Y, board.X), front * CFrame.new(0.15, 0, 0), S.Chalk)
+	local holder = painted(model, part, face, true)
+	holder:SetAttribute("Chalk", true)
+	return holder
+end
+
+--- Shows or hides a part and the sign hanging from it.
+function World.show(part: BasePart, on: boolean)
+	part.Transparency = if on then 0 else 1
+	part.CanCollide, part.CanQuery = on, on
+	local sign = part:FindFirstChild("Sign")
+	if sign then
+		for _, p in sign:GetChildren() do
+			if p:IsA("BasePart") then
+				p.Transparency = if on then 0 else 1
+			end
+		end
+		local paint = sign:FindFirstChild("Paint", true)
+		if paint then
+			paint:SetAttribute("Hidden", not on)
+		end
+	end
 end
 
 --- What a status card shows: `act` an act_ icon key (make_icons.py ACTIONS), `item` an icon key, `num` a number; all nil hides it.

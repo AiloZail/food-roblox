@@ -10,10 +10,11 @@ local C = require(ReplicatedStorage.Shared.Config.GameConfig)
 local L = require(ReplicatedStorage.Shared.Config.Layout)
 local Economy = require(ReplicatedStorage.Shared.Core.Economy)
 local World = require(script.Parent.Parent.Lib.World)
+local Icons = require(ReplicatedStorage.Shared.Config.Icons)
 
 local MarketService = Knit.CreateService({ Name = "MarketService" })
 
-type Offer = { key: string, tiers: { number }, prompt: ProximityPrompt }
+type Offer = { key: string, tiers: { number }, prompt: ProximityPrompt, sign: Configuration }
 
 function MarketService:KnitStart()
 	self.Run = Knit.GetService("RunStateService")
@@ -37,6 +38,7 @@ function MarketService:_buildMarket()
 	local m = L.Market
 	local i = 0
 	self.MarketPrompts = {}
+	self.MarketSigns = {} :: { [string]: Configuration }
 	for item, price in C.Market do
 		local part = World.part(
 			`Market_{item}`,
@@ -44,6 +46,8 @@ function MarketService:_buildMarket()
 			Vector3.new(3, 3, 3),
 			Color3.fromRGB(250, 200, 90)
 		)
+		local S = Icons.Sign -- the chalkboard stands in front of the box, facing +X, the road
+		self.MarketSigns[item] = World.chalk(part, Vector3.new(S.StallFront, -1.5, 0), 0, S.Stall)
 		self.MarketPrompts[item] = World.prompt(part, "Buy", item, function(p)
 			local cost = self:_price(price)
 			if not self.Run:Spend(cost) then
@@ -81,7 +85,17 @@ function MarketService:_buildShop()
 			Vector3.new(3, 3, 3),
 			Color3.fromRGB(120, 200, 230)
 		)
-		local offer: Offer = { key = key, tiers = tiers } :: any
+		-- faces +Z, where players walk up from the restaurant
+		local offer: Offer = {
+			key = key,
+			tiers = tiers,
+			sign = World.chalk(
+				part,
+				Vector3.new(0, -1.5, Icons.Sign.StallFront),
+				-math.pi / 2,
+				Icons.Sign.Stall
+			),
+		} :: any
 		offer.prompt = World.prompt(part, "Buy", key, function(p)
 			self:_buy(p, offer)
 		end)
@@ -129,10 +143,12 @@ function MarketService:_refresh()
 	for _, o in self.Offers do
 		local cost = Economy.nextCost(o.tiers, self:_owned(o.key))
 		World.setPrompt(o.prompt, "Buy", o.key, cost)
+		World.setLabel(o.sign, nil, o.key, cost)
 		o.prompt.Enabled = morning and cost ~= nil
 	end
 	for item, prompt in self.MarketPrompts do
 		World.setPrompt(prompt, "Buy", item, self:_price(C.Market[item]))
+		World.setLabel(self.MarketSigns[item], nil, item, self:_price(C.Market[item]))
 	end
 end
 

@@ -12,6 +12,7 @@ local L = require(ReplicatedStorage.Shared.Config.Layout)
 local Names = require(ReplicatedStorage.Shared.Config.Names)
 local Recipes = require(ReplicatedStorage.Shared.Core.Recipes)
 local World = require(script.Parent.Parent.Lib.World)
+local Icons = require(ReplicatedStorage.Shared.Config.Icons)
 
 local KitchenService = Knit.CreateService({ Name = "KitchenService" })
 
@@ -39,10 +40,9 @@ local function mark(part: BasePart, id: string)
 	CollectionService:AddTag(part, "Arrangeable")
 end
 
-local function show(part: BasePart, on: boolean)
-	part.Transparency = if on then 0 else 1
-	part.CanCollide, part.CanQuery = on, on
-end
+local show = World.show
+local SIGN = Icons.Sign
+local FACE = -math.pi / 2 -- signs in the kitchen face +Z, toward the kitchen door
 
 local function nameList(list: { string }): string
 	local out = {}
@@ -58,6 +58,7 @@ function KitchenService:KnitInit()
 	self.Slots = {} :: { Slot }
 	self.Crates = {} :: { [string]: ProximityPrompt }
 	self.CrateParts = {} :: { BasePart }
+	self.CrateSigns = {} :: { [string]: Configuration }
 	self.Pass = {} :: { Pass }
 	Players.PlayerRemoving:Connect(function(p)
 		self.Hand[p], self.Plates[p] = nil, nil
@@ -159,6 +160,14 @@ function KitchenService:_buildFridge()
 		)
 		mark(crate, "Fridge")
 		table.insert(self.CrateParts, crate)
+		local backRow = #self.CrateParts <= 4 -- crates 1-4 stand at the back (RefreshStations)
+		self.CrateSigns[item] = World.chalk(
+			crate,
+			Vector3.new(0, BOX / 2, -SIGN.KitchenBack),
+			FACE,
+			SIGN.Kitchen,
+			if backRow then SIGN.FridgeBackRowStand else nil
+		)
 		self.Crates[item] = World.prompt(crate, "Take", item, function(p)
 			self:_pick(p, item)
 		end)
@@ -177,6 +186,7 @@ function KitchenService:_refreshFridge()
 	for item, prompt in self.Crates do
 		local n = self.Run.Run.fridge[item] or 0
 		World.setPrompt(prompt, "Take", item, n)
+		World.setLabel(self.CrateSigns[item], nil, item, n)
 		prompt.Enabled = n > 0
 	end
 end
@@ -201,7 +211,7 @@ function KitchenService:_newSlot(station: string, id: string, color: Color3, idx
 		station = station,
 		id = id,
 		part = part,
-		label = World.label(part, 3),
+		label = World.chalk(part, Vector3.new(0, BOX / 2, -SIGN.KitchenBack), FACE, SIGN.Kitchen),
 		contents = {},
 		enabled = false,
 	} :: any

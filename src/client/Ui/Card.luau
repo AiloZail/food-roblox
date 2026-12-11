@@ -38,7 +38,12 @@ end
 
 local Card = {}
 
-function Card.new(parent: Instance): Card
+--- `style` "Sign" paints straight onto a wooden board: no paper or hole, a dark painted edge, white digits.
+--- "Chalk" draws on a chalkboard: chalk pictures (chalk_*.png from design/mock/chalk_icons.py), chalk digits.
+function Card.new(parent: Instance, style: ("Sign" | "Chalk")?): Card
+	local sign = style ~= nil
+	local chalk = style == "Chalk"
+	local prefix = if chalk then "chalk_" else ""
 	local root = Instance.new("TextButton")
 	root.Name = "Tag"
 	root.Text = ""
@@ -46,11 +51,16 @@ function Card.new(parent: Instance): Card
 	root.Size = UDim2.fromScale(1, 1)
 	root.BorderSizePixel = 0
 	root.BackgroundColor3 = T.Paper
+	root.BackgroundTransparency = if sign then 1 else 0
 	round(root, UDim.new(0, T.Corner))
 	local stroke = Instance.new("UIStroke")
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	stroke.Color = T.Ink
 	stroke.Thickness = T.InkThickness
+	if sign then -- a painted dark edge instead of the paper's ink line; a chalkboard has its wooden frame
+		stroke.Thickness = Icons.Sign.Border
+		stroke.Enabled = not chalk
+	end
 	stroke.Parent = root
 	local scale = Instance.new("UIScale")
 	scale.Parent = root
@@ -61,10 +71,12 @@ function Card.new(parent: Instance): Card
 	hole.Size = UDim2.fromScale(T.HoleSize, T.HoleSize)
 	hole.SizeConstraint = Enum.SizeConstraint.RelativeYY
 	hole.BackgroundColor3 = T.Ink
+	hole.Visible = not sign
 	hole.Parent = root
 	round(hole, UDim.new(0.5, 0))
 
-	local pic = image(root, { Size = UDim2.fromScale(T.ItemSize, T.ItemSize) })
+	local itemSize = if sign then Icons.Sign.ItemSize else T.ItemSize
+	local pic = image(root, { Size = UDim2.fromScale(itemSize, itemSize) })
 	local badge = image(root, {
 		Position = UDim2.fromScale(0.16, 0.78),
 		Size = UDim2.fromScale(T.BadgeSize, T.BadgeSize),
@@ -77,11 +89,12 @@ function Card.new(parent: Instance): Card
 	num.Size = UDim2.fromScale(0.5, T.NumberSize)
 	num.TextXAlignment = Enum.TextXAlignment.Right
 	num.TextScaled = true
-	num.Font = Enum.Font.FredokaOne
-	num.TextColor3 = T.Ink
+	num.Font = if chalk then Enum.Font.PatrickHand else Enum.Font.FredokaOne
+	num.TextColor3 = if sign then Icons.Sign.Number else T.Ink
 	num.Parent = root
 	local numStroke = Instance.new("UIStroke") -- paper edge keeps the digits readable over the picture
-	numStroke.Color = T.Paper
+	numStroke.Color = if sign then T.Ink else T.Paper
+	numStroke.Enabled = not chalk
 	numStroke.Thickness = T.InkThickness
 	numStroke.Parent = num
 
@@ -103,8 +116,8 @@ function Card.new(parent: Instance): Card
 	self.root = root
 	function self.set(a: string?, i: string?, n: number?)
 		pic.Image = if i
-			then Icons.Base .. "item_" .. i .. ".png"
-			elseif a then Icons.Base .. "act_" .. a .. ".png"
+			then Icons.Base .. prefix .. "item_" .. i .. ".png"
+			elseif a then Icons.Base .. prefix .. "act_" .. a .. ".png"
 			else ""
 		badge.Visible = a == "No" and i ~= nil
 		-- with a number the picture moves left to make room for it

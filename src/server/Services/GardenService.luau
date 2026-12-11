@@ -8,6 +8,7 @@ local Knit = require(ReplicatedStorage.Packages.Knit)
 local C = require(ReplicatedStorage.Shared.Config.GameConfig)
 local L = require(ReplicatedStorage.Shared.Config.Layout)
 local World = require(script.Parent.Parent.Lib.World)
+local SIGN = require(ReplicatedStorage.Shared.Config.Icons).Sign.Garden
 
 local GardenService = Knit.CreateService({ Name = "GardenService" })
 
@@ -50,7 +51,11 @@ function GardenService:KnitStart()
 			state = "Empty",
 			readyAt = 0,
 			part = part,
-			label = World.label(part, 3),
+			-- the sign hangs over the plot's west half; the two columns hang theirs at opposite ends
+			label = World.sign(
+				part,
+				Vector3.new(SIGN.back, SIGN.up, if col == 0 then -SIGN.side else SIGN.side)
+			),
 		} :: any
 		plot.prompt = World.prompt(part, "Plant", plot.crop, function(p)
 			self:_use(p, plot)

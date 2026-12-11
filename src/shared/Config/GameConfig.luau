@@ -448,10 +448,10 @@ local GameConfig = {
 		CardChoiceSeconds = 20,
 		SurfaceRefillPerSecond = 25,
 		FishRespawnSeconds = 8,
-		PromptDistance = 8,
+		PromptDistance = 14,
 		TickSeconds = 0.25,
 		GrillSlotsBase = 1,
-		PassSlots = 4, -- plates the serving hatch holds (GDD: 3-5)
+		PassSlots = 4,
 		FastServePatienceFraction = 0.5,
 		SummarySeconds = 8,
 	},
