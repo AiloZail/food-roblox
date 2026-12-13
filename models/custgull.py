@@ -2,6 +2,8 @@
 # tips, white blouse collar, navy pleated skirt, grey tail feathers
 import sys
 sys.path.insert(0, 'D:/Roblox/food/models')
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # any machine: peoplekit sits beside this file
 import peoplekit as H
 
 NAME = 'CustGull'
@@ -48,7 +50,7 @@ def build(K):
 
 
 def beak(name, f, r):
-    if name in ('Happy', 'Angry') or (name == 'Moods' and (f < 40 or 80 <= f < 120)):
+    if name in ('Happy', 'Angry', 'HappyChat', 'AngryFist', 'AngryPoint', 'AngryStomp') or (name == 'Moods' and (f < 40 or 80 <= f < 120)):
         r['beak'] = (10 + 8 * H.S(H.TAU * f / 8), 0, 0)
     else:
         r['beak'] = (1.5 * H.S(H.TAU * f / 48), 0, 0)

@@ -2,6 +2,8 @@
 # cream plastron, red patterned sarong, cloth bag on a cross-body strap
 import sys
 sys.path.insert(0, 'D:/Roblox/food/models')
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # any machine: peoplekit sits beside this file
 import peoplekit as H
 
 NAME = 'CustTurtle'

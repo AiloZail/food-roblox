@@ -1,0 +1,17 @@
+# ตะกร้าพลาสติกซ้อน: builder in streetshop.py (ref: design/refs/equipment/W-street-restaurant.jpg)
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import streetshop as B
+
+NAME = 'BasketStack'
+STUDS, PALETTE, GLOW = B.BIG, B.PALETTE, B.GLOW
+GLASS = B.GLASS
+BONES = B.BSTACK_BONES
+PREVIEW = dict(target=(0, 0, 0.4), ortho=1.6, pitch=20, shots=[])
+
+
+def build(K):
+    B.build_basket_stack(K)
+
+
+CLIPS = B.BSTACK_CLIPS

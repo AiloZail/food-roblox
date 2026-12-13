@@ -8,6 +8,15 @@
       },
       "Shared": {
         "$path": "src/shared"
+      },
+      "StandKit": {
+        "$className": "Folder",
+        "StandItems": {
+          "$path": "models/stand/StandItems.luau"
+        },
+        "StandBuild": {
+          "$path": "models/stand/StandBuild.luau"
+        }
       }
     },
     "ServerScriptService": {
@@ -19,6 +28,9 @@
       "StarterPlayerScripts": {
         "Client": {
           "$path": "src/client"
+        },
+        "StandDemo": {
+          "$path": "models/stand/StandDemo.client.luau"
         }
       }
     },

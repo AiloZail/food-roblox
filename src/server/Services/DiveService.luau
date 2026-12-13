@@ -113,9 +113,18 @@ end
 -- world -------------------------------------------------------------------------
 
 function DiveService:_buildBoatAndBuoy()
-	local boat =
-		World.part("Boat", World.v(L.Boat), Vector3.new(18, 2, 9), Color3.fromRGB(240, 240, 240))
-	boat.Material = Enum.Material.WoodPlanks
+	-- the hold is the long-tail boat moored at the pier (WorldService places the model): an invisible anchor box
+	-- over its hull carries the deposit prompt and the hanging hold sign
+	local B = L.Pier.Boat
+	local boat = World.part(
+		"BoatHold",
+		Vector3.new(B.Centre[1], B.HoldY, B.Centre[2]),
+		World.v(B.HoldSize),
+		Color3.new(1, 1, 1),
+		World.root():FindFirstChild(B.Model)
+	)
+	boat.Transparency = 1
+	boat.CanCollide, boat.CanTouch = false, false
 	local S = require(ReplicatedStorage.Shared.Config.Icons).Sign
 	self.HoldLabel = World.sign(boat, Vector3.new(0, S.Boat.up, 0), S.Boat.yaw) -- wood, like the boat
 	World.prompt(boat, "Put", "Boat", function(p)

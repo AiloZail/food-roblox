@@ -67,6 +67,42 @@ local function glow(color: Color3): Highlight
 end
 
 local lookGlow = glow(G.Color)
+local groupGlows: { Highlight } = {} -- the rest of a customer group glows with the guest whose prompt is shown
+
+-- customer anchors and table parts are invisible: what glows is the model drawn for them (ObjectValue "Drawn")
+local function drawnOf(inst: Instance?): Instance?
+	local d = inst and inst:FindFirstChild("Drawn")
+	return if d and d:IsA("ObjectValue") then d.Value else nil
+end
+
+local function glowOff()
+	lookGlow.Enabled = false
+	for _, h in groupGlows do
+		h.Enabled = false
+	end
+end
+
+-- glow `thing` (its drawn model if it has one) and, for a customer, every other guest of its group (user 2026-12-13:
+-- "ถ้า hightlight ต้องทำทั้งกลุ่มสิ"); the server keeps a group's anchors in one model
+local function glowOn(thing: Instance?, on: boolean)
+	lookGlow.Adornee = drawnOf(thing) or thing
+	lookGlow.Enabled = on
+	local n = 0
+	if thing and drawnOf(thing) and thing.Parent and thing.Parent.Name == "CustomerGroup" then
+		for _, mate in thing.Parent:GetChildren() do
+			local m = if mate ~= thing then drawnOf(mate) else nil
+			if m then
+				n += 1
+				groupGlows[n] = groupGlows[n] or glow(G.Color)
+				groupGlows[n].Adornee = m
+				groupGlows[n].Enabled = on
+			end
+		end
+	end
+	for i = n + 1, #groupGlows do
+		groupGlows[i].Enabled = false
+	end
+end
 local noGlow = glow(G.No)
 local shown: Instance? = nil -- the thing whose prompt is shown now
 local shownPrompt: ProximityPrompt? = nil
@@ -80,9 +116,66 @@ local function attrs(inst: Instance): (string?, string?, number?)
 		if typeof(n) == "number" then n else nil
 end
 
--- binds a tag to an instance's Act/Item/Num (and Bar/BarColor) attributes; `needItem` hides an action-only tag
-local function bind(inst: Instance, card: Card.Card, needItem: boolean): RBXScriptConnection
+type Slim = { gui: BillboardGui, fill: Frame }
+
+-- a slim patience bar in place of the tag (attribute BarOnly): dark rounded track, coloured fill
+local function slimBar(adornee: Instance?, offsetY: number): Slim
+	local S = T.SlimBar
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "StatusBar"
+	bb.Adornee = anchor(adornee)
+	bb.Size = UDim2.new(S.Studs.X, S.MinPixels * S.Studs.X / S.Studs.Y, S.Studs.Y, S.MinPixels)
+	bb.StudsOffset = Vector3.new(0, offsetY, 0)
+	bb.MaxDistance = T.MaxDistance
+	bb.LightInfluence = 0
+	bb.ResetOnSpawn = false
+	bb.Active = false
+	bb.Enabled = false
+	local back = Instance.new("Frame")
+	back.Size = UDim2.fromScale(1, 1)
+	back.BackgroundColor3 = S.Back
+	back.Parent = bb
+	local r1 = Instance.new("UICorner")
+	r1.CornerRadius = UDim.new(1, 0)
+	r1.Parent = back
+	local edge = Instance.new("UIStroke")
+	edge.Color, edge.Thickness = S.Edge, S.EdgeThickness
+	edge.Parent = back
+	local fill = Instance.new("Frame")
+	fill.Size = UDim2.fromScale(1, 1)
+	fill.Parent = back
+	local r2 = Instance.new("UICorner")
+	r2.CornerRadius = UDim.new(1, 0)
+	r2.Parent = fill
+	return { gui = bb, fill = fill }
+end
+
+-- binds a tag to an instance's Act/Item/Num (and Bar/BarColor) attributes; `needItem` hides an action-only tag;
+-- `slim` (statuses only) takes over when the server sets BarOnly
+local function bind(
+	inst: Instance,
+	card: Card.Card,
+	needItem: boolean,
+	slim: Slim?
+): RBXScriptConnection
 	local function refresh()
+		if slim then
+			local only = inst:GetAttribute("BarOnly") == true
+			local f, col = inst:GetAttribute("Bar"), inst:GetAttribute("BarColor")
+			slim.gui.Enabled = only
+				and typeof(f) == "number"
+				and inst:GetAttribute("Hidden") ~= true
+			if typeof(f) == "number" then
+				slim.fill.Size = UDim2.fromScale(math.clamp(f, 0, 1), 1)
+			end
+			if typeof(col) == "Color3" then
+				slim.fill.BackgroundColor3 = col
+			end
+			if only then
+				card.root.Visible = false
+				return
+			end
+		end
 		local a, i, n = attrs(inst)
 		card.set(a, i, n)
 		local f, col = inst:GetAttribute("Bar"), inst:GetAttribute("BarColor")
@@ -100,14 +193,13 @@ end
 local function showPrompt(prompt: ProximityPrompt): () -> ()
 	local thing = owner(prompt.Parent)
 	shown, shownPrompt = thing, prompt
-	lookGlow.Adornee = thing
-	lookGlow.Enabled = prompt:GetAttribute("Hidden") ~= true
+	glowOn(thing, prompt:GetAttribute("Hidden") ~= true)
 	-- the sign already says it, or the thing shows itself (NoTag: plates on the hatch); the glow is enough
 	if thing and (thing:FindFirstChild("Sign") or thing:GetAttribute("NoTag")) then
 		return function()
 			if shownPrompt == prompt then
 				shown, shownPrompt = nil, nil
-				lookGlow.Enabled = false
+				glowOff()
 			end
 		end
 	end
@@ -130,26 +222,73 @@ local function showPrompt(prompt: ProximityPrompt): () -> ()
 		bb:Destroy()
 		if shownPrompt == prompt then
 			shown, shownPrompt = nil, nil
-			lookGlow.Enabled = false
+			glowOff()
 		end
 	end
 end
 
--- touch: tapping the glowing thing presses its prompt
-local function onTap(positions: { Vector2 }, processed: boolean)
+-- how far along a ray it enters a box (cf, size), or nil: customer models don't take raycasts (CanQuery off),
+-- so a tap or click is tested against the bounding box of what glows
+local function enterBox(origin: Vector3, dir: Vector3, cf: CFrame, size: Vector3): number?
+	local o, d = cf:PointToObjectSpace(origin), cf:VectorToObjectSpace(dir)
+	local near, far = -math.huge, math.huge
+	for _, axis in { "X", "Y", "Z" } do
+		local oa, da, h = (o :: any)[axis], (d :: any)[axis], (size :: any)[axis] / 2
+		if math.abs(da) < 1e-9 then
+			if math.abs(oa) > h then
+				return nil
+			end
+		else
+			local t1, t2 = (-h - oa) / da, (h - oa) / da
+			near, far = math.max(near, math.min(t1, t2)), math.min(far, math.max(t1, t2))
+		end
+	end
+	return if near <= far and far >= 0 then math.max(near, 0) else nil
+end
+
+-- touch: tapping the glowing thing presses its prompt; mouse: clicking it does (user 2026-12-13 "เราคลิก")
+-- everything that glows counts (a customer's whole group, a table's model); a wall in front blocks it
+-- touch positions are screen (gui) points, the mouse location is a viewport point
+local function onTap(positions: { Vector2 }, processed: boolean, viewport: boolean?)
 	local prompt, thing, cam = shownPrompt, shown, workspace.CurrentCamera
 	if processed or not prompt or not thing or not cam or not positions[1] then
 		return
 	end
-	local ray = cam:ViewportPointToRay(positions[1].X, positions[1].Y)
-	local params = RaycastParams.new()
-	params.FilterDescendantsInstances = { Players.LocalPlayer.Character :: Instance }
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	local hit = workspace:Raycast(ray.Origin, ray.Direction * T.MaxDistance, params)
-	if hit and (hit.Instance == thing or hit.Instance:IsDescendantOf(thing)) then
-		prompt:InputHoldBegin()
-		prompt:InputHoldEnd()
+	local at = positions[1]
+	local ray = if viewport
+		then cam:ViewportPointToRay(at.X, at.Y)
+		else cam:ScreenPointToRay(at.X, at.Y)
+	local dir = ray.Direction * T.MaxDistance
+	local best: number? = nil
+	local skip: { Instance } = { Players.LocalPlayer.Character :: Instance, thing }
+	for _, h in { lookGlow, table.unpack(groupGlows) } do
+		local a = h.Adornee
+		if h.Enabled and a then
+			table.insert(skip, a)
+			local cf, size
+			if a:IsA("Model") then
+				cf, size = a:GetBoundingBox()
+			elseif a:IsA("BasePart") then
+				cf, size = a.CFrame, a.Size
+			end
+			local t = cf and enterBox(ray.Origin, dir, cf, size)
+			if t and (not best or t < best) then
+				best = t
+			end
+		end
 	end
+	if not best then
+		return
+	end
+	local params = RaycastParams.new()
+	params.FilterDescendantsInstances = skip
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local wall = workspace:Raycast(ray.Origin, dir, params)
+	if wall and wall.Distance < best * dir.Magnitude then
+		return
+	end
+	prompt:InputHoldBegin()
+	prompt:InputHoldEnd()
 end
 
 local statuses: { [Instance]: () -> () } = {}
@@ -159,13 +298,42 @@ local function addStatus(holder: Instance)
 		return
 	end
 	local h = holder:GetAttribute("Height")
-	local bb = tag(holder.Parent, T.Studs.Y, if typeof(h) == "number" then h else 0)
+	local lift = if typeof(h) == "number" then h else 0
+	local bb = tag(holder.Parent, T.Studs.Y, lift)
 	bb.Name = "StatusTag"
-	local conn = bind(holder, Card.new(bb), false)
+	local slim = slimBar(holder.Parent, lift)
+	local conn = bind(holder, Card.new(bb), false, slim)
+	-- a customer's anchor jumps straight to its next spot while the drawn guest walks there: ride on the drawn
+	-- model (ObjectValue "Drawn", same feet height) so the card and bar stay over the person (user 2026-12-13
+	-- "หลอดอารมณ์มันไม่ขึ้นตรงกับคน")
+	local host = holder.Parent
+	local function follow()
+		if not (host and host.Parent and host.Parent.Name == "CustomerGroup") then
+			return
+		end
+		local m = drawnOf(host)
+		local at = if m then anchor(m) else nil
+		if at then
+			bb.Adornee, slim.gui.Adornee = at, at
+		end
+	end
+	local watch = host
+		and host.ChildAdded:Connect(function(c)
+			if c.Name == "Drawn" and c:IsA("ObjectValue") then
+				follow()
+				c.Changed:Connect(follow)
+			end
+		end)
+	follow()
 	bb.Parent = gui
+	slim.gui.Parent = gui
 	statuses[holder] = function()
 		conn:Disconnect()
+		if watch then
+			watch:Disconnect()
+		end
 		bb:Destroy()
+		slim.gui:Destroy()
 	end
 end
 
@@ -300,6 +468,11 @@ function PromptController:KnitStart()
 		end
 	end)
 	UserInputService.TouchTap:Connect(onTap)
+	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			onTap({ UserInputService:GetMouseLocation() }, processed, true)
+		end
+	end)
 	CollectionService:GetInstanceAddedSignal("Status"):Connect(addStatus)
 	CollectionService:GetInstanceRemovedSignal("Status"):Connect(removeStatus)
 	for _, h in CollectionService:GetTagged("Status") do

@@ -1,5 +1,6 @@
 # ตู้เย็น 2 ประตู (ครัวเริ่มต้น) — ref: design/refs/equipment/A-kitchen-starter.jpeg (row 4)
-import math
+import math, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # idlekit
 D = 3   # detail level C picked by the user 2026-12-10 (1 = A, 2 = B)
 EASE = lambda u: u * u * (3 - 2 * u)
 
@@ -111,8 +112,9 @@ def build(K):
     span(-0.22, -0.16, 0.39, 0.41, 0.80, 0.88, 'CH', 'root')                        # bottle opener
 
 
-def idle(f):
-    return {}
+def idle(f):   # user 2026-12-12 "every model moves": the compressor kicks in, the door seals puff open a crack and thunk shut
+    from idlekit import rattle
+    return {'doorTop': (0, 0, rattle(f - 40, 3, n=2, gap=10)), 'doorBot': (0, 0, rattle(f - 46, 2.5, n=2, gap=10))}
 
 
 def open_(f):   # top door then bottom door, staggered
@@ -125,4 +127,4 @@ def open_(f):   # top door then bottom door, staggered
     return {'doorTop': (0, 0, 105 * sw(f)), 'doorBot': (0, 0, 105 * sw(f - 10))}
 
 
-CLIPS = {'Idle': (30, idle), 'Open': (90, open_)}
+CLIPS = {'Idle': (120, idle), 'Open': (90, open_)}

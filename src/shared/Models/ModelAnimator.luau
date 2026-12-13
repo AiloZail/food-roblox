@@ -29,7 +29,7 @@ function Animator.new(model: Model, data, clips)
 	for name, clip in clips.Clips do
 		local keys = {}
 		for i, k in clip.Keys do
-			local v, sc, pose, scale = k[2], k[3], {}, nil
+			local v, sc, pose, scale = k[2], k[3] or clip.Scale, {}, nil -- clip.Scale: one face set for the whole clip
 			for b, bone in self.Order do
 				local o = (b - 1) * 4
 				pose[bone] = CFrame.new(0, 0, 0, v[o + 1], v[o + 2], v[o + 3], v[o + 4])

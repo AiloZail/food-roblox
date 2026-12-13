@@ -2,6 +2,8 @@
 # pink ears, blue tee, white towel round the neck, long tail curling up
 import sys
 sys.path.insert(0, 'D:/Roblox/food/models')
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # any machine: peoplekit sits beside this file
 import peoplekit as H
 
 NAME = 'CustMonkey'
@@ -49,7 +51,7 @@ def build(K):
 
 def tail(name, f, r):
     ph = H.TAU * f / (24 if name == 'Walk' else 48)
-    amp = 1.8 if name in ('Angry', 'Moods') else 1.0
+    amp = 1.8 if name.startswith('Angry') or name == 'Moods' else 1.0
     r['tail1'] = (0, 0, 8 * amp * H.S(ph))
     r['tail2'] = (8 * amp * H.S(ph - 0.7), 0, 0)
     r['tail3'] = (12 * amp * H.S(ph - 1.4), 0, 0)

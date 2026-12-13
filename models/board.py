@@ -1,5 +1,6 @@
 # เขียง + มีดอีโต้ (ครัวเริ่มต้น) — ref: design/refs/equipment/A-kitchen-starter.jpeg (row 2)
-import math
+import math, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # idlekit
 S, TAU = math.sin, math.tau
 EASE = lambda u: u * u * (3 - 2 * u)
 
@@ -48,8 +49,9 @@ def build(K):
         span(0.08, 0.16, x + 0.02, x + 0.03, T + 0.035, T + 0.037, 'FW', 'root')
 
 
-def idle(f):
-    return {'knife': (0, 0, 0)}
+def idle(f):   # user 2026-12-12 "every model moves": the cleaver left standing in the board twangs and settles
+    from idlekit import wobble
+    return {'knife': (wobble(f - 10, 7, 10, 6) + wobble(f - 70, 4, 8, 6), 0, 0)}
 
 
 def chop(f):   # 3 chops: lift the whole cleaver high (wrist pivot), hold, slam DOWN onto the board, tiny rebound
@@ -62,4 +64,4 @@ def chop(f):   # 3 chops: lift the whole cleaver high (wrist pivot), hold, slam 
     return {'knife': (0, 50 * a, 0)}
 
 
-CLIPS = {'Idle': (30, idle), 'Chop': (36, chop)}
+CLIPS = {'Idle': (120, idle), 'Chop': (36, chop)}

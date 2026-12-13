@@ -11,11 +11,42 @@ end
 
 return {
 	Base = "rbxasset://textures/KruaIcons/",
+	-- the old section-2 text panels on the screen (day/money, forecast, held item, oxygen, day summary): off
+	-- (user 2026-12-12: "ลบ text ui ลอยๆไปก่อน ไม่อยากได้อะไรบังจอ"); the picture toast stays
+	TextPanels = false,
+	-- air left while underwater (user 2026-12-12: "อยากได้แบบ clean ๆ ... สไตล์เหมือน subno ก่อน" = a
+	-- stand-in until a look is chosen): one thin ring in the bottom-left corner, air left as a number in the
+	-- middle (no catch bag on screen: "เอาแบบยังไม่ต้องมีกระเป๋าสิลบไปเลย"); amber at the first warning, red pulse + red screen edges at the last
+	Oxygen = {
+		Size = 92, -- ring diameter, px
+		Margin = Vector2.new(28, 28), -- from the bottom-left corner of the screen
+		Thickness = 5,
+		Disc = rgb(8, 28, 40),
+		DiscTransparency = 0.5,
+		Track = rgb(255, 255, 255),
+		TrackTransparency = 0.78,
+		Colors = { [0] = rgb(225, 248, 255), [1] = rgb(255, 176, 64), [2] = rgb(255, 64, 56) }, -- by warn level
+		Font = Enum.Font.GothamBold,
+		NumberSize = 28,
+		Symbol = "O₂", -- over the number (user 2026-12-12 chose this over a tank picture: the one exception to GDD 4)
+		SymbolSize = 18,
+		TextStroke = 0.6, -- text stroke transparency
+		Pulse = { Hz = 2.4, Scale = 0.1 }, -- the ring at the last warning
+		Edge = { Color = rgb(255, 30, 30), Depth = 0.2, Warn1 = 0.12, Warn2 = 0.45 }, -- screen edges: depth, opacity
+	},
 	Tag = {
 		Studs = Vector2.new(2.6, 1.95), -- a paper tag in the world (user 2026-12-11: 1.8 was too small to read)
 		MinPixels = 40, -- added on top of the stud size, so a far tag never shrinks below this many pixels tall
 		Pixels = Vector2.new(84, 63), -- a toast with no thing to sit on, top edge of the screen
 		MaxDistance = 60,
+		-- a waiting queue shows only a slim patience bar, no paper tag (user 2026-12-13, mock queue-loose-B.jpg)
+		SlimBar = {
+			Studs = Vector2.new(3.4, 0.5),
+			MinPixels = 8,
+			Back = rgb(34, 30, 36),
+			Edge = rgb(0, 0, 0),
+			EdgeThickness = 2,
+		},
 		ToastSeconds = 2.5,
 		ToastY = 0.07, -- of screen height, tag centre
 		PressedSeconds = 1, -- a toast this soon after a press sits on the thing pressed

@@ -1,7 +1,8 @@
 # หม้อหุงข้าว (ครัวเริ่มต้น) — refs: design/refs/equipment/A-kitchen-starter.jpeg (row 3, colours/handles/panel)
 # + user's photo of an open cooker (2026-12-09): round inner pot with side grips, dark gasket ring, lid underside = round plate + steam valve.
 # Modelled in REAL metres (0.30 x 0.34 x 0.26 m); STUDS = 4 is the game-wide real scale (user: "ต้องขนาดให้สมจริงๆด้วยนะ").
-import math
+import math, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # idlekit
 S, TAU = math.sin, math.tau
 EASE = lambda u: u * u * (3 - 2 * u)
 
@@ -120,8 +121,9 @@ def build(K):
     span(0.07, 0.13, W + 0.003, W + 0.005, 0.135, 0.145, 'LR', 'root')
 
 
-def idle(f):
-    return {'lid': (0, 0, 0)}
+def idle(f):   # user 2026-12-12 "every model moves": steam lifts the lid a hair in two short bursts
+    from idlekit import rattle
+    return {'lid': (-(rattle(f - 20, 3, n=4, gap=5) + rattle(f - 80, 2, n=3, gap=5)), 0, 0)}
 
 
 def open_(f):   # latch pops: lid springs up past open, wobbles, holds, closes with a clap
@@ -134,4 +136,4 @@ def open_(f):   # latch pops: lid springs up past open, wobbles, holds, closes w
     return {'lid': (-100 * a, 0, 0)}
 
 
-CLIPS = {'Idle': (30, idle), 'Open': (90, open_)}
+CLIPS = {'Idle': (120, idle), 'Open': (90, open_)}

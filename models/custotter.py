@@ -2,6 +2,8 @@
 # straw hat, teal flower shirt, thick flat tail
 import sys
 sys.path.insert(0, 'D:/Roblox/food/models')
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # any machine: peoplekit sits beside this file
 import peoplekit as H
 
 NAME = 'CustOtter'

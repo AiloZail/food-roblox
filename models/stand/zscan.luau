@@ -25,7 +25,12 @@ local function scan(model)
 					math.abs(r[1].Y) * s.X + math.abs(r[2].Y) * s.Y + math.abs(r[3].Y) * s.Z,
 					math.abs(r[1].Z) * s.X + math.abs(r[2].Z) * s.Y + math.abs(r[3].Z) * s.Z
 				)
-				table.insert(boxes, { lo = rel.Position - ext / 2, hi = rel.Position + ext / 2, c = p.Color, n = p.Name })
+				table.insert(boxes, {
+					lo = rel.Position - ext / 2,
+					hi = rel.Position + ext / 2,
+					c = p.Color,
+					n = p.Name,
+				})
 			end
 		end
 	end
@@ -38,11 +43,20 @@ local function scan(model)
 				for k, ax in AX do
 					local ok = true
 					for _, o in AX do
-						if o ~= ax and (math.min(a.hi[o], b.hi[o]) - math.max(a.lo[o], b.lo[o]) <= 0.01) then
+						if
+							o ~= ax
+							and (math.min(a.hi[o], b.hi[o]) - math.max(a.lo[o], b.lo[o]) <= 0.01)
+						then
 							ok = false
 						end
 					end
-					if ok and (math.abs(a.hi[ax] - b.hi[ax]) < 0.01 or math.abs(a.lo[ax] - b.lo[ax]) < 0.01) then
+					if
+						ok
+						and (
+							math.abs(a.hi[ax] - b.hi[ax]) < 0.01
+							or math.abs(a.lo[ax] - b.lo[ax]) < 0.01
+						)
+					then
 						n += 1
 						if #ex < 4 then
 							table.insert(ex, `{a.n}/{b.n}@{ax}`)

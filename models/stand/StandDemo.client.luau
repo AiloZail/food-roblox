@@ -1,19 +1,52 @@
 -- StandDemo: plays the showcase built by StandBuild. Loops every item's clip (silent, effects on cue frames),
 -- and on a click replays the item's action with its sounds. Client only: cosmetics, nothing replicates.
+-- Studio only, and only when a Stand was built (StandBuild in Edit). Key T: go to the stand and back.
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+if not RunService:IsStudio() then
+	return
+end
+local stand = workspace:WaitForChild("Stand", 10)
+if not stand then
+	return
+end
 local Models = RS:WaitForChild("Shared"):WaitForChild("Models")
 local ModelAnimator = require(Models.ModelAnimator)
 local Sfx = require(RS.Shared.Sfx)
 local Items = require(RS:WaitForChild("StandKit"):WaitForChild("StandItems"))
 
-local stand = workspace:WaitForChild("Stand")
 local player = game:GetService("Players").LocalPlayer
 player:RequestStreamAroundAsync(stand:GetPivot().Position) -- Stand is Persistent; this just waits for it to land
+
+-- T: teleport to the stand's arrival pad, T again: back to where you were
+local back: CFrame? = nil
+UserInputService.InputBegan:Connect(function(input, processed)
+	if processed or input.KeyCode ~= Enum.KeyCode.T then
+		return
+	end
+	local root = player.Character
+		and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local arrive = stand:FindFirstChild("Arrive") :: BasePart?
+	if not (root and arrive) then
+		return
+	end
+	if back then
+		root.CFrame, back = back, nil
+	else
+		back = root.CFrame
+		-- face -z, towards the rows
+		root.CFrame = CFrame.new(arrive.Position + Vector3.new(0, 4, 0))
+	end
+end)
 local live = {}
 
 local function fire(holder, name)
-	for _, e in holder.Model.Fx:GetDescendants() do
+	local fx = holder.Model:FindFirstChild("Fx")
+	if not fx then
+		return
+	end
+	for _, e in fx:GetDescendants() do
 		if e.Name == name and e:IsA("ParticleEmitter") then
 			e:Emit(e:GetAttribute("Burst") or 10)
 		end
@@ -29,12 +62,27 @@ local function cues(list, f0, f1, fn)
 	end
 end
 
+-- a named clip, or the item's loop clip, or the first clip the model has
+local function pick(clips, ...)
+	for _, name in { ... } do
+		if name and clips.Clips[name] then
+			return name
+		end
+	end
+	return next(clips.Clips)
+end
+
 for _, it in Items.Items do
-	local holder = stand.Items:WaitForChild(it.id)
-	local m = holder:WaitForChild("Model")
-	holder:WaitForChild("Pedestal")
-	local anim =
-		ModelAnimator.new(m, require(Models[it.id .. "Data"]), require(Models[it.id .. "Clips"]))
+	local holder = stand.Items:FindFirstChild(it.id) -- skipped by StandBuild if its model failed
+	local m = holder and holder:FindFirstChild("Model")
+	if not m then
+		continue
+	end
+	local clips = require(Models[it.id .. "Clips"])
+	it = table.clone(it)
+	it.loop = pick(clips, it.loop, "Idle")
+	it.click = pick(clips, it.click, it.loop)
+	local anim = ModelAnimator.new(m, require(Models[it.id .. "Data"]), clips)
 	anim:Play(it.loop, true, 0)
 	local s = { it = it, holder = holder, anim = anim, mode = "loop", last = 0 }
 	if it.ambient then

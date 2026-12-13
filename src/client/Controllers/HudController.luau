@@ -1,7 +1,7 @@
 --!strict
 -- HudController - display only. Reads ReplicatedStorage.GameState attributes and
 -- the local player's attributes; never decides anything.
--- Placeholder look for section 2; section 3 restyles it.
+-- Placeholder look for section 2; section 3 restyles it. The text panels are off (Icons.TextPanels).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,6 +12,7 @@ local Names = require(ReplicatedStorage.Shared.Config.Names)
 local Icons = require(ReplicatedStorage.Shared.Config.Icons)
 local Toast = require(ReplicatedStorage.Shared.Core.Toast)
 local Card = require(script.Parent.Parent.Ui.Card)
+local OxygenGauge = require(script.Parent.Parent.Ui.OxygenGauge)
 
 local HudController = Knit.CreateController({ Name = "HudController" })
 
@@ -81,6 +82,12 @@ function HudController:KnitStart()
 		Enum.TextXAlignment.Center
 	)
 	summary.TextSize = 22
+	local textOn = Icons.TextPanels
+	if not textOn then
+		for _, t in { top, held, oxy, forecast, summary } do
+			t.Visible = false
+		end
+	end
 	-- toast (GDD 4, look B): a paper tag on the thing just pressed (PromptController), else a small tag at the
 	-- top edge; "Act:Item:Num" from Core.Toast
 	local T = Icons.Tag
@@ -95,6 +102,13 @@ function HudController:KnitStart()
 	toastFrame.Parent = gui
 	local toastCard = Card.new(toastFrame)
 	toastCard.root.Active = false
+
+	local edgeGui = Instance.new("ScreenGui")
+	edgeGui.Name = "KruaAirEdge"
+	edgeGui.ResetOnSpawn = false
+	edgeGui.IgnoreGuiInset = true
+	edgeGui.Parent = gui.Parent
+	local gauge = OxygenGauge.new(gui, edgeGui)
 
 	local toastUntil = 0
 	local function showToast(text: any)
@@ -116,6 +130,17 @@ function HudController:KnitStart()
 	end)
 
 	RunService.RenderStepped:Connect(function()
+		toastFrame.Visible = os.clock() < toastUntil
+		local inWater = player:GetAttribute("Zone")
+		gauge.update(
+			type(inWater) == "string" and inWater ~= "",
+			player:GetAttribute("Oxygen") or 0,
+			player:GetAttribute("OxygenMax") or 0,
+			player:GetAttribute("OxygenWarn") or 0
+		)
+		if not textOn then
+			return
+		end
 		local phase = gs:GetAttribute("Phase") or "Morning"
 		local endsAt = gs:GetAttribute("PhaseEndsAt") or 0
 		local left = if endsAt > 0
@@ -174,8 +199,6 @@ function HudController:KnitStart()
 		local s = gs:GetAttribute("Summary")
 		summary.Visible = phase == "Close" and type(s) == "string" and s ~= ""
 		summary.Text = s or ""
-
-		toastFrame.Visible = os.clock() < toastUntil
 	end)
 end
 

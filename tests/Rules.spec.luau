@@ -70,7 +70,8 @@ return {
 		assert(not Dive.canCarry(9.5, 1, 10))
 	end,
 	["deposit keeps what does not fit in the hold"] = function()
-		local moved, left = Dive.deposit({ { name = "SeaBass", kg = 2 }, { name = "Shrimp", kg = 0.5 } }, 29, 30)
+		local moved, left =
+			Dive.deposit({ { name = "SeaBass", kg = 2 }, { name = "Shrimp", kg = 0.5 } }, 29, 30)
 		assert(#moved == 1 and moved[1].name == "Shrimp")
 		assert(#left == 1 and left[1].name == "SeaBass")
 	end,

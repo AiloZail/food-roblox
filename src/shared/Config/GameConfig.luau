@@ -137,6 +137,8 @@ local GameConfig = {
 		},
 	},
 	Customers = {
+		-- seconds a greeted group will follow the player before giving up and walking out (no pay, stars down)
+		LeadSeconds = 20,
 		PatienceSecondsPerStage = {
 			60,
 			45,

@@ -14,6 +14,12 @@ local ModelAnimator = require(Models.ModelAnimator) :: any
 local PropController = Knit.CreateController({ Name = "PropController" })
 
 local running: { [Model]: any } = {}
+local onceToken: { [Model]: {} } = {}
+
+local function loopOf(m: Model): string
+	local clip = m:GetAttribute("Clip")
+	return if typeof(clip) == "string" then clip else "Idle"
+end
 
 local function add(inst: Instance)
 	if not inst:IsA("Model") or running[inst] then
@@ -28,8 +34,10 @@ local function add(inst: Instance)
 	end
 	local ok, err = pcall(function()
 		local anim = ModelAnimator.new(inst, require(d :: ModuleScript), require(c :: ModuleScript))
-		local clip = inst:GetAttribute("Clip")
-		anim:Play(if typeof(clip) == "string" then clip else "Idle", true, 0)
+		local loop = loopOf(inst)
+		if anim.Clips[loop] then -- a prop with no loop (the counter bell) just rests until PlayOnce
+			anim:Play(loop, true, 0)
+		end
 		running[inst] = anim
 	end)
 	if not ok then
@@ -37,10 +45,40 @@ local function add(inst: Instance)
 	end
 end
 
+--- Play `clip` once on a model this controller animates, then blend back to its loop (if it has one) after
+--- `seconds`. False when the model is not running here or has no such clip.
+function PropController:PlayOnce(
+	m: Model,
+	clip: string,
+	seconds: number,
+	fadeIn: number,
+	fadeOut: number
+): boolean
+	local anim = running[m]
+	if not anim or not anim.Clips[clip] then
+		return false
+	end
+	anim:Play(clip, false, fadeIn)
+	local token = {}
+	onceToken[m] = token
+	task.delay(seconds, function()
+		if running[m] ~= anim or onceToken[m] ~= token then
+			return -- removed, or played again meanwhile
+		end
+		onceToken[m] = nil
+		local loop = loopOf(m)
+		if anim.Clips[loop] then
+			anim:Play(loop, true, fadeOut)
+		end
+	end)
+	return true
+end
+
 function PropController:KnitStart()
 	CollectionService:GetInstanceAddedSignal("Animated"):Connect(add)
 	CollectionService:GetInstanceRemovedSignal("Animated"):Connect(function(m)
 		running[m :: Model] = nil
+		onceToken[m :: Model] = nil
 	end)
 	for _, m in CollectionService:GetTagged("Animated") do
 		add(m)

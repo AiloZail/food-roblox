@@ -1,0 +1,7984 @@
+{
+ "name": "SparkStrike",
+ "title": "Spark Strike (Lightning Z v2)",
+ "note": "Lightning Z: the sky answers the throw, crystal field (ref clip 10).",
+ "duration": 1.8,
+ "seed": 11,
+ "camera": {
+  "pos": [
+   7,
+   9,
+   33
+  ],
+  "at": [
+   0,
+   3,
+   0
+  ],
+  "fov": 70
+ },
+ "stage": {
+  "ground": "grass",
+  "dummy": true
+ },
+ "rig": {
+  "at": [
+   0,
+   0,
+   20
+  ],
+  "facing": 0,
+  "keys": [
+   {
+    "t": 0.0,
+    "pose": {
+     "Torso": [
+      0,
+      -12,
+      0
+     ],
+     "RightArm": [
+      90,
+      0,
+      -4
+     ],
+     "LeftArm": [
+      40,
+      0,
+      30
+     ],
+     "RightLeg": [
+      -10,
+      0,
+      10
+     ],
+     "LeftLeg": [
+      12,
+      0,
+      -10
+     ]
+    },
+    "root": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "style": "Quad",
+    "dir": "Out"
+   },
+   {
+    "t": 0.9,
+    "pose": {
+     "Torso": [
+      0,
+      -12,
+      0
+     ],
+     "RightArm": [
+      90,
+      0,
+      -4
+     ],
+     "LeftArm": [
+      40,
+      0,
+      30
+     ],
+     "RightLeg": [
+      -10,
+      0,
+      10
+     ],
+     "LeftLeg": [
+      12,
+      0,
+      -10
+     ]
+    },
+    "root": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "style": "Quad",
+    "dir": "Out"
+   },
+   {
+    "t": 1.35,
+    "pose": {
+     "RightArm": [
+      0,
+      0,
+      8
+     ],
+     "LeftArm": [
+      0,
+      0,
+      -8
+     ]
+    },
+    "root": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "style": "Sine",
+    "dir": "InOut"
+   }
+  ]
+ },
+ "brief": {
+  "name": "Spark Strike",
+  "category": "impact",
+  "tier": "skill",
+  "style": "anime_cel",
+  "shape": "shatter",
+  "dominant": "#ffc61a",
+  "accent": "#ffffff",
+  "darks": "dimmed world",
+  "signature_beats": [
+   "the sky answers the throw at once",
+   "knife blades -> crescents -> crystal field (clip 10), second wider wave"
+  ],
+  "phases": [
+   {
+    "name": "anticipation",
+    "t0": 0.0,
+    "t1": 0.1
+   },
+   {
+    "name": "impact",
+    "t0": 0.1,
+    "t1": 0.2
+   },
+   {
+    "name": "dissipation",
+    "t0": 0.2,
+    "t1": 0.55
+   },
+   {
+    "name": "residue",
+    "t0": 0.55,
+    "t1": 1.6
+   }
+  ]
+ },
+ "instances": [
+  {
+   "class": "ColorCorrectionEffect",
+   "name": "Grade",
+   "props": {
+    "Brightness": 0,
+    "Contrast": 0,
+    "Saturation": 0,
+    "TintColor": {
+     "Color3": [
+      1,
+      1,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "class": "Part",
+   "name": "Strike0",
+   "CFrame": [
+    -0.11428907157643531,
+    4.0,
+    0.14345372659319033,
+    0,
+    332.71581024854254,
+    0
+   ],
+   "Size": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 1,
+   "children": [
+    {
+     "class": "Attachment",
+     "name": "A",
+     "children": [
+      {
+       "class": "ParticleEmitter",
+       "name": "Bolt",
+       "props": {
+        "Rate": 0,
+        "Texture": "sim:bolt_2x2",
+        "FlipbookLayout": {
+         "Enum": "ParticleFlipbookLayout.Grid2x2"
+        },
+        "FlipbookStartRandom": true,
+        "FlipbookFramerate": {
+         "NumberRange": [
+          0,
+          0
+         ]
+        },
+        "Lifetime": {
+         "NumberRange": [
+          0.05,
+          0.07
+         ]
+        },
+        "Speed": {
+         "NumberRange": [
+          0,
+          0
+         ]
+        },
+        "Rotation": {
+         "NumberRange": [
+          70,
+          110
+         ]
+        },
+        "Size": {
+         "NumberSequence": [
+          [
+           0,
+           9.0
+          ],
+          [
+           1,
+           9.5
+          ]
+         ]
+        },
+        "Color": {
+         "ColorSequence": [
+          [
+           0,
+           [
+            1,
+            1,
+            1
+           ]
+          ],
+          [
+           1,
+           [
+            1.0,
+            0.93,
+            0.55
+           ]
+          ]
+         ]
+        },
+        "LightEmission": 0.5,
+        "Brightness": 4,
+        "ZOffset": 2
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "class": "Part",
+   "name": "Strike1",
+   "CFrame": [
+    -0.08243983176054392,
+    12.5,
+    0.01881905534945072,
+    0,
+    211.4585383859629,
+    0
+   ],
+   "Size": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 1,
+   "children": [
+    {
+     "class": "Attachment",
+     "name": "A",
+     "children": [
+      {
+       "class": "ParticleEmitter",
+       "name": "Bolt",
+       "props": {
+        "Rate": 0,
+        "Texture": "sim:bolt_2x2",
+        "FlipbookLayout": {
+         "Enum": "ParticleFlipbookLayout.Grid2x2"
+        },
+        "FlipbookStartRandom": true,
+        "FlipbookFramerate": {
+         "NumberRange": [
+          0,
+          0
+         ]
+        },
+        "Lifetime": {
+         "NumberRange": [
+          0.05,
+          0.07
+         ]
+        },
+        "Speed": {
+         "NumberRange": [
+          0,
+          0
+         ]
+        },
+        "Rotation": {
+         "NumberRange": [
+          70,
+          110
+         ]
+        },
+        "Size": {
+         "NumberSequence": [
+          [
+           0,
+           9.0
+          ],
+          [
+           1,
+           9.5
+          ]
+         ]
+        },
+        "Color": {
+         "ColorSequence": [
+          [
+           0,
+           [
+            1,
+            1,
+            1
+           ]
+          ],
+          [
+           1,
+           [
+            1.0,
+            0.93,
+            0.55
+           ]
+          ]
+         ]
+        },
+        "LightEmission": 0.5,
+        "Brightness": 4,
+        "ZOffset": 2
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "class": "Part",
+   "name": "Strike2",
+   "CFrame": [
+    -0.7568151747482961,
+    21.0,
+    0.028580733700333205,
+    0,
+    226.7577792780487,
+    0
+   ],
+   "Size": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 1,
+   "children": [
+    {
+     "class": "Attachment",
+     "name": "A",
+     "children": [
+      {
+       "class": "ParticleEmitter",
+       "name": "Bolt",
+       "props": {
+        "Rate": 0,
+        "Texture": "sim:bolt_2x2",
+        "FlipbookLayout": {
+         "Enum": "ParticleFlipbookLayout.Grid2x2"
+        },
+        "FlipbookStartRandom": true,
+        "FlipbookFramerate": {
+         "NumberRange": [
+          0,
+          0
+         ]
+        },
+        "Lifetime": {
+         "NumberRange": [
+          0.05,
+          0.07
+         ]
+        },
+        "Speed": {
+         "NumberRange": [
+          0,
+          0
+         ]
+        },
+        "Rotation": {
+         "NumberRange": [
+          70,
+          110
+         ]
+        },
+        "Size": {
+         "NumberSequence": [
+          [
+           0,
+           9.0
+          ],
+          [
+           1,
+           9.5
+          ]
+         ]
+        },
+        "Color": {
+         "ColorSequence": [
+          [
+           0,
+           [
+            1,
+            1,
+            1
+           ]
+          ],
+          [
+           1,
+           [
+            1.0,
+            0.93,
+            0.55
+           ]
+          ]
+         ]
+        },
+        "LightEmission": 0.5,
+        "Brightness": 4,
+        "ZOffset": 2
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "class": "Part",
+   "name": "Strike3",
+   "CFrame": [
+    0.7031444940478864,
+    29.5,
+    -0.9741037050498756,
+    0,
+    109.22445454482917,
+    0
+   ],
+   "Size": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 1,
+   "children": [
+    {
+     "class": "Attachment",
+     "name": "A",
+     "children": [
+      {
+       "class": "ParticleEmitter",
+       "name": "Bolt",
+       "props": {
+        "Rate": 0,
+        "Texture": "sim:bolt_2x2",
+        "FlipbookLayout": {
+         "Enum": "ParticleFlipbookLayout.Grid2x2"
+        },
+        "FlipbookStartRandom": true,
+        "FlipbookFramerate": {
+         "NumberRange": [
+          0,
+          0
+         ]
+        },
+        "Lifetime": {
+         "NumberRange": [
+          0.05,
+          0.07
+         ]
+        },
+        "Speed": {
+         "NumberRange": [
+          0,
+          0
+         ]
+        },
+        "Rotation": {
+         "NumberRange": [
+          70,
+          110
+         ]
+        },
+        "Size": {
+         "NumberSequence": [
+          [
+           0,
+           9.0
+          ],
+          [
+           1,
+           9.5
+          ]
+         ]
+        },
+        "Color": {
+         "ColorSequence": [
+          [
+           0,
+           [
+            1,
+            1,
+            1
+           ]
+          ],
+          [
+           1,
+           [
+            1.0,
+            0.93,
+            0.55
+           ]
+          ]
+         ]
+        },
+        "LightEmission": 0.5,
+        "Brightness": 4,
+        "ZOffset": 2
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "class": "Part",
+   "name": "Strike4",
+   "CFrame": [
+    -0.9823907100195854,
+    38.0,
+    0.743146882481226,
+    0,
+    249.63785371484607,
+    0
+   ],
+   "Size": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 1,
+   "children": [
+    {
+     "class": "Attachment",
+     "name": "A",
+     "children": [
+      {
+       "class": "ParticleEmitter",
+       "name": "Bolt",
+       "props": {
+        "Rate": 0,
+        "Texture": "sim:bolt_2x2",
+        "FlipbookLayout": {
+         "Enum": "ParticleFlipbookLayout.Grid2x2"
+        },
+        "FlipbookStartRandom": true,
+        "FlipbookFramerate": {
+         "NumberRange": [
+          0,
+          0
+         ]
+        },
+        "Lifetime": {
+         "NumberRange": [
+          0.05,
+          0.07
+         ]
+        },
+        "Speed": {
+         "NumberRange": [
+          0,
+          0
+         ]
+        },
+        "Rotation": {
+         "NumberRange": [
+          70,
+          110
+         ]
+        },
+        "Size": {
+         "NumberSequence": [
+          [
+           0,
+           9.0
+          ],
+          [
+           1,
+           9.5
+          ]
+         ]
+        },
+        "Color": {
+         "ColorSequence": [
+          [
+           0,
+           [
+            1,
+            1,
+            1
+           ]
+          ],
+          [
+           1,
+           [
+            1.0,
+            0.93,
+            0.55
+           ]
+          ]
+         ]
+        },
+        "LightEmission": 0.5,
+        "Brightness": 4,
+        "ZOffset": 2
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "class": "Part",
+   "name": "Strike5",
+   "CFrame": [
+    -1.0994871927123695,
+    46.5,
+    1.1572642099170676,
+    0,
+    347.31280120520404,
+    0
+   ],
+   "Size": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 1,
+   "children": [
+    {
+     "class": "Attachment",
+     "name": "A",
+     "children": [
+      {
+       "class": "ParticleEmitter",
+       "name": "Bolt",
+       "props": {
+        "Rate": 0,
+        "Texture": "sim:bolt_2x2",
+        "FlipbookLayout": {
+         "Enum": "ParticleFlipbookLayout.Grid2x2"
+        },
+        "FlipbookStartRandom": true,
+        "FlipbookFramerate": {
+         "NumberRange": [
+          0,
+          0
+         ]
+        },
+        "Lifetime": {
+         "NumberRange": [
+          0.05,
+          0.07
+         ]
+        },
+        "Speed": {
+         "NumberRange": [
+          0,
+          0
+         ]
+        },
+        "Rotation": {
+         "NumberRange": [
+          70,
+          110
+         ]
+        },
+        "Size": {
+         "NumberSequence": [
+          [
+           0,
+           9.0
+          ],
+          [
+           1,
+           9.5
+          ]
+         ]
+        },
+        "Color": {
+         "ColorSequence": [
+          [
+           0,
+           [
+            1,
+            1,
+            1
+           ]
+          ],
+          [
+           1,
+           [
+            1.0,
+            0.93,
+            0.55
+           ]
+          ]
+         ]
+        },
+        "LightEmission": 0.5,
+        "Brightness": 4,
+        "ZOffset": 2
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "class": "Part",
+   "name": "Strike6",
+   "CFrame": [
+    0.36941408048121716,
+    55.0,
+    0.2773504909885698,
+    0,
+    56.697874250458476,
+    0
+   ],
+   "Size": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 1,
+   "children": [
+    {
+     "class": "Attachment",
+     "name": "A",
+     "children": [
+      {
+       "class": "ParticleEmitter",
+       "name": "Bolt",
+       "props": {
+        "Rate": 0,
+        "Texture": "sim:bolt_2x2",
+        "FlipbookLayout": {
+         "Enum": "ParticleFlipbookLayout.Grid2x2"
+        },
+        "FlipbookStartRandom": true,
+        "FlipbookFramerate": {
+         "NumberRange": [
+          0,
+          0
+         ]
+        },
+        "Lifetime": {
+         "NumberRange": [
+          0.05,
+          0.07
+         ]
+        },
+        "Speed": {
+         "NumberRange": [
+          0,
+          0
+         ]
+        },
+        "Rotation": {
+         "NumberRange": [
+          70,
+          110
+         ]
+        },
+        "Size": {
+         "NumberSequence": [
+          [
+           0,
+           9.0
+          ],
+          [
+           1,
+           9.5
+          ]
+         ]
+        },
+        "Color": {
+         "ColorSequence": [
+          [
+           0,
+           [
+            1,
+            1,
+            1
+           ]
+          ],
+          [
+           1,
+           [
+            1.0,
+            0.93,
+            0.55
+           ]
+          ]
+         ]
+        },
+        "LightEmission": 0.5,
+        "Brightness": 4,
+        "ZOffset": 2
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "class": "Part",
+   "name": "Strike7",
+   "CFrame": [
+    -1.1639982313209483,
+    63.5,
+    0.06811503880914893,
+    0,
+    21.43839786078779,
+    0
+   ],
+   "Size": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 1,
+   "children": [
+    {
+     "class": "Attachment",
+     "name": "A",
+     "children": [
+      {
+       "class": "ParticleEmitter",
+       "name": "Bolt",
+       "props": {
+        "Rate": 0,
+        "Texture": "sim:bolt_2x2",
+        "FlipbookLayout": {
+         "Enum": "ParticleFlipbookLayout.Grid2x2"
+        },
+        "FlipbookStartRandom": true,
+        "FlipbookFramerate": {
+         "NumberRange": [
+          0,
+          0
+         ]
+        },
+        "Lifetime": {
+         "NumberRange": [
+          0.05,
+          0.07
+         ]
+        },
+        "Speed": {
+         "NumberRange": [
+          0,
+          0
+         ]
+        },
+        "Rotation": {
+         "NumberRange": [
+          70,
+          110
+         ]
+        },
+        "Size": {
+         "NumberSequence": [
+          [
+           0,
+           9.0
+          ],
+          [
+           1,
+           9.5
+          ]
+         ]
+        },
+        "Color": {
+         "ColorSequence": [
+          [
+           0,
+           [
+            1,
+            1,
+            1
+           ]
+          ],
+          [
+           1,
+           [
+            1.0,
+            0.93,
+            0.55
+           ]
+          ]
+         ]
+        },
+        "LightEmission": 0.5,
+        "Brightness": 4,
+        "ZOffset": 2
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "class": "Part",
+   "name": "Strike8",
+   "CFrame": [
+    -0.7435001692849701,
+    72.0,
+    -0.6193367672034845,
+    0,
+    10.829732120923886,
+    0
+   ],
+   "Size": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 1,
+   "children": [
+    {
+     "class": "Attachment",
+     "name": "A",
+     "children": [
+      {
+       "class": "ParticleEmitter",
+       "name": "Bolt",
+       "props": {
+        "Rate": 0,
+        "Texture": "sim:bolt_2x2",
+        "FlipbookLayout": {
+         "Enum": "ParticleFlipbookLayout.Grid2x2"
+        },
+        "FlipbookStartRandom": true,
+        "FlipbookFramerate": {
+         "NumberRange": [
+          0,
+          0
+         ]
+        },
+        "Lifetime": {
+         "NumberRange": [
+          0.05,
+          0.07
+         ]
+        },
+        "Speed": {
+         "NumberRange": [
+          0,
+          0
+         ]
+        },
+        "Rotation": {
+         "NumberRange": [
+          70,
+          110
+         ]
+        },
+        "Size": {
+         "NumberSequence": [
+          [
+           0,
+           9.0
+          ],
+          [
+           1,
+           9.5
+          ]
+         ]
+        },
+        "Color": {
+         "ColorSequence": [
+          [
+           0,
+           [
+            1,
+            1,
+            1
+           ]
+          ],
+          [
+           1,
+           [
+            1.0,
+            0.93,
+            0.55
+           ]
+          ]
+         ]
+        },
+        "LightEmission": 0.5,
+        "Brightness": 4,
+        "ZOffset": 2
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "class": "Part",
+   "name": "Hit",
+   "CFrame": [
+    0,
+    1.2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "Size": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 1,
+   "children": [
+    {
+     "class": "Attachment",
+     "name": "A",
+     "children": [
+      {
+       "class": "ParticleEmitter",
+       "name": "Flare",
+       "props": {
+        "Rate": 0,
+        "Texture": "sim:impact_star4_2x2",
+        "FlipbookLayout": {
+         "Enum": "ParticleFlipbookLayout.Grid2x2"
+        },
+        "FlipbookStartRandom": true,
+        "FlipbookFramerate": {
+         "NumberRange": [
+          0,
+          0
+         ]
+        },
+        "Lifetime": {
+         "NumberRange": [
+          0.08,
+          0.08
+         ]
+        },
+        "Speed": {
+         "NumberRange": [
+          0,
+          0
+         ]
+        },
+        "Size": {
+         "NumberSequence": [
+          [
+           0,
+           6.0
+          ],
+          [
+           1,
+           8.5
+          ]
+         ]
+        },
+        "Color": {
+         "ColorSequence": [
+          [
+           0,
+           [
+            1,
+            1,
+            1
+           ]
+          ],
+          [
+           1,
+           [
+            1.0,
+            0.93,
+            0.55
+           ]
+          ]
+         ]
+        },
+        "LightEmission": 0.3,
+        "Brightness": 2,
+        "ZOffset": 3
+       }
+      },
+      {
+       "class": "ParticleEmitter",
+       "name": "Bolts",
+       "props": {
+        "Rate": 0,
+        "Texture": "sim:bolt_2x2",
+        "FlipbookLayout": {
+         "Enum": "ParticleFlipbookLayout.Grid2x2"
+        },
+        "FlipbookStartRandom": true,
+        "FlipbookFramerate": {
+         "NumberRange": [
+          0,
+          0
+         ]
+        },
+        "Shape": {
+         "Enum": "ParticleEmitterShape.Sphere"
+        },
+        "Lifetime": {
+         "NumberRange": [
+          0.12,
+          0.2
+         ]
+        },
+        "Speed": {
+         "NumberRange": [
+          0,
+          0
+         ]
+        },
+        "Rotation": {
+         "NumberRange": [
+          0,
+          360
+         ]
+        },
+        "Size": {
+         "NumberSequence": [
+          [
+           0,
+           3.0
+          ],
+          [
+           1,
+           4.0
+          ]
+         ]
+        },
+        "Color": {
+         "ColorSequence": [
+          [
+           0,
+           [
+            1,
+            1,
+            1
+           ]
+          ],
+          [
+           1,
+           [
+            1.0,
+            0.78,
+            0.1
+           ]
+          ]
+         ]
+        },
+        "LightEmission": 0,
+        "Brightness": 1.6,
+        "ZOffset": 2.5
+       }
+      },
+      {
+       "class": "ParticleEmitter",
+       "name": "Glints",
+       "props": {
+        "Rate": 0,
+        "Texture": "sim:impact_star4_2x2",
+        "FlipbookLayout": {
+         "Enum": "ParticleFlipbookLayout.Grid2x2"
+        },
+        "FlipbookStartRandom": true,
+        "FlipbookFramerate": {
+         "NumberRange": [
+          0,
+          0
+         ]
+        },
+        "Shape": {
+         "Enum": "ParticleEmitterShape.Sphere"
+        },
+        "Lifetime": {
+         "NumberRange": [
+          0.35,
+          0.7
+         ]
+        },
+        "Speed": {
+         "NumberRange": [
+          12,
+          26
+         ]
+        },
+        "Drag": 3,
+        "Size": {
+         "NumberSequence": [
+          [
+           0,
+           0.1
+          ],
+          [
+           0.25,
+           0.6
+          ],
+          [
+           1,
+           0.0
+          ]
+         ]
+        },
+        "Rotation": {
+         "NumberRange": [
+          0,
+          360
+         ]
+        },
+        "Color": {
+         "ColorSequence": [
+          [
+           0,
+           [
+            1,
+            1,
+            1
+           ]
+          ],
+          [
+           1,
+           [
+            1.0,
+            0.93,
+            0.55
+           ]
+          ]
+         ]
+        },
+        "LightEmission": 0.3,
+        "Brightness": 1.5
+       }
+      },
+      {
+       "class": "ParticleEmitter",
+       "name": "Sparks",
+       "props": {
+        "Rate": 0,
+        "Texture": "sim:spark_needle",
+        "Orientation": {
+         "Enum": "ParticleOrientation.VelocityParallel"
+        },
+        "Shape": {
+         "Enum": "ParticleEmitterShape.Sphere"
+        },
+        "Lifetime": {
+         "NumberRange": [
+          0.25,
+          0.5
+         ]
+        },
+        "Speed": {
+         "NumberRange": [
+          35,
+          70
+         ]
+        },
+        "Drag": 3.5,
+        "Acceleration": {
+         "Vector3": [
+          0,
+          -35,
+          0
+         ]
+        },
+        "Size": {
+         "NumberSequence": [
+          [
+           0,
+           0.45,
+           0.1
+          ],
+          [
+           1,
+           0.075
+          ]
+         ]
+        },
+        "Squash": {
+         "NumberSequence": [
+          [
+           0,
+           1.6
+          ],
+          [
+           1,
+           1.6
+          ]
+         ]
+        },
+        "Color": {
+         "ColorSequence": [
+          [
+           0,
+           [
+            1,
+            1,
+            1
+           ]
+          ],
+          [
+           0.4,
+           [
+            1.0,
+            0.78,
+            0.1
+           ]
+          ],
+          [
+           1,
+           [
+            1.0,
+            0.78,
+            0.1
+           ]
+          ]
+         ]
+        },
+        "LightEmission": 0.3,
+        "Brightness": 1.4
+       }
+      }
+     ]
+    },
+    {
+     "class": "ParticleEmitter",
+     "name": "Smoke",
+     "props": {
+      "Rate": 0,
+      "Texture": "sim:smoke_cel_4x4",
+      "FlipbookLayout": {
+       "Enum": "ParticleFlipbookLayout.Grid4x4"
+      },
+      "FlipbookMode": {
+       "Enum": "ParticleFlipbookMode.OneShot"
+      },
+      "FlipbookBlendFrames": false,
+      "Shape": {
+       "Enum": "ParticleEmitterShape.Sphere"
+      },
+      "Lifetime": {
+       "NumberRange": [
+        0.7,
+        1.0
+       ]
+      },
+      "Speed": {
+       "NumberRange": [
+        5,
+        10
+       ]
+      },
+      "Drag": 2,
+      "Acceleration": {
+       "Vector3": [
+        0,
+        4,
+        0
+       ]
+      },
+      "Size": {
+       "NumberSequence": [
+        [
+         0,
+         1.25
+        ],
+        [
+         1,
+         2.75
+        ]
+       ]
+      },
+      "Rotation": {
+       "NumberRange": [
+        0,
+        360
+       ]
+      },
+      "Color": {
+       "ColorSequence": [
+        [
+         0,
+         [
+          0.95,
+          0.9,
+          0.75
+         ]
+        ],
+        [
+         1,
+         [
+          0.6,
+          0.57,
+          0.5
+         ]
+        ]
+       ]
+      },
+      "LightEmission": 0,
+      "LightInfluence": 0.3,
+      "Transparency": {
+       "NumberSequence": [
+        [
+         0,
+         0.15
+        ],
+        [
+         0.7,
+         0.35
+        ],
+        [
+         1,
+         1
+        ]
+       ]
+      }
+     }
+    },
+    {
+     "class": "PointLight",
+     "name": "L",
+     "props": {
+      "Brightness": 0,
+      "Range": 28,
+      "Color": {
+       "Color3": [
+        1.0,
+        0.78,
+        0.1
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "class": "Part",
+   "name": "Floor",
+   "CFrame": [
+    0,
+    0.25,
+    0,
+    0,
+    0,
+    0
+   ],
+   "Size": [
+    16,
+    0.1,
+    16
+   ],
+   "Transparency": 1,
+   "children": [
+    {
+     "class": "Attachment",
+     "name": "A",
+     "children": []
+    },
+    {
+     "class": "ParticleEmitter",
+     "name": "Arcs",
+     "props": {
+      "Rate": 0,
+      "Texture": "sim:bolt_2x2",
+      "FlipbookLayout": {
+       "Enum": "ParticleFlipbookLayout.Grid2x2"
+      },
+      "FlipbookStartRandom": true,
+      "FlipbookFramerate": {
+       "NumberRange": [
+        0,
+        0
+       ]
+      },
+      "Shape": {
+       "Enum": "ParticleEmitterShape.Box"
+      },
+      "Lifetime": {
+       "NumberRange": [
+        0.1,
+        0.16
+       ]
+      },
+      "Speed": {
+       "NumberRange": [
+        0,
+        0
+       ]
+      },
+      "Rotation": {
+       "NumberRange": [
+        0,
+        360
+       ]
+      },
+      "Size": {
+       "NumberSequence": [
+        [
+         0,
+         1.5
+        ],
+        [
+         1,
+         2.0
+        ]
+       ]
+      },
+      "Color": {
+       "ColorSequence": [
+        [
+         0,
+         [
+          1.0,
+          0.93,
+          0.55
+         ]
+        ],
+        [
+         1,
+         [
+          1.0,
+          0.78,
+          0.1
+         ]
+        ]
+       ]
+      },
+      "LightEmission": 0,
+      "Brightness": 1.5,
+      "ZOffset": 1
+     }
+    },
+    {
+     "class": "ParticleEmitter",
+     "name": "Embers",
+     "props": {
+      "Rate": 0,
+      "Texture": "sim:spark_needle",
+      "Orientation": {
+       "Enum": "ParticleOrientation.VelocityParallel"
+      },
+      "Shape": {
+       "Enum": "ParticleEmitterShape.Box"
+      },
+      "EmissionDirection": {
+       "Enum": "NormalId.Top"
+      },
+      "Lifetime": {
+       "NumberRange": [
+        0.5,
+        0.9
+       ]
+      },
+      "Speed": {
+       "NumberRange": [
+        3,
+        7
+       ]
+      },
+      "Size": {
+       "NumberSequence": [
+        [
+         0,
+         0.175,
+         0.05
+        ],
+        [
+         1,
+         0.025
+        ]
+       ]
+      },
+      "Squash": {
+       "NumberSequence": [
+        [
+         0,
+         1.5
+        ],
+        [
+         1,
+         1.5
+        ]
+       ]
+      },
+      "Color": {
+       "ColorSequence": [
+        [
+         0,
+         [
+          1,
+          1,
+          1
+         ]
+        ],
+        [
+         1,
+         [
+          1.0,
+          0.78,
+          0.1
+         ]
+        ]
+       ]
+      },
+      "LightEmission": 0.4,
+      "Brightness": 1.4
+     }
+    }
+   ]
+  },
+  {
+   "class": "MeshPart",
+   "name": "Cracks",
+   "MeshId": "sim:plane",
+   "Material": "SmoothPlastic",
+   "Transparency": 1,
+   "CFrame": [
+    0,
+    0.3,
+    0,
+    0,
+    37,
+    0
+   ],
+   "Size": [
+    20.0,
+    0.05,
+    20.0
+   ],
+   "props": {
+    "DoubleSided": true
+   },
+   "children": [
+    {
+     "class": "SurfaceAppearance",
+     "name": "Look",
+     "props": {
+      "ColorMap": "sim:crack_glow",
+      "EmissiveMask": "sim:crack_glow",
+      "AlphaMode": {
+       "Enum": "AlphaMode.Transparency"
+      },
+      "Color": {
+       "Color3": [
+        1.0,
+        0.78,
+        0.1
+       ]
+      },
+      "EmissiveStrength": 2.4,
+      "EmissiveTint": {
+       "Color3": [
+        1.0,
+        0.93,
+        0.55
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "class": "MeshPart",
+   "name": "Blade0",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1.0,
+    0.93,
+    0.55
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    0.8,
+    0,
+    0,
+    173.73688477348566,
+    60.17609975045045
+   ],
+   "Size": [
+    0.6,
+    0.2,
+    0.2
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "Blade1",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    0.8,
+    0,
+    0,
+    146.12723376499983,
+    56.63941483561655
+   ],
+   "Size": [
+    0.6,
+    0.2,
+    0.2
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "Blade2",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    0.8,
+    0,
+    0,
+    128.25306244520831,
+    50.18977106493344
+   ],
+   "Size": [
+    0.6,
+    0.2,
+    0.2
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "Blade3",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1.0,
+    0.93,
+    0.55
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    0.8,
+    0,
+    0,
+    108.74480085453754,
+    35.105470979161204
+   ],
+   "Size": [
+    0.6,
+    0.2,
+    0.2
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "Blade4",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    0.8,
+    0,
+    0,
+    78.65709008184638,
+    48.148567032592275
+   ],
+   "Size": [
+    0.6,
+    0.2,
+    0.2
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "Blade5",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    0.8,
+    0,
+    0,
+    63.24375757029007,
+    69.66503442764426
+   ],
+   "Size": [
+    0.6,
+    0.2,
+    0.2
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "Blade6",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1.0,
+    0.93,
+    0.55
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    0.8,
+    0,
+    0,
+    44.051982755941,
+    45.51704511153169
+   ],
+   "Size": [
+    0.6,
+    0.2,
+    0.2
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "Blade7",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    0.8,
+    0,
+    0,
+    11.071121104604089,
+    62.606891073232944
+   ],
+   "Size": [
+    0.6,
+    0.2,
+    0.2
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "Blade8",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    0.8,
+    0,
+    0,
+    -11.438681939587866,
+    79.97547783249934
+   ],
+   "Size": [
+    0.6,
+    0.2,
+    0.2
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "Blade9",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1.0,
+    0.93,
+    0.55
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    0.8,
+    0,
+    0,
+    -25.331185098849772,
+    39.037763235311836
+   ],
+   "Size": [
+    0.6,
+    0.2,
+    0.2
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "Blade10",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    0.8,
+    0,
+    0,
+    -58.23484570585296,
+    62.115902536432344
+   ],
+   "Size": [
+    0.6,
+    0.2,
+    0.2
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "Blade11",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    0.8,
+    0,
+    0,
+    -75.99764131515934,
+    44.96701135955071
+   ],
+   "Size": [
+    0.6,
+    0.2,
+    0.2
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "Blade12",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1.0,
+    0.93,
+    0.55
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    0.8,
+    0,
+    0,
+    -91.17644667775431,
+    65.03364685414934
+   ],
+   "Size": [
+    0.6,
+    0.2,
+    0.2
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "Blade13",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    0.8,
+    0,
+    0,
+    -125.51502892401578,
+    45.88817673528085
+   ],
+   "Size": [
+    0.6,
+    0.2,
+    0.2
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "Blade14",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    0.8,
+    0,
+    0,
+    -138.32623731005725,
+    75.45291609694827
+   ],
+   "Size": [
+    0.6,
+    0.2,
+    0.2
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "Blade15",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1.0,
+    0.93,
+    0.55
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    0.8,
+    0,
+    0,
+    -168.25979040989364,
+    72.00448423107352
+   ],
+   "Size": [
+    0.6,
+    0.2,
+    0.2
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "Cres0",
+   "MeshId": "sim:crescent",
+   "Material": "Neon",
+   "Color": [
+    1.0,
+    0.93,
+    0.55
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    1.6518017597934511,
+    0,
+    -6.186311694192678,
+    263.4819176571661,
+    -7.380658325667606
+   ],
+   "Size": [
+    9.579399020008172,
+    0.05,
+    5.60394842670478
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CresIn0",
+   "MeshId": "sim:crescent",
+   "Material": "Neon",
+   "Color": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    1.6518017597934511,
+    0,
+    -6.186311694192678,
+    263.4819176571661,
+    -7.380658325667606
+   ],
+   "Size": [
+    9.100429069007763,
+    0.05,
+    5.323751005369541
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "Cres1",
+   "MeshId": "sim:crescent",
+   "Material": "Neon",
+   "Color": [
+    1.0,
+    0.78,
+    0.1
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    2.338951018059252,
+    0,
+    -1.5848876550715811,
+    76.6316422832722,
+    -4.604100456188034
+   ],
+   "Size": [
+    6.932063901117645,
+    0.05,
+    4.055257382153822
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CresIn1",
+   "MeshId": "sim:crescent",
+   "Material": "Neon",
+   "Color": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    2.338951018059252,
+    0,
+    -1.5848876550715811,
+    76.6316422832722,
+    -4.604100456188034
+   ],
+   "Size": [
+    6.585460706061762,
+    0.05,
+    3.85249451304613
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "Cres2",
+   "MeshId": "sim:crescent",
+   "Material": "Neon",
+   "Color": [
+    1.0,
+    0.78,
+    0.1
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    1.1279767378513141,
+    0,
+    -3.91709700258021,
+    318.5514405896295,
+    -5.785795571311212
+   ],
+   "Size": [
+    12.427292024656571,
+    0.05,
+    7.269965834424094
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CresIn2",
+   "MeshId": "sim:crescent",
+   "Material": "Neon",
+   "Color": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    1.1279767378513141,
+    0,
+    -3.91709700258021,
+    318.5514405896295,
+    -5.785795571311212
+   ],
+   "Size": [
+    11.805927423423743,
+    0.05,
+    6.906467542702889
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "Cres3",
+   "MeshId": "sim:crescent",
+   "Material": "Neon",
+   "Color": [
+    1.0,
+    0.93,
+    0.55
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    0.7478110740127974,
+    0,
+    2.8367131318092103,
+    36.11979078619785,
+    9.786033950203446
+   ],
+   "Size": [
+    12.835015213609843,
+    0.05,
+    7.508483899961758
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CresIn3",
+   "MeshId": "sim:crescent",
+   "Material": "Neon",
+   "Color": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    0.7478110740127974,
+    0,
+    2.8367131318092103,
+    36.11979078619785,
+    9.786033950203446
+   ],
+   "Size": [
+    12.19326445292935,
+    0.05,
+    7.133059704963669
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "Cres4",
+   "MeshId": "sim:crescent",
+   "Material": "Neon",
+   "Color": [
+    1.0,
+    0.78,
+    0.1
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    0.45413696211569077,
+    0,
+    5.453793795456463,
+    118.42395319718278,
+    -4.073504748021072
+   ],
+   "Size": [
+    8.066220462892964,
+    0.05,
+    4.7187389707923835
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CresIn4",
+   "MeshId": "sim:crescent",
+   "Material": "Neon",
+   "Color": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    0.45413696211569077,
+    0,
+    5.453793795456463,
+    118.42395319718278,
+    -4.073504748021072
+   ],
+   "Size": [
+    7.662909439748316,
+    0.05,
+    4.4828020222527645
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "Cres5",
+   "MeshId": "sim:crescent",
+   "Material": "Neon",
+   "Color": [
+    1.0,
+    0.78,
+    0.1
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    1.0805784978457793,
+    0,
+    1.65469596335104,
+    87.48465124952246,
+    2.025676871638776
+   ],
+   "Size": [
+    6.720937383695442,
+    0.05,
+    3.9317483694618334
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CresIn5",
+   "MeshId": "sim:crescent",
+   "Material": "Neon",
+   "Color": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    1.0805784978457793,
+    0,
+    1.65469596335104,
+    87.48465124952246,
+    2.025676871638776
+   ],
+   "Size": [
+    6.384890514510669,
+    0.05,
+    3.7351609509887416
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "Cres6",
+   "MeshId": "sim:crescent",
+   "Material": "Neon",
+   "Color": [
+    1.0,
+    0.93,
+    0.55
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    2.119703902384667,
+    0,
+    9.18269344974626,
+    174.14083197451623,
+    1.491424908598951
+   ],
+   "Size": [
+    9.625664837790792,
+    0.05,
+    5.6310139301076125
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CresIn6",
+   "MeshId": "sim:crescent",
+   "Material": "Neon",
+   "Color": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    2.119703902384667,
+    0,
+    9.18269344974626,
+    174.14083197451623,
+    1.491424908598951
+   ],
+   "Size": [
+    9.144381595901251,
+    0.05,
+    5.349463233602232
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "Cres7",
+   "MeshId": "sim:crescent",
+   "Material": "Neon",
+   "Color": [
+    1.0,
+    0.78,
+    0.1
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    0.8239469895014242,
+    0,
+    -6.917293621478784,
+    327.03254313929386,
+    6.356038989192964
+   ],
+   "Size": [
+    7.462621726229481,
+    0.05,
+    4.365633709844246
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CresIn7",
+   "MeshId": "sim:crescent",
+   "Material": "Neon",
+   "Color": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    0.8239469895014242,
+    0,
+    -6.917293621478784,
+    327.03254313929386,
+    6.356038989192964
+   ],
+   "Size": [
+    7.089490639918007,
+    0.05,
+    4.147352024352034
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "Cres8",
+   "MeshId": "sim:crescent",
+   "Material": "Neon",
+   "Color": [
+    1.0,
+    0.78,
+    0.1
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    2.295285289848155,
+    0,
+    4.788487796333026,
+    338.5457625941577,
+    -6.068204091940226
+   ],
+   "Size": [
+    7.5184053277060805,
+    0.05,
+    4.398267116708057
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CresIn8",
+   "MeshId": "sim:crescent",
+   "Material": "Neon",
+   "Color": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    2.295285289848155,
+    0,
+    4.788487796333026,
+    338.5457625941577,
+    -6.068204091940226
+   ],
+   "Size": [
+    7.142485061320776,
+    0.05,
+    4.178353760872654
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "Cres9",
+   "MeshId": "sim:crescent",
+   "Material": "Neon",
+   "Color": [
+    1.0,
+    0.93,
+    0.55
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    0.38126259055694356,
+    0,
+    2.070684295668869,
+    151.72460062104884,
+    -7.923206372701039
+   ],
+   "Size": [
+    13.0575180341313,
+    0.05,
+    7.63864804996681
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CresIn9",
+   "MeshId": "sim:crescent",
+   "Material": "Neon",
+   "Color": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    0.38126259055694356,
+    0,
+    2.070684295668869,
+    151.72460062104884,
+    -7.923206372701039
+   ],
+   "Size": [
+    12.404642132424735,
+    0.05,
+    7.256715647468469
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "Cres10",
+   "MeshId": "sim:crescent",
+   "Material": "Neon",
+   "Color": [
+    1.0,
+    0.78,
+    0.1
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    2.0298074781904405,
+    0,
+    -5.231856146480345,
+    253.6486058010157,
+    -4.860372033593761
+   ],
+   "Size": [
+    13.70145209164492,
+    0.05,
+    8.015349473612279
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CresIn10",
+   "MeshId": "sim:crescent",
+   "Material": "Neon",
+   "Color": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    2.0298074781904405,
+    0,
+    -5.231856146480345,
+    253.6486058010157,
+    -4.860372033593761
+   ],
+   "Size": [
+    13.016379487062673,
+    0.05,
+    7.614581999931665
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "Cres11",
+   "MeshId": "sim:crescent",
+   "Material": "Neon",
+   "Color": [
+    1.0,
+    0.78,
+    0.1
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    0.4444298607516316,
+    0,
+    -4.131293070305258,
+    63.15602283570932,
+    4.40706655043039
+   ],
+   "Size": [
+    10.771730452239485,
+    0.05,
+    6.301462314560098
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CresIn11",
+   "MeshId": "sim:crescent",
+   "Material": "Neon",
+   "Color": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 1.0,
+   "CFrame": [
+    0,
+    0.4444298607516316,
+    0,
+    -4.131293070305258,
+    63.15602283570932,
+    4.40706655043039
+   ],
+   "Size": [
+    10.23314392962751,
+    0.05,
+    5.986389198832093
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CrysA0",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1.0,
+    0.78,
+    0.1
+   ],
+   "Transparency": 0.4,
+   "CFrame": [
+    1.6099,
+    -18.5087,
+    1.0331,
+    6.677762855881202,
+    171.7777318562955,
+    -22
+   ],
+   "Size": [
+    7.053060460540014,
+    21.14059918972223,
+    5.995101391459011
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CrysA0c",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 0.0,
+   "CFrame": [
+    2.3937,
+    -20.4687,
+    0.9176,
+    6.677762855881202,
+    171.7777318562955,
+    -22
+   ],
+   "Size": [
+    3.526530230270007,
+    17.969509311263895,
+    3.103346602637606
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CrysA1",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1.0,
+    0.93,
+    0.55
+   ],
+   "Transparency": 0.4,
+   "CFrame": [
+    1.3283,
+    -5.7924,
+    2.655,
+    7.5690417446587706,
+    118.8804471623903,
+    -37.23685630950429
+   ],
+   "Size": [
+    2.3425903565412076,
+    6.440634438432043,
+    1.9912018030600265
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CrysA1c",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 0.0,
+   "CFrame": [
+    1.5165,
+    -6.3456,
+    2.9257,
+    7.5690417446587706,
+    118.8804471623903,
+    -37.23685630950429
+   ],
+   "Size": [
+    1.1712951782706038,
+    5.474539272667236,
+    1.0307397568781314
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CrysA2",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1.0,
+    0.78,
+    0.1
+   ],
+   "Transparency": 0.4,
+   "CFrame": [
+    -0.3224,
+    -10.2836,
+    0.7969,
+    6.77739787315061,
+    60.930410249867265,
+    -62.117488790863746
+   ],
+   "Size": [
+    3.7919397670100046,
+    10.226786391776358,
+    3.2231488019585037
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CrysA2c",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 0.0,
+   "CFrame": [
+    -0.7616,
+    -10.8517,
+    1.525,
+    6.77739787315061,
+    60.930410249867265,
+    -62.117488790863746
+   ],
+   "Size": [
+    1.8959698835050023,
+    8.692768433009904,
+    1.668453497484402
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CrysA3",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1.0,
+    0.78,
+    0.1
+   ],
+   "Transparency": 0.4,
+   "CFrame": [
+    -1.2246,
+    -6.274,
+    0.2577,
+    -2.8975281552546264,
+    14.489316367019171,
+    -57.13979027076682
+   ],
+   "Size": [
+    2.3984835400801625,
+    6.187084143650452,
+    2.038711009068138
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CrysA3c",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 0.0,
+   "CFrame": [
+    -1.7278,
+    -6.6027,
+    0.4045,
+    -2.8975281552546264,
+    14.489316367019171,
+    -57.13979027076682
+   ],
+   "Size": [
+    1.1992417700400813,
+    5.259021522102884,
+    1.0553327576352716
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CrysA4",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1.0,
+    0.78,
+    0.1
+   ],
+   "Transparency": 0.4,
+   "CFrame": [
+    -1.6101,
+    -8.6134,
+    -1.5261,
+    6.64004127283264,
+    -45.373718641357215,
+    -68.30724760622702
+   ],
+   "Size": [
+    3.0993803439126997,
+    7.8427203360414,
+    2.6344732923257945
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CrysA4c",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 0.0,
+   "CFrame": [
+    -2.122,
+    -8.8413,
+    -2.0747,
+    6.64004127283264,
+    -45.373718641357215,
+    -68.30724760622702
+   ],
+   "Size": [
+    1.5496901719563498,
+    6.66631228563519,
+    1.363727351321588
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CrysA5",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    0.95,
+    0.55,
+    0.05
+   ],
+   "Transparency": 0.4,
+   "CFrame": [
+    1.0136,
+    -7.8652,
+    -2.79,
+    1.999368746550708,
+    -109.57295095875077,
+    -50.43466625315588
+   ],
+   "Size": [
+    2.941167196573129,
+    7.976330001470998,
+    2.4999921170871597
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CrysA5c",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 0.0,
+   "CFrame": [
+    1.2196,
+    -8.3528,
+    -3.3867,
+    1.999368746550708,
+    -109.57295095875077,
+    -50.43466625315588
+   ],
+   "Size": [
+    1.4705835982865645,
+    6.779880501250348,
+    1.2941135664921768
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CrysA6",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    0.95,
+    0.55,
+    0.05
+   ],
+   "Transparency": 0.4,
+   "CFrame": [
+    -0.3044,
+    -12.0364,
+    0.1041,
+    -1.7850186903176937,
+    -150.4906369982093,
+    -58.657959567580164
+   ],
+   "Size": [
+    4.600825614274516,
+    11.876627658309127,
+    3.9107017721333386
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CrysA6c",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 0.0,
+   "CFrame": [
+    0.5784,
+    -12.6694,
+    -0.3761,
+    -1.7850186903176937,
+    -150.4906369982093,
+    -58.657959567580164
+   ],
+   "Size": [
+    2.300412807137258,
+    10.095133509562759,
+    2.024363270280787
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CrysB0",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1.0,
+    0.78,
+    0.1
+   ],
+   "Transparency": 0.4,
+   "CFrame": [
+    9.1267,
+    -16.6011,
+    1.0911,
+    -6.596284093742751,
+    168.89883311645627,
+    -22
+   ],
+   "Size": [
+    6.357932297457592,
+    18.853501333637816,
+    5.404242452838953
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CrysB0c",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 0.0,
+   "CFrame": [
+    9.8198,
+    -18.322,
+    1.427,
+    -6.596284093742751,
+    168.89883311645627,
+    -22
+   ],
+   "Size": [
+    3.178966148728796,
+    16.025476133592143,
+    2.79749021088134
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CrysB1",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1.0,
+    0.78,
+    0.1
+   ],
+   "Transparency": 0.4,
+   "CFrame": [
+    6.9791,
+    -8.8112,
+    5.4784,
+    -5.708473959191206,
+    141.15529963872794,
+    -59.42486875546856
+   ],
+   "Size": [
+    2.9111628579492304,
+    8.458891911562462,
+    2.4744884292568456
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CrysB1c",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 0.0,
+   "CFrame": [
+    7.5463,
+    -9.1939,
+    5.9758,
+    -5.708473959191206,
+    141.15529963872794,
+    -59.42486875546856
+   ],
+   "Size": [
+    1.4555814289746152,
+    7.190058124828092,
+    1.2809116574976613
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CrysB2",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1.0,
+    0.78,
+    0.1
+   ],
+   "Transparency": 0.4,
+   "CFrame": [
+    -0.098,
+    -12.6295,
+    5.7155,
+    2.654385000538742,
+    89.0049635050879,
+    -69.42115295195208
+   ],
+   "Size": [
+    4.034493356310958,
+    11.892906376311577,
+    3.429319352864314
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CrysB2c",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 0.0,
+   "CFrame": [
+    -0.1174,
+    -13.0986,
+    6.8082,
+    2.654385000538742,
+    89.0049635050879,
+    -69.42115295195208
+   ],
+   "Size": [
+    2.017246678155479,
+    10.108970419864841,
+    1.7751770767768216
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CrysB3",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1.0,
+    0.93,
+    0.55
+   ],
+   "Transparency": 0.4,
+   "CFrame": [
+    -5.8746,
+    -8.9116,
+    7.3355,
+    -5.847156227056141,
+    51.68909233647088,
+    -67.56994996909054
+   ],
+   "Size": [
+    2.651333731307249,
+    8.15325604869971,
+    2.2536336716111616
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CrysB3c",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 0.0,
+   "CFrame": [
+    -6.3418,
+    -9.1608,
+    7.9554,
+    -5.847156227056141,
+    51.68909233647088,
+    -67.56994996909054
+   ],
+   "Size": [
+    1.3256668656536246,
+    6.930267641394753,
+    1.1665868417751897
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CrysB4",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1.0,
+    0.78,
+    0.1
+   ],
+   "Transparency": 0.4,
+   "CFrame": [
+    -4.2207,
+    -10.41,
+    2.8897,
+    -3.5973948328814664,
+    34.9775745129385,
+    -71.27332067669519
+   ],
+   "Size": [
+    3.351550489144414,
+    9.465572875048121,
+    2.848817915772752
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CrysB4c",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 0.0,
+   "CFrame": [
+    -4.9552,
+    -10.6811,
+    3.4216,
+    -3.5973948328814664,
+    34.9775745129385,
+    -71.27332067669519
+   ],
+   "Size": [
+    1.675775244572207,
+    8.045736943790903,
+    1.4746822152235421
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CrysB5",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    0.95,
+    0.55,
+    0.05
+   ],
+   "Transparency": 0.4,
+   "CFrame": [
+    -7.5059,
+    -9.205,
+    -1.9127,
+    5.259637717185708,
+    -15.7684856675817,
+    -46.66875087844009
+   ],
+   "Size": [
+    3.221068417808804,
+    9.517355237347678,
+    2.7379081551374833
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CrysB5c",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 0.0,
+   "CFrame": [
+    -8.1721,
+    -9.8381,
+    -2.1599,
+    5.259637717185708,
+    -15.7684856675817,
+    -46.66875087844009
+   ],
+   "Size": [
+    1.610534208904402,
+    8.089751951745527,
+    1.4172701038358737
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CrysB6",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1.0,
+    0.78,
+    0.1
+   ],
+   "Transparency": 0.4,
+   "CFrame": [
+    -3.6039,
+    -12.0366,
+    -4.8769,
+    -1.5169751101932043,
+    -53.09201879097148,
+    -48.105944465354995
+   ],
+   "Size": [
+    4.7216561370667085,
+    12.527002734872376,
+    4.013407716506702
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CrysB6c",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 0.0,
+   "CFrame": [
+    -4.1638,
+    -12.8925,
+    -5.6001,
+    -1.5169751101932043,
+    -53.09201879097148,
+    -48.105944465354995
+   ],
+   "Size": [
+    2.3608280685333543,
+    10.647952324641519,
+    2.077528700309352
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CrysB7",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1.0,
+    0.78,
+    0.1
+   ],
+   "Transparency": 0.4,
+   "CFrame": [
+    -1.6368,
+    -10.5548,
+    -8.149,
+    2.0794277829398595,
+    -78.71359495805729,
+    -64.48335061771328
+   ],
+   "Size": [
+    3.518818572985144,
+    9.952037847694314,
+    2.9909957870373725
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CrysB7c",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 0.0,
+   "CFrame": [
+    -1.8126,
+    -10.9513,
+    -9.0448,
+    2.0794277829398595,
+    -78.71359495805729,
+    -64.48335061771328
+   ],
+   "Size": [
+    1.759409286492572,
+    8.459232170540167,
+    1.5482801721134634
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CrysB8",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1.0,
+    0.78,
+    0.1
+   ],
+   "Transparency": 0.4,
+   "CFrame": [
+    6.1022,
+    -8.0424,
+    -6.5896,
+    4.080815371537149,
+    -132.15320842835905,
+    -42.37563263238965
+   ],
+   "Size": [
+    3.249744028189986,
+    8.4254269061098,
+    2.762282423961488
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CrysB8c",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 0.0,
+   "CFrame": [
+    6.4833,
+    -8.6333,
+    -7.0538,
+    4.080815371537149,
+    -132.15320842835905,
+    -42.37563263238965
+   ],
+   "Size": [
+    1.624872014094993,
+    7.16161287019333,
+    1.4298873724035939
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CrysB9",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1.0,
+    0.78,
+    0.1
+   ],
+   "Transparency": 0.4,
+   "CFrame": [
+    7.4977,
+    -9.9539,
+    -4.2239,
+    4.670915806268551,
+    -149.70670668231952,
+    -54.968497766558286
+   ],
+   "Size": [
+    3.4168224097312403,
+    9.840456385621941,
+    2.9042990482715543
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  },
+  {
+   "class": "MeshPart",
+   "name": "CrysB9c",
+   "MeshId": "sim:shard",
+   "Material": "Neon",
+   "Color": [
+    1,
+    1,
+    1
+   ],
+   "Transparency": 0.0,
+   "CFrame": [
+    8.1935,
+    -10.4838,
+    -4.675,
+    4.670915806268551,
+    -149.70670668231952,
+    -54.968497766558286
+   ],
+   "Size": [
+    1.7084112048656201,
+    8.36438792777865,
+    1.5034018602817458
+   ],
+   "props": {
+    "DoubleSided": true,
+    "CastShadow": false
+   }
+  }
+ ],
+ "timeline": [
+  {
+   "do": "tween",
+   "target": "Grade",
+   "prop": "Brightness",
+   "to": -0.38,
+   "time": 0.05,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.03
+  },
+  {
+   "do": "tween",
+   "target": "Grade",
+   "prop": "Brightness",
+   "to": -0.2,
+   "time": 0.06,
+   "style": "Quad",
+   "dir": "Out",
+   "t": 0.12
+  },
+  {
+   "do": "tween",
+   "target": "Grade",
+   "prop": "Contrast",
+   "to": 0.25,
+   "time": 0.05,
+   "style": "Quad",
+   "dir": "Out",
+   "t": 0.08
+  },
+  {
+   "do": "tween",
+   "target": "Grade",
+   "prop": "Saturation",
+   "to": -0.3,
+   "time": 0.05,
+   "style": "Quad",
+   "dir": "Out",
+   "t": 0.08
+  },
+  {
+   "do": "tween",
+   "target": "Grade",
+   "prop": "Brightness",
+   "to": 0,
+   "time": 0.5,
+   "style": "Sine",
+   "dir": "InOut",
+   "t": 0.7
+  },
+  {
+   "do": "tween",
+   "target": "Grade",
+   "prop": "Contrast",
+   "to": 0,
+   "time": 0.5,
+   "style": "Sine",
+   "dir": "InOut",
+   "t": 0.7
+  },
+  {
+   "do": "tween",
+   "target": "Grade",
+   "prop": "Saturation",
+   "to": 0,
+   "time": 0.5,
+   "style": "Sine",
+   "dir": "InOut",
+   "t": 0.7
+  },
+  {
+   "do": "emit",
+   "target": "Strike0.A.Bolt",
+   "count": 1,
+   "t": 0.1
+  },
+  {
+   "do": "emit",
+   "target": "Strike1.A.Bolt",
+   "count": 1,
+   "t": 0.1
+  },
+  {
+   "do": "emit",
+   "target": "Strike2.A.Bolt",
+   "count": 1,
+   "t": 0.1
+  },
+  {
+   "do": "emit",
+   "target": "Strike3.A.Bolt",
+   "count": 1,
+   "t": 0.1
+  },
+  {
+   "do": "emit",
+   "target": "Strike4.A.Bolt",
+   "count": 1,
+   "t": 0.1
+  },
+  {
+   "do": "emit",
+   "target": "Strike5.A.Bolt",
+   "count": 1,
+   "t": 0.1
+  },
+  {
+   "do": "emit",
+   "target": "Strike6.A.Bolt",
+   "count": 1,
+   "t": 0.1
+  },
+  {
+   "do": "emit",
+   "target": "Strike7.A.Bolt",
+   "count": 1,
+   "t": 0.1
+  },
+  {
+   "do": "emit",
+   "target": "Strike8.A.Bolt",
+   "count": 1,
+   "t": 0.1
+  },
+  {
+   "do": "emit",
+   "target": "Strike0.A.Bolt",
+   "count": 1,
+   "t": 0.16
+  },
+  {
+   "do": "emit",
+   "target": "Strike1.A.Bolt",
+   "count": 1,
+   "t": 0.16
+  },
+  {
+   "do": "emit",
+   "target": "Strike2.A.Bolt",
+   "count": 1,
+   "t": 0.16
+  },
+  {
+   "do": "emit",
+   "target": "Strike3.A.Bolt",
+   "count": 1,
+   "t": 0.16
+  },
+  {
+   "do": "emit",
+   "target": "Strike4.A.Bolt",
+   "count": 1,
+   "t": 0.16
+  },
+  {
+   "do": "emit",
+   "target": "Strike5.A.Bolt",
+   "count": 1,
+   "t": 0.16
+  },
+  {
+   "do": "emit",
+   "target": "Strike6.A.Bolt",
+   "count": 1,
+   "t": 0.16
+  },
+  {
+   "do": "emit",
+   "target": "Strike7.A.Bolt",
+   "count": 1,
+   "t": 0.16
+  },
+  {
+   "do": "emit",
+   "target": "Strike8.A.Bolt",
+   "count": 1,
+   "t": 0.16
+  },
+  {
+   "do": "emit",
+   "target": "Strike0.A.Bolt",
+   "count": 1,
+   "t": 0.22
+  },
+  {
+   "do": "emit",
+   "target": "Strike1.A.Bolt",
+   "count": 1,
+   "t": 0.22
+  },
+  {
+   "do": "emit",
+   "target": "Strike2.A.Bolt",
+   "count": 1,
+   "t": 0.22
+  },
+  {
+   "do": "emit",
+   "target": "Strike3.A.Bolt",
+   "count": 1,
+   "t": 0.22
+  },
+  {
+   "do": "emit",
+   "target": "Strike4.A.Bolt",
+   "count": 1,
+   "t": 0.22
+  },
+  {
+   "do": "emit",
+   "target": "Strike5.A.Bolt",
+   "count": 1,
+   "t": 0.22
+  },
+  {
+   "do": "emit",
+   "target": "Strike6.A.Bolt",
+   "count": 1,
+   "t": 0.22
+  },
+  {
+   "do": "emit",
+   "target": "Strike7.A.Bolt",
+   "count": 1,
+   "t": 0.22
+  },
+  {
+   "do": "emit",
+   "target": "Strike8.A.Bolt",
+   "count": 1,
+   "t": 0.22
+  },
+  {
+   "do": "set",
+   "target": "Cracks",
+   "prop": "Transparency",
+   "value": 0.05,
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Cracks",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.5,
+   "style": "Sine",
+   "dir": "In",
+   "t": 1.1
+  },
+  {
+   "do": "set",
+   "target": "Floor.Embers",
+   "prop": "Rate",
+   "value": 26,
+   "t": 0.4
+  },
+  {
+   "do": "enable",
+   "target": "Floor.Embers",
+   "duration": 0.7,
+   "t": 0.4
+  },
+  {
+   "do": "emit",
+   "target": "Hit.A.Flare",
+   "count": 1,
+   "t": 0.1
+  },
+  {
+   "do": "emit",
+   "target": "Hit.A.Flare",
+   "count": 1,
+   "t": 0.3
+  },
+  {
+   "do": "emit",
+   "target": "Hit.A.Bolts",
+   "count": 5,
+   "t": 0.3
+  },
+  {
+   "do": "emit",
+   "target": "Hit.Smoke",
+   "count": 12,
+   "t": 0.15
+  },
+  {
+   "do": "emit",
+   "target": "Hit.A.Bolts",
+   "count": 7,
+   "t": 0.1
+  },
+  {
+   "do": "emit",
+   "target": "Hit.A.Glints",
+   "count": 24,
+   "t": 0.1
+  },
+  {
+   "do": "emit",
+   "target": "Hit.A.Sparks",
+   "count": 28,
+   "t": 0.1
+  },
+  {
+   "do": "set",
+   "target": "Hit.L",
+   "prop": "Brightness",
+   "value": 5,
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Hit.L",
+   "prop": "Brightness",
+   "to": 0,
+   "time": 0.7,
+   "style": "Quad",
+   "dir": "Out",
+   "t": 0.12
+  },
+  {
+   "do": "set",
+   "target": "Floor.Arcs",
+   "prop": "Rate",
+   "value": 34,
+   "t": 0.14
+  },
+  {
+   "do": "enable",
+   "target": "Floor.Arcs",
+   "duration": 0.75,
+   "t": 0.14
+  },
+  {
+   "do": "shake",
+   "amp": 0.45,
+   "time": 0.35,
+   "freq": 26,
+   "t": 0.1
+  },
+  {
+   "do": "set",
+   "target": "Blade0",
+   "prop": "Transparency",
+   "value": 0,
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade0",
+   "prop": "Size",
+   "to": [
+    0.5,
+    22.0,
+    0.17
+   ],
+   "time": 0.09,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade0",
+   "prop": "CFrame",
+   "to": [
+    11.642129422179,
+    7.514034592834172,
+    1.2777174975166345,
+    0,
+    173.73688477348566,
+    60.17609975045045
+   ],
+   "time": 0.3,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade0",
+   "prop": "Size",
+   "to": [
+    0.05,
+    25.299999999999997,
+    0.05
+   ],
+   "time": 0.22,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.2
+  },
+  {
+   "do": "tween",
+   "target": "Blade0",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.22,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.2
+  },
+  {
+   "do": "set",
+   "target": "Blade1",
+   "prop": "Transparency",
+   "value": 0,
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade1",
+   "prop": "Size",
+   "to": [
+    0.5,
+    11.201458539595885,
+    0.17
+   ],
+   "time": 0.09,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade1",
+   "prop": "CFrame",
+   "to": [
+    5.617608502687532,
+    5.254642079967593,
+    3.7710016378246003,
+    0,
+    146.12723376499983,
+    56.63941483561655
+   ],
+   "time": 0.3,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade1",
+   "prop": "Size",
+   "to": [
+    0.05,
+    12.881677320535267,
+    0.05
+   ],
+   "time": 0.22,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.2
+  },
+  {
+   "do": "tween",
+   "target": "Blade1",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.22,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.2
+  },
+  {
+   "do": "set",
+   "target": "Blade2",
+   "prop": "Transparency",
+   "value": 0,
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade2",
+   "prop": "Size",
+   "to": [
+    0.5,
+    10.286649407997789,
+    0.17
+   ],
+   "time": 0.09,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade2",
+   "prop": "CFrame",
+   "to": [
+    3.635174154367008,
+    5.693614564207694,
+    4.610689524914494,
+    0,
+    128.25306244520831,
+    50.18977106493344
+   ],
+   "time": 0.3,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade2",
+   "prop": "Size",
+   "to": [
+    0.05,
+    11.829646819197457,
+    0.05
+   ],
+   "time": 0.22,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.2
+  },
+  {
+   "do": "tween",
+   "target": "Blade2",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.22,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.2
+  },
+  {
+   "do": "set",
+   "target": "Blade3",
+   "prop": "Transparency",
+   "value": 0,
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade3",
+   "prop": "Size",
+   "to": [
+    0.5,
+    12.978458208280996,
+    0.17
+   ],
+   "time": 0.09,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade3",
+   "prop": "CFrame",
+   "to": [
+    1.6612551663591892,
+    8.15404166160634,
+    4.895359271629586,
+    0,
+    108.74480085453754,
+    35.105470979161204
+   ],
+   "time": 0.3,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade3",
+   "prop": "Size",
+   "to": [
+    0.05,
+    14.925226939523144,
+    0.05
+   ],
+   "time": 0.22,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.2
+  },
+  {
+   "do": "tween",
+   "target": "Blade3",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.22,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.2
+  },
+  {
+   "do": "set",
+   "target": "Blade4",
+   "prop": "Transparency",
+   "value": 0,
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade4",
+   "prop": "Size",
+   "to": [
+    0.5,
+    22.0,
+    0.17
+   ],
+   "time": 0.09,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade4",
+   "prop": "CFrame",
+   "to": [
+    -1.9777884281716023,
+    9.807218852693286,
+    9.859430078512506,
+    0,
+    78.65709008184638,
+    48.148567032592275
+   ],
+   "time": 0.3,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade4",
+   "prop": "Size",
+   "to": [
+    0.05,
+    25.299999999999997,
+    0.05
+   ],
+   "time": 0.22,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.2
+  },
+  {
+   "do": "tween",
+   "target": "Blade4",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.22,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.2
+  },
+  {
+   "do": "set",
+   "target": "Blade5",
+   "prop": "Transparency",
+   "value": 0,
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade5",
+   "prop": "Size",
+   "to": [
+    0.5,
+    9.445199736571011,
+    0.17
+   ],
+   "time": 0.09,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade5",
+   "prop": "CFrame",
+   "to": [
+    -3.0489352912902197,
+    3.309910853148545,
+    6.04733742701116,
+    0,
+    63.24375757029007,
+    69.66503442764426
+   ],
+   "time": 0.3,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade5",
+   "prop": "Size",
+   "to": [
+    0.05,
+    10.861979697056661,
+    0.05
+   ],
+   "time": 0.22,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.2
+  },
+  {
+   "do": "tween",
+   "target": "Blade5",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.22,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.2
+  },
+  {
+   "do": "set",
+   "target": "Blade6",
+   "prop": "Transparency",
+   "value": 0,
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade6",
+   "prop": "Size",
+   "to": [
+    0.5,
+    10.001999024592456,
+    0.17
+   ],
+   "time": 0.09,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade6",
+   "prop": "CFrame",
+   "to": [
+    -3.8462840930142765,
+    6.055928200647593,
+    3.7210631691669698,
+    0,
+    44.051982755941,
+    45.51704511153169
+   ],
+   "time": 0.3,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade6",
+   "prop": "Size",
+   "to": [
+    0.05,
+    11.502298878281323,
+    0.05
+   ],
+   "time": 0.22,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.2
+  },
+  {
+   "do": "tween",
+   "target": "Blade6",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.22,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.2
+  },
+  {
+   "do": "set",
+   "target": "Blade7",
+   "prop": "Transparency",
+   "value": 0,
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade7",
+   "prop": "Size",
+   "to": [
+    0.5,
+    12.790211916599068,
+    0.17
+   ],
+   "time": 0.09,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade7",
+   "prop": "CFrame",
+   "to": [
+    -7.750724581694768,
+    4.892576005218047,
+    1.516575124944967,
+    0,
+    11.071121104604089,
+    62.606891073232944
+   ],
+   "time": 0.3,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade7",
+   "prop": "Size",
+   "to": [
+    0.05,
+    14.708743704088928,
+    0.05
+   ],
+   "time": 0.22,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.2
+  },
+  {
+   "do": "tween",
+   "target": "Blade7",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.22,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.2
+  },
+  {
+   "do": "set",
+   "target": "Blade8",
+   "prop": "Transparency",
+   "value": 0,
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade8",
+   "prop": "Size",
+   "to": [
+    0.5,
+    22.0,
+    0.17
+   ],
+   "time": 0.09,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade8",
+   "prop": "CFrame",
+   "to": [
+    -13.029850133166262,
+    3.1499403039402685,
+    -2.636434348726378,
+    0,
+    -11.438681939587866,
+    79.97547783249934
+   ],
+   "time": 0.3,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade8",
+   "prop": "Size",
+   "to": [
+    0.05,
+    25.299999999999997,
+    0.05
+   ],
+   "time": 0.22,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.2
+  },
+  {
+   "do": "tween",
+   "target": "Blade8",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.22,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.2
+  },
+  {
+   "do": "set",
+   "target": "Blade9",
+   "prop": "Transparency",
+   "value": 0,
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade9",
+   "prop": "Size",
+   "to": [
+    0.5,
+    10.349936380068332,
+    0.17
+   ],
+   "time": 0.09,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade9",
+   "prop": "CFrame",
+   "to": [
+    -4.369159502388964,
+    6.76138581050857,
+    -2.0682024028096517,
+    0,
+    -25.331185098849772,
+    39.037763235311836
+   ],
+   "time": 0.3,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade9",
+   "prop": "Size",
+   "to": [
+    0.05,
+    11.90242683707858,
+    0.05
+   ],
+   "time": 0.22,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.2
+  },
+  {
+   "do": "tween",
+   "target": "Blade9",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.22,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.2
+  },
+  {
+   "do": "set",
+   "target": "Blade10",
+   "prop": "Transparency",
+   "value": 0,
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade10",
+   "prop": "Size",
+   "to": [
+    0.5,
+    8.36519171916849,
+    0.17
+   ],
+   "time": 0.09,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade10",
+   "prop": "CFrame",
+   "to": [
+    -3.1095246948224355,
+    3.92534654110041,
+    -5.02196700435732,
+    0,
+    -58.23484570585296,
+    62.115902536432344
+   ],
+   "time": 0.3,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade10",
+   "prop": "Size",
+   "to": [
+    0.05,
+    9.619970477043761,
+    0.05
+   ],
+   "time": 0.22,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.2
+  },
+  {
+   "do": "tween",
+   "target": "Blade10",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.22,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.2
+  },
+  {
+   "do": "set",
+   "target": "Blade11",
+   "prop": "Transparency",
+   "value": 0,
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade11",
+   "prop": "Size",
+   "to": [
+    0.5,
+    9.348877934250714,
+    0.17
+   ],
+   "time": 0.09,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade11",
+   "prop": "CFrame",
+   "to": [
+    -1.226788316659728,
+    5.876014490680698,
+    -4.9195164202910755,
+    0,
+    -75.99764131515934,
+    44.96701135955071
+   ],
+   "time": 0.3,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade11",
+   "prop": "Size",
+   "to": [
+    0.05,
+    10.75120962438832,
+    0.05
+   ],
+   "time": 0.22,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.2
+  },
+  {
+   "do": "tween",
+   "target": "Blade11",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.22,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.2
+  },
+  {
+   "do": "set",
+   "target": "Blade12",
+   "prop": "Transparency",
+   "value": 0,
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade12",
+   "prop": "Size",
+   "to": [
+    0.5,
+    22.0,
+    0.17
+   ],
+   "time": 0.09,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade12",
+   "prop": "CFrame",
+   "to": [
+    0.25127391929860876,
+    6.498160475015455,
+    -12.235923692899199,
+    0,
+    -91.17644667775431,
+    65.03364685414934
+   ],
+   "time": 0.3,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade12",
+   "prop": "Size",
+   "to": [
+    0.05,
+    25.299999999999997,
+    0.05
+   ],
+   "time": 0.22,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.2
+  },
+  {
+   "do": "tween",
+   "target": "Blade12",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.22,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.2
+  },
+  {
+   "do": "set",
+   "target": "Blade13",
+   "prop": "Transparency",
+   "value": 0,
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade13",
+   "prop": "Size",
+   "to": [
+    0.5,
+    8.589958397097753,
+    0.17
+   ],
+   "time": 0.09,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade13",
+   "prop": "CFrame",
+   "to": [
+    2.8341040861007825,
+    5.5297198165099815,
+    -3.9710636856101376,
+    0,
+    -125.51502892401578,
+    45.88817673528085
+   ],
+   "time": 0.3,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade13",
+   "prop": "Size",
+   "to": [
+    0.05,
+    9.878452156662416,
+    0.05
+   ],
+   "time": 0.22,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.2
+  },
+  {
+   "do": "tween",
+   "target": "Blade13",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.22,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.2
+  },
+  {
+   "do": "set",
+   "target": "Blade14",
+   "prop": "Transparency",
+   "value": 0,
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade14",
+   "prop": "Size",
+   "to": [
+    0.5,
+    8.299467014705384,
+    0.17
+   ],
+   "time": 0.09,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade14",
+   "prop": "CFrame",
+   "to": [
+    4.807736789500285,
+    2.4702502268215047,
+    -4.279589566944164,
+    0,
+    -138.32623731005725,
+    75.45291609694827
+   ],
+   "time": 0.3,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade14",
+   "prop": "Size",
+   "to": [
+    0.05,
+    9.54438706691119,
+    0.05
+   ],
+   "time": 0.22,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.2
+  },
+  {
+   "do": "tween",
+   "target": "Blade14",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.22,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.2
+  },
+  {
+   "do": "set",
+   "target": "Blade15",
+   "prop": "Transparency",
+   "value": 0,
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade15",
+   "prop": "Size",
+   "to": [
+    0.5,
+    10.796475708051975,
+    0.17
+   ],
+   "time": 0.09,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade15",
+   "prop": "CFrame",
+   "to": [
+    7.354715349688506,
+    3.2401018171671057,
+    -1.5284719315980586,
+    0,
+    -168.25979040989364,
+    72.00448423107352
+   ],
+   "time": 0.3,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.1
+  },
+  {
+   "do": "tween",
+   "target": "Blade15",
+   "prop": "Size",
+   "to": [
+    0.05,
+    12.41594706425977,
+    0.05
+   ],
+   "time": 0.22,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.2
+  },
+  {
+   "do": "tween",
+   "target": "Blade15",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.22,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.2
+  },
+  {
+   "do": "set",
+   "target": "Cres0",
+   "prop": "Transparency",
+   "value": 0,
+   "t": 0.13
+  },
+  {
+   "do": "tween",
+   "target": "Cres0",
+   "prop": "Size",
+   "to": [
+    33.57939902000817,
+    0.05,
+    19.643948426704778
+   ],
+   "time": 0.45,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.13
+  },
+  {
+   "do": "spin",
+   "target": "Cres0",
+   "axis": "Y",
+   "rate": -400.0,
+   "time": 0.4,
+   "t": 0.13
+  },
+  {
+   "do": "tween",
+   "target": "Cres0",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.26,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.29
+  },
+  {
+   "do": "set",
+   "target": "CresIn0",
+   "prop": "Transparency",
+   "value": 0.1,
+   "t": 0.13
+  },
+  {
+   "do": "tween",
+   "target": "CresIn0",
+   "prop": "Size",
+   "to": [
+    31.900429069007757,
+    0.05,
+    18.66175100536954
+   ],
+   "time": 0.45,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.13
+  },
+  {
+   "do": "spin",
+   "target": "CresIn0",
+   "axis": "Y",
+   "rate": -400.0,
+   "time": 0.4,
+   "t": 0.13
+  },
+  {
+   "do": "tween",
+   "target": "CresIn0",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.26,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.29
+  },
+  {
+   "do": "set",
+   "target": "Cres1",
+   "prop": "Transparency",
+   "value": 0,
+   "t": 0.155
+  },
+  {
+   "do": "tween",
+   "target": "Cres1",
+   "prop": "Size",
+   "to": [
+    30.932063901117644,
+    0.05,
+    18.09525738215382
+   ],
+   "time": 0.45,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.155
+  },
+  {
+   "do": "spin",
+   "target": "Cres1",
+   "axis": "Y",
+   "rate": 400.0,
+   "time": 0.4,
+   "t": 0.155
+  },
+  {
+   "do": "tween",
+   "target": "Cres1",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.26,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.315
+  },
+  {
+   "do": "set",
+   "target": "CresIn1",
+   "prop": "Transparency",
+   "value": 0.1,
+   "t": 0.155
+  },
+  {
+   "do": "tween",
+   "target": "CresIn1",
+   "prop": "Size",
+   "to": [
+    29.38546070606176,
+    0.05,
+    17.19049451304613
+   ],
+   "time": 0.45,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.155
+  },
+  {
+   "do": "spin",
+   "target": "CresIn1",
+   "axis": "Y",
+   "rate": 400.0,
+   "time": 0.4,
+   "t": 0.155
+  },
+  {
+   "do": "tween",
+   "target": "CresIn1",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.26,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.315
+  },
+  {
+   "do": "set",
+   "target": "Cres2",
+   "prop": "Transparency",
+   "value": 0,
+   "t": 0.18
+  },
+  {
+   "do": "tween",
+   "target": "Cres2",
+   "prop": "Size",
+   "to": [
+    36.42729202465657,
+    0.05,
+    21.309965834424094
+   ],
+   "time": 0.45,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.18
+  },
+  {
+   "do": "spin",
+   "target": "Cres2",
+   "axis": "Y",
+   "rate": -400.0,
+   "time": 0.4,
+   "t": 0.18
+  },
+  {
+   "do": "tween",
+   "target": "Cres2",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.26,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.34
+  },
+  {
+   "do": "set",
+   "target": "CresIn2",
+   "prop": "Transparency",
+   "value": 0.1,
+   "t": 0.18
+  },
+  {
+   "do": "tween",
+   "target": "CresIn2",
+   "prop": "Size",
+   "to": [
+    34.60592742342374,
+    0.05,
+    20.24446754270289
+   ],
+   "time": 0.45,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.18
+  },
+  {
+   "do": "spin",
+   "target": "CresIn2",
+   "axis": "Y",
+   "rate": -400.0,
+   "time": 0.4,
+   "t": 0.18
+  },
+  {
+   "do": "tween",
+   "target": "CresIn2",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.26,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.34
+  },
+  {
+   "do": "set",
+   "target": "Cres3",
+   "prop": "Transparency",
+   "value": 0,
+   "t": 0.205
+  },
+  {
+   "do": "tween",
+   "target": "Cres3",
+   "prop": "Size",
+   "to": [
+    36.83501521360984,
+    0.05,
+    21.548483899961756
+   ],
+   "time": 0.45,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.205
+  },
+  {
+   "do": "spin",
+   "target": "Cres3",
+   "axis": "Y",
+   "rate": 400.0,
+   "time": 0.4,
+   "t": 0.205
+  },
+  {
+   "do": "tween",
+   "target": "Cres3",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.26,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.365
+  },
+  {
+   "do": "set",
+   "target": "CresIn3",
+   "prop": "Transparency",
+   "value": 0.1,
+   "t": 0.205
+  },
+  {
+   "do": "tween",
+   "target": "CresIn3",
+   "prop": "Size",
+   "to": [
+    34.99326445292935,
+    0.05,
+    20.47105970496367
+   ],
+   "time": 0.45,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.205
+  },
+  {
+   "do": "spin",
+   "target": "CresIn3",
+   "axis": "Y",
+   "rate": 400.0,
+   "time": 0.4,
+   "t": 0.205
+  },
+  {
+   "do": "tween",
+   "target": "CresIn3",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.26,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.365
+  },
+  {
+   "do": "set",
+   "target": "Cres4",
+   "prop": "Transparency",
+   "value": 0,
+   "t": 0.23
+  },
+  {
+   "do": "tween",
+   "target": "Cres4",
+   "prop": "Size",
+   "to": [
+    32.066220462892964,
+    0.05,
+    18.758738970792383
+   ],
+   "time": 0.45,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.23
+  },
+  {
+   "do": "spin",
+   "target": "Cres4",
+   "axis": "Y",
+   "rate": -400.0,
+   "time": 0.4,
+   "t": 0.23
+  },
+  {
+   "do": "tween",
+   "target": "Cres4",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.26,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.39
+  },
+  {
+   "do": "set",
+   "target": "CresIn4",
+   "prop": "Transparency",
+   "value": 0.1,
+   "t": 0.23
+  },
+  {
+   "do": "tween",
+   "target": "CresIn4",
+   "prop": "Size",
+   "to": [
+    30.462909439748316,
+    0.05,
+    17.820802022252764
+   ],
+   "time": 0.45,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.23
+  },
+  {
+   "do": "spin",
+   "target": "CresIn4",
+   "axis": "Y",
+   "rate": -400.0,
+   "time": 0.4,
+   "t": 0.23
+  },
+  {
+   "do": "tween",
+   "target": "CresIn4",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.26,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.39
+  },
+  {
+   "do": "set",
+   "target": "Cres5",
+   "prop": "Transparency",
+   "value": 0,
+   "t": 0.255
+  },
+  {
+   "do": "tween",
+   "target": "Cres5",
+   "prop": "Size",
+   "to": [
+    30.720937383695443,
+    0.05,
+    17.97174836946183
+   ],
+   "time": 0.45,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.255
+  },
+  {
+   "do": "spin",
+   "target": "Cres5",
+   "axis": "Y",
+   "rate": 400.0,
+   "time": 0.4,
+   "t": 0.255
+  },
+  {
+   "do": "tween",
+   "target": "Cres5",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.26,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.415
+  },
+  {
+   "do": "set",
+   "target": "CresIn5",
+   "prop": "Transparency",
+   "value": 0.1,
+   "t": 0.255
+  },
+  {
+   "do": "tween",
+   "target": "CresIn5",
+   "prop": "Size",
+   "to": [
+    29.18489051451067,
+    0.05,
+    17.07316095098874
+   ],
+   "time": 0.45,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.255
+  },
+  {
+   "do": "spin",
+   "target": "CresIn5",
+   "axis": "Y",
+   "rate": 400.0,
+   "time": 0.4,
+   "t": 0.255
+  },
+  {
+   "do": "tween",
+   "target": "CresIn5",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.26,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.415
+  },
+  {
+   "do": "set",
+   "target": "Cres6",
+   "prop": "Transparency",
+   "value": 0,
+   "t": 0.28
+  },
+  {
+   "do": "tween",
+   "target": "Cres6",
+   "prop": "Size",
+   "to": [
+    33.625664837790794,
+    0.05,
+    19.671013930107613
+   ],
+   "time": 0.45,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.28
+  },
+  {
+   "do": "spin",
+   "target": "Cres6",
+   "axis": "Y",
+   "rate": -400.0,
+   "time": 0.4,
+   "t": 0.28
+  },
+  {
+   "do": "tween",
+   "target": "Cres6",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.26,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.44
+  },
+  {
+   "do": "set",
+   "target": "CresIn6",
+   "prop": "Transparency",
+   "value": 0.1,
+   "t": 0.28
+  },
+  {
+   "do": "tween",
+   "target": "CresIn6",
+   "prop": "Size",
+   "to": [
+    31.944381595901252,
+    0.05,
+    18.68746323360223
+   ],
+   "time": 0.45,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.28
+  },
+  {
+   "do": "spin",
+   "target": "CresIn6",
+   "axis": "Y",
+   "rate": -400.0,
+   "time": 0.4,
+   "t": 0.28
+  },
+  {
+   "do": "tween",
+   "target": "CresIn6",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.26,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.44
+  },
+  {
+   "do": "set",
+   "target": "Cres7",
+   "prop": "Transparency",
+   "value": 0,
+   "t": 0.305
+  },
+  {
+   "do": "tween",
+   "target": "Cres7",
+   "prop": "Size",
+   "to": [
+    31.462621726229482,
+    0.05,
+    18.405633709844246
+   ],
+   "time": 0.45,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.305
+  },
+  {
+   "do": "spin",
+   "target": "Cres7",
+   "axis": "Y",
+   "rate": 400.0,
+   "time": 0.4,
+   "t": 0.305
+  },
+  {
+   "do": "tween",
+   "target": "Cres7",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.26,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.465
+  },
+  {
+   "do": "set",
+   "target": "CresIn7",
+   "prop": "Transparency",
+   "value": 0.1,
+   "t": 0.305
+  },
+  {
+   "do": "tween",
+   "target": "CresIn7",
+   "prop": "Size",
+   "to": [
+    29.889490639918005,
+    0.05,
+    17.485352024352032
+   ],
+   "time": 0.45,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.305
+  },
+  {
+   "do": "spin",
+   "target": "CresIn7",
+   "axis": "Y",
+   "rate": 400.0,
+   "time": 0.4,
+   "t": 0.305
+  },
+  {
+   "do": "tween",
+   "target": "CresIn7",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.26,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.465
+  },
+  {
+   "do": "set",
+   "target": "Cres8",
+   "prop": "Transparency",
+   "value": 0,
+   "t": 0.33
+  },
+  {
+   "do": "tween",
+   "target": "Cres8",
+   "prop": "Size",
+   "to": [
+    31.51840532770608,
+    0.05,
+    18.438267116708055
+   ],
+   "time": 0.45,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.33
+  },
+  {
+   "do": "spin",
+   "target": "Cres8",
+   "axis": "Y",
+   "rate": -400.0,
+   "time": 0.4,
+   "t": 0.33
+  },
+  {
+   "do": "tween",
+   "target": "Cres8",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.26,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.49
+  },
+  {
+   "do": "set",
+   "target": "CresIn8",
+   "prop": "Transparency",
+   "value": 0.1,
+   "t": 0.33
+  },
+  {
+   "do": "tween",
+   "target": "CresIn8",
+   "prop": "Size",
+   "to": [
+    29.942485061320774,
+    0.05,
+    17.51635376087265
+   ],
+   "time": 0.45,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.33
+  },
+  {
+   "do": "spin",
+   "target": "CresIn8",
+   "axis": "Y",
+   "rate": -400.0,
+   "time": 0.4,
+   "t": 0.33
+  },
+  {
+   "do": "tween",
+   "target": "CresIn8",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.26,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.49
+  },
+  {
+   "do": "set",
+   "target": "Cres9",
+   "prop": "Transparency",
+   "value": 0,
+   "t": 0.355
+  },
+  {
+   "do": "tween",
+   "target": "Cres9",
+   "prop": "Size",
+   "to": [
+    37.0575180341313,
+    0.05,
+    21.678648049966807
+   ],
+   "time": 0.45,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.355
+  },
+  {
+   "do": "spin",
+   "target": "Cres9",
+   "axis": "Y",
+   "rate": 400.0,
+   "time": 0.4,
+   "t": 0.355
+  },
+  {
+   "do": "tween",
+   "target": "Cres9",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.26,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.515
+  },
+  {
+   "do": "set",
+   "target": "CresIn9",
+   "prop": "Transparency",
+   "value": 0.1,
+   "t": 0.355
+  },
+  {
+   "do": "tween",
+   "target": "CresIn9",
+   "prop": "Size",
+   "to": [
+    35.20464213242473,
+    0.05,
+    20.594715647468465
+   ],
+   "time": 0.45,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.355
+  },
+  {
+   "do": "spin",
+   "target": "CresIn9",
+   "axis": "Y",
+   "rate": 400.0,
+   "time": 0.4,
+   "t": 0.355
+  },
+  {
+   "do": "tween",
+   "target": "CresIn9",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.26,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.515
+  },
+  {
+   "do": "set",
+   "target": "Cres10",
+   "prop": "Transparency",
+   "value": 0,
+   "t": 0.38
+  },
+  {
+   "do": "tween",
+   "target": "Cres10",
+   "prop": "Size",
+   "to": [
+    37.701452091644924,
+    0.05,
+    22.055349473612278
+   ],
+   "time": 0.45,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.38
+  },
+  {
+   "do": "spin",
+   "target": "Cres10",
+   "axis": "Y",
+   "rate": -400.0,
+   "time": 0.4,
+   "t": 0.38
+  },
+  {
+   "do": "tween",
+   "target": "Cres10",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.26,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.54
+  },
+  {
+   "do": "set",
+   "target": "CresIn10",
+   "prop": "Transparency",
+   "value": 0.1,
+   "t": 0.38
+  },
+  {
+   "do": "tween",
+   "target": "CresIn10",
+   "prop": "Size",
+   "to": [
+    35.816379487062676,
+    0.05,
+    20.952581999931663
+   ],
+   "time": 0.45,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.38
+  },
+  {
+   "do": "spin",
+   "target": "CresIn10",
+   "axis": "Y",
+   "rate": -400.0,
+   "time": 0.4,
+   "t": 0.38
+  },
+  {
+   "do": "tween",
+   "target": "CresIn10",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.26,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.54
+  },
+  {
+   "do": "set",
+   "target": "Cres11",
+   "prop": "Transparency",
+   "value": 0,
+   "t": 0.405
+  },
+  {
+   "do": "tween",
+   "target": "Cres11",
+   "prop": "Size",
+   "to": [
+    34.77173045223948,
+    0.05,
+    20.341462314560097
+   ],
+   "time": 0.45,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.405
+  },
+  {
+   "do": "spin",
+   "target": "Cres11",
+   "axis": "Y",
+   "rate": 400.0,
+   "time": 0.4,
+   "t": 0.405
+  },
+  {
+   "do": "tween",
+   "target": "Cres11",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.26,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.565
+  },
+  {
+   "do": "set",
+   "target": "CresIn11",
+   "prop": "Transparency",
+   "value": 0.1,
+   "t": 0.405
+  },
+  {
+   "do": "tween",
+   "target": "CresIn11",
+   "prop": "Size",
+   "to": [
+    33.03314392962751,
+    0.05,
+    19.32438919883209
+   ],
+   "time": 0.45,
+   "style": "Quint",
+   "dir": "Out",
+   "t": 0.405
+  },
+  {
+   "do": "spin",
+   "target": "CresIn11",
+   "axis": "Y",
+   "rate": 400.0,
+   "time": 0.4,
+   "t": 0.405
+  },
+  {
+   "do": "tween",
+   "target": "CresIn11",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.26,
+   "style": "Quad",
+   "dir": "In",
+   "t": 0.565
+  },
+  {
+   "do": "tween",
+   "target": "CrysA0",
+   "prop": "CFrame",
+   "to": [
+    1.6099,
+    6.86,
+    1.0331,
+    6.677762855881202,
+    171.7777318562955,
+    -22
+   ],
+   "time": 0.1,
+   "style": "Back",
+   "dir": "Out",
+   "t": 0.2143
+  },
+  {
+   "do": "tween",
+   "target": "CrysA0c",
+   "prop": "CFrame",
+   "to": [
+    2.3937,
+    4.9,
+    0.9176,
+    6.677762855881202,
+    171.7777318562955,
+    -22
+   ],
+   "time": 0.1,
+   "style": "Back",
+   "dir": "Out",
+   "t": 0.2143
+  },
+  {
+   "do": "tween",
+   "target": "CrysA0c",
+   "prop": "Transparency",
+   "to": 0.45,
+   "time": 0.15,
+   "style": "Sine",
+   "dir": "InOut",
+   "t": 0.6143
+  },
+  {
+   "do": "tween",
+   "target": "CrysA0c",
+   "prop": "Transparency",
+   "to": 0,
+   "time": 0.15,
+   "style": "Sine",
+   "dir": "InOut",
+   "t": 0.7643
+  },
+  {
+   "do": "tween",
+   "target": "CrysA0",
+   "prop": "CFrame",
+   "to": [
+    1.6099,
+    -7.9384,
+    1.0331,
+    6.677762855881202,
+    171.7777318562955,
+    -22
+   ],
+   "time": 0.4,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.0525
+  },
+  {
+   "do": "tween",
+   "target": "CrysA0c",
+   "prop": "CFrame",
+   "to": [
+    2.3937,
+    -9.8984,
+    0.9176,
+    6.677762855881202,
+    171.7777318562955,
+    -22
+   ],
+   "time": 0.4,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.0525
+  },
+  {
+   "do": "tween",
+   "target": "CrysA0",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.3,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.1525
+  },
+  {
+   "do": "tween",
+   "target": "CrysA0c",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.3,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.1525
+  },
+  {
+   "do": "tween",
+   "target": "CrysA1",
+   "prop": "CFrame",
+   "to": [
+    1.3283,
+    1.9364,
+    2.655,
+    7.5690417446587706,
+    118.8804471623903,
+    -37.23685630950429
+   ],
+   "time": 0.1,
+   "style": "Back",
+   "dir": "Out",
+   "t": 0.2065
+  },
+  {
+   "do": "tween",
+   "target": "CrysA1c",
+   "prop": "CFrame",
+   "to": [
+    1.5165,
+    1.3831,
+    2.9257,
+    7.5690417446587706,
+    118.8804471623903,
+    -37.23685630950429
+   ],
+   "time": 0.1,
+   "style": "Back",
+   "dir": "Out",
+   "t": 0.2065
+  },
+  {
+   "do": "tween",
+   "target": "CrysA1c",
+   "prop": "Transparency",
+   "to": 0.45,
+   "time": 0.15,
+   "style": "Sine",
+   "dir": "InOut",
+   "t": 0.6065
+  },
+  {
+   "do": "tween",
+   "target": "CrysA1c",
+   "prop": "Transparency",
+   "to": 0,
+   "time": 0.15,
+   "style": "Sine",
+   "dir": "InOut",
+   "t": 0.7565
+  },
+  {
+   "do": "tween",
+   "target": "CrysA1",
+   "prop": "CFrame",
+   "to": [
+    1.3283,
+    -2.5721,
+    2.655,
+    7.5690417446587706,
+    118.8804471623903,
+    -37.23685630950429
+   ],
+   "time": 0.4,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.0708
+  },
+  {
+   "do": "tween",
+   "target": "CrysA1c",
+   "prop": "CFrame",
+   "to": [
+    1.5165,
+    -3.1253,
+    2.9257,
+    7.5690417446587706,
+    118.8804471623903,
+    -37.23685630950429
+   ],
+   "time": 0.4,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.0708
+  },
+  {
+   "do": "tween",
+   "target": "CrysA1",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.3,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.1708
+  },
+  {
+   "do": "tween",
+   "target": "CrysA1c",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.3,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.1708
+  },
+  {
+   "do": "tween",
+   "target": "CrysA2",
+   "prop": "CFrame",
+   "to": [
+    -0.3224,
+    1.9886,
+    0.7969,
+    6.77739787315061,
+    60.930410249867265,
+    -62.117488790863746
+   ],
+   "time": 0.1,
+   "style": "Back",
+   "dir": "Out",
+   "t": 0.2332
+  },
+  {
+   "do": "tween",
+   "target": "CrysA2c",
+   "prop": "CFrame",
+   "to": [
+    -0.7616,
+    1.4204,
+    1.525,
+    6.77739787315061,
+    60.930410249867265,
+    -62.117488790863746
+   ],
+   "time": 0.1,
+   "style": "Back",
+   "dir": "Out",
+   "t": 0.2332
+  },
+  {
+   "do": "tween",
+   "target": "CrysA2c",
+   "prop": "Transparency",
+   "to": 0.45,
+   "time": 0.15,
+   "style": "Sine",
+   "dir": "InOut",
+   "t": 0.6332
+  },
+  {
+   "do": "tween",
+   "target": "CrysA2c",
+   "prop": "Transparency",
+   "to": 0,
+   "time": 0.15,
+   "style": "Sine",
+   "dir": "InOut",
+   "t": 0.7832
+  },
+  {
+   "do": "tween",
+   "target": "CrysA2",
+   "prop": "CFrame",
+   "to": [
+    -0.3224,
+    -5.1702,
+    0.7969,
+    6.77739787315061,
+    60.930410249867265,
+    -62.117488790863746
+   ],
+   "time": 0.4,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.1036
+  },
+  {
+   "do": "tween",
+   "target": "CrysA2c",
+   "prop": "CFrame",
+   "to": [
+    -0.7616,
+    -5.7383,
+    1.525,
+    6.77739787315061,
+    60.930410249867265,
+    -62.117488790863746
+   ],
+   "time": 0.4,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.1036
+  },
+  {
+   "do": "tween",
+   "target": "CrysA2",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.3,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.2036
+  },
+  {
+   "do": "tween",
+   "target": "CrysA2c",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.3,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.2036
+  },
+  {
+   "do": "tween",
+   "target": "CrysA3",
+   "prop": "CFrame",
+   "to": [
+    -1.2246,
+    1.1505,
+    0.2577,
+    -2.8975281552546264,
+    14.489316367019171,
+    -57.13979027076682
+   ],
+   "time": 0.1,
+   "style": "Back",
+   "dir": "Out",
+   "t": 0.27
+  },
+  {
+   "do": "tween",
+   "target": "CrysA3c",
+   "prop": "CFrame",
+   "to": [
+    -1.7278,
+    0.8218,
+    0.4045,
+    -2.8975281552546264,
+    14.489316367019171,
+    -57.13979027076682
+   ],
+   "time": 0.1,
+   "style": "Back",
+   "dir": "Out",
+   "t": 0.27
+  },
+  {
+   "do": "tween",
+   "target": "CrysA3c",
+   "prop": "Transparency",
+   "to": 0.45,
+   "time": 0.15,
+   "style": "Sine",
+   "dir": "InOut",
+   "t": 0.67
+  },
+  {
+   "do": "tween",
+   "target": "CrysA3c",
+   "prop": "Transparency",
+   "to": 0,
+   "time": 0.15,
+   "style": "Sine",
+   "dir": "InOut",
+   "t": 0.82
+  },
+  {
+   "do": "tween",
+   "target": "CrysA3",
+   "prop": "CFrame",
+   "to": [
+    -1.2246,
+    -3.1805,
+    0.2577,
+    -2.8975281552546264,
+    14.489316367019171,
+    -57.13979027076682
+   ],
+   "time": 0.4,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.0613
+  },
+  {
+   "do": "tween",
+   "target": "CrysA3c",
+   "prop": "CFrame",
+   "to": [
+    -1.7278,
+    -3.5092,
+    0.4045,
+    -2.8975281552546264,
+    14.489316367019171,
+    -57.13979027076682
+   ],
+   "time": 0.4,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.0613
+  },
+  {
+   "do": "tween",
+   "target": "CrysA3",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.3,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.1613
+  },
+  {
+   "do": "tween",
+   "target": "CrysA3c",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.3,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.1613
+  },
+  {
+   "do": "tween",
+   "target": "CrysA4",
+   "prop": "CFrame",
+   "to": [
+    -1.6101,
+    0.7979,
+    -1.5261,
+    6.64004127283264,
+    -45.373718641357215,
+    -68.30724760622702
+   ],
+   "time": 0.1,
+   "style": "Back",
+   "dir": "Out",
+   "t": 0.2246
+  },
+  {
+   "do": "tween",
+   "target": "CrysA4c",
+   "prop": "CFrame",
+   "to": [
+    -2.122,
+    0.5699,
+    -2.0747,
+    6.64004127283264,
+    -45.373718641357215,
+    -68.30724760622702
+   ],
+   "time": 0.1,
+   "style": "Back",
+   "dir": "Out",
+   "t": 0.2246
+  },
+  {
+   "do": "tween",
+   "target": "CrysA4c",
+   "prop": "Transparency",
+   "to": 0.45,
+   "time": 0.15,
+   "style": "Sine",
+   "dir": "InOut",
+   "t": 0.6246
+  },
+  {
+   "do": "tween",
+   "target": "CrysA4c",
+   "prop": "Transparency",
+   "to": 0,
+   "time": 0.15,
+   "style": "Sine",
+   "dir": "InOut",
+   "t": 0.7746
+  },
+  {
+   "do": "tween",
+   "target": "CrysA4",
+   "prop": "CFrame",
+   "to": [
+    -1.6101,
+    -4.692,
+    -1.5261,
+    6.64004127283264,
+    -45.373718641357215,
+    -68.30724760622702
+   ],
+   "time": 0.4,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.1528
+  },
+  {
+   "do": "tween",
+   "target": "CrysA4c",
+   "prop": "CFrame",
+   "to": [
+    -2.122,
+    -4.92,
+    -2.0747,
+    6.64004127283264,
+    -45.373718641357215,
+    -68.30724760622702
+   ],
+   "time": 0.4,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.1528
+  },
+  {
+   "do": "tween",
+   "target": "CrysA4",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.3,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.2528
+  },
+  {
+   "do": "tween",
+   "target": "CrysA4c",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.3,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.2528
+  },
+  {
+   "do": "tween",
+   "target": "CrysA5",
+   "prop": "CFrame",
+   "to": [
+    1.0136,
+    1.7064,
+    -2.79,
+    1.999368746550708,
+    -109.57295095875077,
+    -50.43466625315588
+   ],
+   "time": 0.1,
+   "style": "Back",
+   "dir": "Out",
+   "t": 0.2268
+  },
+  {
+   "do": "tween",
+   "target": "CrysA5c",
+   "prop": "CFrame",
+   "to": [
+    1.2196,
+    1.2188,
+    -3.3867,
+    1.999368746550708,
+    -109.57295095875077,
+    -50.43466625315588
+   ],
+   "time": 0.1,
+   "style": "Back",
+   "dir": "Out",
+   "t": 0.2268
+  },
+  {
+   "do": "tween",
+   "target": "CrysA5c",
+   "prop": "Transparency",
+   "to": 0.45,
+   "time": 0.15,
+   "style": "Sine",
+   "dir": "InOut",
+   "t": 0.6268
+  },
+  {
+   "do": "tween",
+   "target": "CrysA5c",
+   "prop": "Transparency",
+   "to": 0,
+   "time": 0.15,
+   "style": "Sine",
+   "dir": "InOut",
+   "t": 0.7768
+  },
+  {
+   "do": "tween",
+   "target": "CrysA5",
+   "prop": "CFrame",
+   "to": [
+    1.0136,
+    -3.8771,
+    -2.79,
+    1.999368746550708,
+    -109.57295095875077,
+    -50.43466625315588
+   ],
+   "time": 0.4,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.1374
+  },
+  {
+   "do": "tween",
+   "target": "CrysA5c",
+   "prop": "CFrame",
+   "to": [
+    1.2196,
+    -4.3646,
+    -3.3867,
+    1.999368746550708,
+    -109.57295095875077,
+    -50.43466625315588
+   ],
+   "time": 0.4,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.1374
+  },
+  {
+   "do": "tween",
+   "target": "CrysA5",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.3,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.2374
+  },
+  {
+   "do": "tween",
+   "target": "CrysA5c",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.3,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.2374
+  },
+  {
+   "do": "tween",
+   "target": "CrysA6",
+   "prop": "CFrame",
+   "to": [
+    -0.3044,
+    2.2156,
+    0.1041,
+    -1.7850186903176937,
+    -150.4906369982093,
+    -58.657959567580164
+   ],
+   "time": 0.1,
+   "style": "Back",
+   "dir": "Out",
+   "t": 0.2515
+  },
+  {
+   "do": "tween",
+   "target": "CrysA6c",
+   "prop": "CFrame",
+   "to": [
+    0.5784,
+    1.5826,
+    -0.3761,
+    -1.7850186903176937,
+    -150.4906369982093,
+    -58.657959567580164
+   ],
+   "time": 0.1,
+   "style": "Back",
+   "dir": "Out",
+   "t": 0.2515
+  },
+  {
+   "do": "tween",
+   "target": "CrysA6c",
+   "prop": "Transparency",
+   "to": 0.45,
+   "time": 0.15,
+   "style": "Sine",
+   "dir": "InOut",
+   "t": 0.6515
+  },
+  {
+   "do": "tween",
+   "target": "CrysA6c",
+   "prop": "Transparency",
+   "to": 0,
+   "time": 0.15,
+   "style": "Sine",
+   "dir": "InOut",
+   "t": 0.8015
+  },
+  {
+   "do": "tween",
+   "target": "CrysA6",
+   "prop": "CFrame",
+   "to": [
+    -0.3044,
+    -6.0981,
+    0.1041,
+    -1.7850186903176937,
+    -150.4906369982093,
+    -58.657959567580164
+   ],
+   "time": 0.4,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.1371
+  },
+  {
+   "do": "tween",
+   "target": "CrysA6c",
+   "prop": "CFrame",
+   "to": [
+    0.5784,
+    -6.7311,
+    -0.3761,
+    -1.7850186903176937,
+    -150.4906369982093,
+    -58.657959567580164
+   ],
+   "time": 0.4,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.1371
+  },
+  {
+   "do": "tween",
+   "target": "CrysA6",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.3,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.2371
+  },
+  {
+   "do": "tween",
+   "target": "CrysA6c",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.3,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.2371
+  },
+  {
+   "do": "tween",
+   "target": "CrysB0",
+   "prop": "CFrame",
+   "to": [
+    9.1267,
+    6.0231,
+    1.0911,
+    -6.596284093742751,
+    168.89883311645627,
+    -22
+   ],
+   "time": 0.1,
+   "style": "Back",
+   "dir": "Out",
+   "t": 0.3016
+  },
+  {
+   "do": "tween",
+   "target": "CrysB0c",
+   "prop": "CFrame",
+   "to": [
+    9.8198,
+    4.3022,
+    1.427,
+    -6.596284093742751,
+    168.89883311645627,
+    -22
+   ],
+   "time": 0.1,
+   "style": "Back",
+   "dir": "Out",
+   "t": 0.3016
+  },
+  {
+   "do": "tween",
+   "target": "CrysB0c",
+   "prop": "Transparency",
+   "to": 0.45,
+   "time": 0.15,
+   "style": "Sine",
+   "dir": "InOut",
+   "t": 0.7016
+  },
+  {
+   "do": "tween",
+   "target": "CrysB0c",
+   "prop": "Transparency",
+   "to": 0,
+   "time": 0.15,
+   "style": "Sine",
+   "dir": "InOut",
+   "t": 0.8516
+  },
+  {
+   "do": "tween",
+   "target": "CrysB0",
+   "prop": "CFrame",
+   "to": [
+    9.1267,
+    -7.1744,
+    1.0911,
+    -6.596284093742751,
+    168.89883311645627,
+    -22
+   ],
+   "time": 0.4,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.1936
+  },
+  {
+   "do": "tween",
+   "target": "CrysB0c",
+   "prop": "CFrame",
+   "to": [
+    9.8198,
+    -8.8953,
+    1.427,
+    -6.596284093742751,
+    168.89883311645627,
+    -22
+   ],
+   "time": 0.4,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.1936
+  },
+  {
+   "do": "tween",
+   "target": "CrysB0",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.3,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.2936
+  },
+  {
+   "do": "tween",
+   "target": "CrysB0c",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.3,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.2936
+  },
+  {
+   "do": "tween",
+   "target": "CrysB1",
+   "prop": "CFrame",
+   "to": [
+    6.9791,
+    1.3395,
+    5.4784,
+    -5.708473959191206,
+    141.15529963872794,
+    -59.42486875546856
+   ],
+   "time": 0.1,
+   "style": "Back",
+   "dir": "Out",
+   "t": 0.3428
+  },
+  {
+   "do": "tween",
+   "target": "CrysB1c",
+   "prop": "CFrame",
+   "to": [
+    7.5463,
+    0.9568,
+    5.9758,
+    -5.708473959191206,
+    141.15529963872794,
+    -59.42486875546856
+   ],
+   "time": 0.1,
+   "style": "Back",
+   "dir": "Out",
+   "t": 0.3428
+  },
+  {
+   "do": "tween",
+   "target": "CrysB1c",
+   "prop": "Transparency",
+   "to": 0.45,
+   "time": 0.15,
+   "style": "Sine",
+   "dir": "InOut",
+   "t": 0.7428
+  },
+  {
+   "do": "tween",
+   "target": "CrysB1c",
+   "prop": "Transparency",
+   "to": 0,
+   "time": 0.15,
+   "style": "Sine",
+   "dir": "InOut",
+   "t": 0.8928
+  },
+  {
+   "do": "tween",
+   "target": "CrysB1",
+   "prop": "CFrame",
+   "to": [
+    6.9791,
+    -4.5817,
+    5.4784,
+    -5.708473959191206,
+    141.15529963872794,
+    -59.42486875546856
+   ],
+   "time": 0.4,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.1278
+  },
+  {
+   "do": "tween",
+   "target": "CrysB1c",
+   "prop": "CFrame",
+   "to": [
+    7.5463,
+    -4.9645,
+    5.9758,
+    -5.708473959191206,
+    141.15529963872794,
+    -59.42486875546856
+   ],
+   "time": 0.4,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.1278
+  },
+  {
+   "do": "tween",
+   "target": "CrysB1",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.3,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.2278
+  },
+  {
+   "do": "tween",
+   "target": "CrysB1c",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.3,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.2278
+  },
+  {
+   "do": "tween",
+   "target": "CrysB2",
+   "prop": "CFrame",
+   "to": [
+    -0.098,
+    1.642,
+    5.7155,
+    2.654385000538742,
+    89.0049635050879,
+    -69.42115295195208
+   ],
+   "time": 0.1,
+   "style": "Back",
+   "dir": "Out",
+   "t": 0.3139
+  },
+  {
+   "do": "tween",
+   "target": "CrysB2c",
+   "prop": "CFrame",
+   "to": [
+    -0.1174,
+    1.1728,
+    6.8082,
+    2.654385000538742,
+    89.0049635050879,
+    -69.42115295195208
+   ],
+   "time": 0.1,
+   "style": "Back",
+   "dir": "Out",
+   "t": 0.3139
+  },
+  {
+   "do": "tween",
+   "target": "CrysB2c",
+   "prop": "Transparency",
+   "to": 0.45,
+   "time": 0.15,
+   "style": "Sine",
+   "dir": "InOut",
+   "t": 0.7139
+  },
+  {
+   "do": "tween",
+   "target": "CrysB2c",
+   "prop": "Transparency",
+   "to": 0,
+   "time": 0.15,
+   "style": "Sine",
+   "dir": "InOut",
+   "t": 0.8639
+  },
+  {
+   "do": "tween",
+   "target": "CrysB2",
+   "prop": "CFrame",
+   "to": [
+    -0.098,
+    -6.6831,
+    5.7155,
+    2.654385000538742,
+    89.0049635050879,
+    -69.42115295195208
+   ],
+   "time": 0.4,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.1146
+  },
+  {
+   "do": "tween",
+   "target": "CrysB2c",
+   "prop": "CFrame",
+   "to": [
+    -0.1174,
+    -7.1522,
+    6.8082,
+    2.654385000538742,
+    89.0049635050879,
+    -69.42115295195208
+   ],
+   "time": 0.4,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.1146
+  },
+  {
+   "do": "tween",
+   "target": "CrysB2",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.3,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.2146
+  },
+  {
+   "do": "tween",
+   "target": "CrysB2c",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.3,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.2146
+  },
+  {
+   "do": "tween",
+   "target": "CrysB3",
+   "prop": "CFrame",
+   "to": [
+    -5.8746,
+    0.8723,
+    7.3355,
+    -5.847156227056141,
+    51.68909233647088,
+    -67.56994996909054
+   ],
+   "time": 0.1,
+   "style": "Back",
+   "dir": "Out",
+   "t": 0.3246
+  },
+  {
+   "do": "tween",
+   "target": "CrysB3c",
+   "prop": "CFrame",
+   "to": [
+    -6.3418,
+    0.6231,
+    7.9554,
+    -5.847156227056141,
+    51.68909233647088,
+    -67.56994996909054
+   ],
+   "time": 0.1,
+   "style": "Back",
+   "dir": "Out",
+   "t": 0.3246
+  },
+  {
+   "do": "tween",
+   "target": "CrysB3c",
+   "prop": "Transparency",
+   "to": 0.45,
+   "time": 0.15,
+   "style": "Sine",
+   "dir": "InOut",
+   "t": 0.7246
+  },
+  {
+   "do": "tween",
+   "target": "CrysB3c",
+   "prop": "Transparency",
+   "to": 0,
+   "time": 0.15,
+   "style": "Sine",
+   "dir": "InOut",
+   "t": 0.8746
+  },
+  {
+   "do": "tween",
+   "target": "CrysB3",
+   "prop": "CFrame",
+   "to": [
+    -5.8746,
+    -4.835,
+    7.3355,
+    -5.847156227056141,
+    51.68909233647088,
+    -67.56994996909054
+   ],
+   "time": 0.4,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.1843
+  },
+  {
+   "do": "tween",
+   "target": "CrysB3c",
+   "prop": "CFrame",
+   "to": [
+    -6.3418,
+    -5.0842,
+    7.9554,
+    -5.847156227056141,
+    51.68909233647088,
+    -67.56994996909054
+   ],
+   "time": 0.4,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.1843
+  },
+  {
+   "do": "tween",
+   "target": "CrysB3",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.3,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.2843
+  },
+  {
+   "do": "tween",
+   "target": "CrysB3c",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.3,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.2843
+  },
+  {
+   "do": "tween",
+   "target": "CrysB4",
+   "prop": "CFrame",
+   "to": [
+    -4.2207,
+    0.9487,
+    2.8897,
+    -3.5973948328814664,
+    34.9775745129385,
+    -71.27332067669519
+   ],
+   "time": 0.1,
+   "style": "Back",
+   "dir": "Out",
+   "t": 0.315
+  },
+  {
+   "do": "tween",
+   "target": "CrysB4c",
+   "prop": "CFrame",
+   "to": [
+    -4.9552,
+    0.6776,
+    3.4216,
+    -3.5973948328814664,
+    34.9775745129385,
+    -71.27332067669519
+   ],
+   "time": 0.1,
+   "style": "Back",
+   "dir": "Out",
+   "t": 0.315
+  },
+  {
+   "do": "tween",
+   "target": "CrysB4c",
+   "prop": "Transparency",
+   "to": 0.45,
+   "time": 0.15,
+   "style": "Sine",
+   "dir": "InOut",
+   "t": 0.715
+  },
+  {
+   "do": "tween",
+   "target": "CrysB4c",
+   "prop": "Transparency",
+   "to": 0,
+   "time": 0.15,
+   "style": "Sine",
+   "dir": "InOut",
+   "t": 0.865
+  },
+  {
+   "do": "tween",
+   "target": "CrysB4",
+   "prop": "CFrame",
+   "to": [
+    -4.2207,
+    -5.6772,
+    2.8897,
+    -3.5973948328814664,
+    34.9775745129385,
+    -71.27332067669519
+   ],
+   "time": 0.4,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.1121
+  },
+  {
+   "do": "tween",
+   "target": "CrysB4c",
+   "prop": "CFrame",
+   "to": [
+    -4.9552,
+    -5.9483,
+    3.4216,
+    -3.5973948328814664,
+    34.9775745129385,
+    -71.27332067669519
+   ],
+   "time": 0.4,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.1121
+  },
+  {
+   "do": "tween",
+   "target": "CrysB4",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.3,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.2121
+  },
+  {
+   "do": "tween",
+   "target": "CrysB4c",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.3,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.2121
+  },
+  {
+   "do": "tween",
+   "target": "CrysB5",
+   "prop": "CFrame",
+   "to": [
+    -7.5059,
+    2.2158,
+    -1.9127,
+    5.259637717185708,
+    -15.7684856675817,
+    -46.66875087844009
+   ],
+   "time": 0.1,
+   "style": "Back",
+   "dir": "Out",
+   "t": 0.3195
+  },
+  {
+   "do": "tween",
+   "target": "CrysB5c",
+   "prop": "CFrame",
+   "to": [
+    -8.1721,
+    1.5827,
+    -2.1599,
+    5.259637717185708,
+    -15.7684856675817,
+    -46.66875087844009
+   ],
+   "time": 0.1,
+   "style": "Back",
+   "dir": "Out",
+   "t": 0.3195
+  },
+  {
+   "do": "tween",
+   "target": "CrysB5c",
+   "prop": "Transparency",
+   "to": 0.45,
+   "time": 0.15,
+   "style": "Sine",
+   "dir": "InOut",
+   "t": 0.7195
+  },
+  {
+   "do": "tween",
+   "target": "CrysB5c",
+   "prop": "Transparency",
+   "to": 0,
+   "time": 0.15,
+   "style": "Sine",
+   "dir": "InOut",
+   "t": 0.8695
+  },
+  {
+   "do": "tween",
+   "target": "CrysB5",
+   "prop": "CFrame",
+   "to": [
+    -7.5059,
+    -4.4463,
+    -1.9127,
+    5.259637717185708,
+    -15.7684856675817,
+    -46.66875087844009
+   ],
+   "time": 0.4,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.1411
+  },
+  {
+   "do": "tween",
+   "target": "CrysB5c",
+   "prop": "CFrame",
+   "to": [
+    -8.1721,
+    -5.0794,
+    -2.1599,
+    5.259637717185708,
+    -15.7684856675817,
+    -46.66875087844009
+   ],
+   "time": 0.4,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.1411
+  },
+  {
+   "do": "tween",
+   "target": "CrysB5",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.3,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.2411
+  },
+  {
+   "do": "tween",
+   "target": "CrysB5c",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.3,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.2411
+  },
+  {
+   "do": "tween",
+   "target": "CrysB6",
+   "prop": "CFrame",
+   "to": [
+    -3.6039,
+    2.9958,
+    -4.8769,
+    -1.5169751101932043,
+    -53.09201879097148,
+    -48.105944465354995
+   ],
+   "time": 0.1,
+   "style": "Back",
+   "dir": "Out",
+   "t": 0.3133
+  },
+  {
+   "do": "tween",
+   "target": "CrysB6c",
+   "prop": "CFrame",
+   "to": [
+    -4.1638,
+    2.1399,
+    -5.6001,
+    -1.5169751101932043,
+    -53.09201879097148,
+    -48.105944465354995
+   ],
+   "time": 0.1,
+   "style": "Back",
+   "dir": "Out",
+   "t": 0.3133
+  },
+  {
+   "do": "tween",
+   "target": "CrysB6c",
+   "prop": "Transparency",
+   "to": 0.45,
+   "time": 0.15,
+   "style": "Sine",
+   "dir": "InOut",
+   "t": 0.7133
+  },
+  {
+   "do": "tween",
+   "target": "CrysB6c",
+   "prop": "Transparency",
+   "to": 0,
+   "time": 0.15,
+   "style": "Sine",
+   "dir": "InOut",
+   "t": 0.8633
+  },
+  {
+   "do": "tween",
+   "target": "CrysB6",
+   "prop": "CFrame",
+   "to": [
+    -3.6039,
+    -5.7731,
+    -4.8769,
+    -1.5169751101932043,
+    -53.09201879097148,
+    -48.105944465354995
+   ],
+   "time": 0.4,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.1654
+  },
+  {
+   "do": "tween",
+   "target": "CrysB6c",
+   "prop": "CFrame",
+   "to": [
+    -4.1638,
+    -6.629,
+    -5.6001,
+    -1.5169751101932043,
+    -53.09201879097148,
+    -48.105944465354995
+   ],
+   "time": 0.4,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.1654
+  },
+  {
+   "do": "tween",
+   "target": "CrysB6",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.3,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.2654
+  },
+  {
+   "do": "tween",
+   "target": "CrysB6c",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.3,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.2654
+  },
+  {
+   "do": "tween",
+   "target": "CrysB7",
+   "prop": "CFrame",
+   "to": [
+    -1.6368,
+    1.3876,
+    -8.149,
+    2.0794277829398595,
+    -78.71359495805729,
+    -64.48335061771328
+   ],
+   "time": 0.1,
+   "style": "Back",
+   "dir": "Out",
+   "t": 0.3459
+  },
+  {
+   "do": "tween",
+   "target": "CrysB7c",
+   "prop": "CFrame",
+   "to": [
+    -1.8126,
+    0.9912,
+    -9.0448,
+    2.0794277829398595,
+    -78.71359495805729,
+    -64.48335061771328
+   ],
+   "time": 0.1,
+   "style": "Back",
+   "dir": "Out",
+   "t": 0.3459
+  },
+  {
+   "do": "tween",
+   "target": "CrysB7c",
+   "prop": "Transparency",
+   "to": 0.45,
+   "time": 0.15,
+   "style": "Sine",
+   "dir": "InOut",
+   "t": 0.7459
+  },
+  {
+   "do": "tween",
+   "target": "CrysB7c",
+   "prop": "Transparency",
+   "to": 0,
+   "time": 0.15,
+   "style": "Sine",
+   "dir": "InOut",
+   "t": 0.8959
+  },
+  {
+   "do": "tween",
+   "target": "CrysB7",
+   "prop": "CFrame",
+   "to": [
+    -1.6368,
+    -5.5788,
+    -8.149,
+    2.0794277829398595,
+    -78.71359495805729,
+    -64.48335061771328
+   ],
+   "time": 0.4,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.1711
+  },
+  {
+   "do": "tween",
+   "target": "CrysB7c",
+   "prop": "CFrame",
+   "to": [
+    -1.8126,
+    -5.9753,
+    -9.0448,
+    2.0794277829398595,
+    -78.71359495805729,
+    -64.48335061771328
+   ],
+   "time": 0.4,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.1711
+  },
+  {
+   "do": "tween",
+   "target": "CrysB7",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.3,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.2711
+  },
+  {
+   "do": "tween",
+   "target": "CrysB7c",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.3,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.2711
+  },
+  {
+   "do": "tween",
+   "target": "CrysB8",
+   "prop": "CFrame",
+   "to": [
+    6.1022,
+    2.0681,
+    -6.5896,
+    4.080815371537149,
+    -132.15320842835905,
+    -42.37563263238965
+   ],
+   "time": 0.1,
+   "style": "Back",
+   "dir": "Out",
+   "t": 0.3374
+  },
+  {
+   "do": "tween",
+   "target": "CrysB8c",
+   "prop": "CFrame",
+   "to": [
+    6.4833,
+    1.4772,
+    -7.0538,
+    4.080815371537149,
+    -132.15320842835905,
+    -42.37563263238965
+   ],
+   "time": 0.1,
+   "style": "Back",
+   "dir": "Out",
+   "t": 0.3374
+  },
+  {
+   "do": "tween",
+   "target": "CrysB8c",
+   "prop": "Transparency",
+   "to": 0.45,
+   "time": 0.15,
+   "style": "Sine",
+   "dir": "InOut",
+   "t": 0.7374
+  },
+  {
+   "do": "tween",
+   "target": "CrysB8c",
+   "prop": "Transparency",
+   "to": 0,
+   "time": 0.15,
+   "style": "Sine",
+   "dir": "InOut",
+   "t": 0.8874
+  },
+  {
+   "do": "tween",
+   "target": "CrysB8",
+   "prop": "CFrame",
+   "to": [
+    6.1022,
+    -3.8297,
+    -6.5896,
+    4.080815371537149,
+    -132.15320842835905,
+    -42.37563263238965
+   ],
+   "time": 0.4,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.0554
+  },
+  {
+   "do": "tween",
+   "target": "CrysB8c",
+   "prop": "CFrame",
+   "to": [
+    6.4833,
+    -4.4206,
+    -7.0538,
+    4.080815371537149,
+    -132.15320842835905,
+    -42.37563263238965
+   ],
+   "time": 0.4,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.0554
+  },
+  {
+   "do": "tween",
+   "target": "CrysB8",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.3,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.1554
+  },
+  {
+   "do": "tween",
+   "target": "CrysB8c",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.3,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.1554
+  },
+  {
+   "do": "tween",
+   "target": "CrysB9",
+   "prop": "CFrame",
+   "to": [
+    7.4977,
+    1.8546,
+    -4.2239,
+    4.670915806268551,
+    -149.70670668231952,
+    -54.968497766558286
+   ],
+   "time": 0.1,
+   "style": "Back",
+   "dir": "Out",
+   "t": 0.3634
+  },
+  {
+   "do": "tween",
+   "target": "CrysB9c",
+   "prop": "CFrame",
+   "to": [
+    8.1935,
+    1.3247,
+    -4.675,
+    4.670915806268551,
+    -149.70670668231952,
+    -54.968497766558286
+   ],
+   "time": 0.1,
+   "style": "Back",
+   "dir": "Out",
+   "t": 0.3634
+  },
+  {
+   "do": "tween",
+   "target": "CrysB9c",
+   "prop": "Transparency",
+   "to": 0.45,
+   "time": 0.15,
+   "style": "Sine",
+   "dir": "InOut",
+   "t": 0.7634
+  },
+  {
+   "do": "tween",
+   "target": "CrysB9c",
+   "prop": "Transparency",
+   "to": 0,
+   "time": 0.15,
+   "style": "Sine",
+   "dir": "InOut",
+   "t": 0.9134
+  },
+  {
+   "do": "tween",
+   "target": "CrysB9",
+   "prop": "CFrame",
+   "to": [
+    7.4977,
+    -5.0337,
+    -4.2239,
+    4.670915806268551,
+    -149.70670668231952,
+    -54.968497766558286
+   ],
+   "time": 0.4,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.0631
+  },
+  {
+   "do": "tween",
+   "target": "CrysB9c",
+   "prop": "CFrame",
+   "to": [
+    8.1935,
+    -5.5636,
+    -4.675,
+    4.670915806268551,
+    -149.70670668231952,
+    -54.968497766558286
+   ],
+   "time": 0.4,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.0631
+  },
+  {
+   "do": "tween",
+   "target": "CrysB9",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.3,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.1631
+  },
+  {
+   "do": "tween",
+   "target": "CrysB9c",
+   "prop": "Transparency",
+   "to": 1,
+   "time": 0.3,
+   "style": "Quad",
+   "dir": "In",
+   "t": 1.1631
+  }
+ ],
+ "sizeConvention": "roblox"
+}

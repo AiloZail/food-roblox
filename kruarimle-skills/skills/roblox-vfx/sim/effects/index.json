@@ -1,0 +1,22 @@
+[
+ {
+  "file": "explosion_crimson.json",
+  "title": "Crimson Detonation"
+ },
+ {
+  "file": "eclipse_rend.json",
+  "title": "Eclipse Rend"
+ },
+ {
+  "file": "riptide_lance.json",
+  "title": "Riptide Lance"
+ },
+ {
+  "file": "spark_bolt.json",
+  "title": "Spark Bolt (Lightning Z)"
+ },
+ {
+  "file": "spark_strike.json",
+  "title": "Spark Strike (Lightning Z v2)"
+ }
+]

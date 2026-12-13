@@ -2,6 +2,7 @@
 # rice cooker (open lid onto the inner pot and rice), scaled 1.5x: a commercial cooker that serves many plates.
 import sys
 sys.path.insert(0, 'D:/Roblox/food/models')
+sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from ricecooker import *   # noqa: F401,F403  (BONES, PALETTE, build, CLIPS, PREVIEW)
 
 NAME = 'BigRiceCooker'

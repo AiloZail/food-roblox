@@ -13,7 +13,9 @@ local L = require(ReplicatedStorage.Shared.Config.Layout)
 local Icons = require(ReplicatedStorage.Shared.Config.Icons)
 local Names = require(ReplicatedStorage.Shared.Config.Names)
 local Forecast = require(ReplicatedStorage.Shared.Core.Forecast)
+local Huddle = require(ReplicatedStorage.Shared.Core.Huddle)
 local Recipes = require(ReplicatedStorage.Shared.Core.Recipes)
+local Net = require(ReplicatedStorage.Shared.Net)
 local World = require(script.Parent.Parent.Lib.World)
 
 local CustomerService = Knit.CreateService({ Name = "CustomerService" })
@@ -29,10 +31,15 @@ type Group = {
 	bill: number,
 	tableIndex: number?,
 	leader: Player?, -- the player walking this group to a table (stage WaitTable)
+	leadUntil: number, -- os.clock() when a led group gives up and walks out (C.Customers.LeadSeconds)
+	trail: { Vector3 }, -- the leader's footsteps, newest first; the group walks single file along it
+	wants: { [number]: string }, -- guest index -> the dish that guest ordered and has not been served yet
+	dishLabels: { [number]: Configuration }, -- each guest's own menu picture while waiting for food
 	greet: ProximityPrompt?,
 	model: Model?,
 	guests: { BasePart },
 	label: Configuration?,
+	seed: number, -- fixes the group's loose huddle in the queue (Core.Huddle)
 	critic: boolean,
 	infinite: boolean,
 }
@@ -62,10 +69,38 @@ function CustomerService:KnitInit()
 	self.Active = {} :: { Group }
 	self.Tables = {} :: { Table }
 	self.Players = 1
+	self._arrived = Net.server("GuestArrived") -- bell + lucky cat on every client (GreetController)
 end
 
 function CustomerService:KnitStart()
 	self.Run = Knit.GetService("RunStateService")
+	if game:GetService("RunService"):IsStudio() then
+		-- Studio-only test hook (in-game captures through the Studio MCP, whose scripts cannot reach Knit):
+		-- ServerStorage.DevCustomers:Invoke(size, patienceFraction, orders) spawns a waiting group
+		local dev = Instance.new("BindableFunction")
+		dev.Name = "DevCustomers"
+		dev.OnInvoke = function(size: number, frac: number, orders: { string })
+			self:_spawn({ size = size, orders = orders }, math.huge)
+			local g = self.Active[#self.Active]
+			g.patience = g.patienceMax * frac
+			self:_refreshLabel(g)
+			-- outside the evening nothing ticks: run the same tick so patience, following and the lead limit work
+			if not self._devTicking then
+				self._devTicking = true
+				task.spawn(function()
+					while #self.Active > 0 do
+						local dt = task.wait(C.Tuning.TickSeconds)
+						if not self._serving then
+							self:_tick(dt)
+						end
+					end
+					self._devTicking = false
+				end)
+			end
+			return #self.Active
+		end
+		dev.Parent = game:GetService("ServerStorage")
+	end
 	self.Kitchen = Knit.GetService("KitchenService")
 	self.Arrange = Knit.GetService("ArrangeService")
 	local tableData = require(Models.ShopTableData) :: any
@@ -75,6 +110,7 @@ function CustomerService:KnitStart()
 		part.Transparency = 1 -- the ShopTable model is the look
 		part:SetAttribute("ArrangeId", id)
 		CollectionService:AddTag(part, "Arrangeable")
+		CollectionService:AddTag(part, "DiningTable") -- TableCueController: free tables glow for the leader, then get set
 		local model = ModelBuild(tableData, CFrame.new(), "ShopTable") :: Model
 		model:ScaleTo(L.Shop.TableScale)
 		model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
@@ -82,6 +118,11 @@ function CustomerService:KnitStart()
 		model:SetAttribute("Clip", "Flutter")
 		model:SetAttribute("ArrangeId", id) -- the arrange preview copies everything with this id
 		CollectionService:AddTag(model, "Animated")
+		-- the prompt part is invisible: the client glows the table model instead (PromptController "Drawn")
+		local drawn = Instance.new("ObjectValue")
+		drawn.Name = "Drawn"
+		drawn.Value = model
+		drawn.Parent = part
 		local t: Table = { id = id, part = part, model = model, open = false, stools = {} } :: any
 		for s = 1, 4 do
 			local stool = World.part(
@@ -94,6 +135,8 @@ function CustomerService:KnitStart()
 			stool:SetAttribute("ArrangeId", id)
 			table.insert(t.stools, stool)
 		end
+		-- no paper tag on the table (user 2026-12-13 "ลบป้ายโต๊ะด้วย"): the table just glows when it can be used
+		part:SetAttribute("NoTag", true)
 		t.prompt = World.prompt(part, "Order", "Table", function(p)
 			self:_useTable(p, t)
 		end)
@@ -105,7 +148,8 @@ function CustomerService:KnitStart()
 		Vector3.new(8, 6, 1),
 		Color3.fromRGB(120, 80, 50)
 	)
-	self.Door.CanCollide = false -- a marker where the queue forms; people walk through it
+	-- an invisible marker where the queue forms (user 2026-12-13 "ลบประตูออกไปก่อน")
+	self.Door.CanCollide, self.Door.CanQuery, self.Door.Transparency = false, false, 1
 	local board = World.part(
 		"ForecastBoard",
 		World.v(L.ForecastBoard),
@@ -120,6 +164,18 @@ function CustomerService:KnitStart()
 	self.Arrange.Changed:Connect(function()
 		self:RefreshTables()
 	end)
+end
+
+--- Who can see what: each table part says whether it is free (open, nobody at it), and each player whether they are
+--- walking a group and how big it is. TableCueController reads these for the free-table cue (night-greet step 5).
+function CustomerService:_markTables()
+	for _, t in self.Tables do
+		t.part:SetAttribute("Free", t.open and t.group == nil)
+	end
+	for _, p in Players:GetPlayers() do
+		local g = self:_ledBy(p)
+		p:SetAttribute("Leading", if g then g.size else nil)
+	end
 end
 
 --- Tables stand where ArrangeService has them; locked ones are hidden.
@@ -146,6 +202,7 @@ function CustomerService:RefreshTables()
 			s.Transparency = if t.open then 0 else 1
 		end
 	end
+	self:_markTables()
 end
 
 -- forecast (morning) ------------------------------------------------------------
@@ -223,10 +280,15 @@ function CustomerService:_spawn(spec: any, index: number)
 	local g: Group = {
 		size = spec.size,
 		orders = table.clone(spec.orders),
+		wants = table.clone(spec.orders), -- every member orders one dish (Forecast), guest i wants orders[i]
+		dishLabels = {},
 		critic = spec.critic == true,
 		infinite = index <= self.Run:CardSum("InfinitePatienceGroups"),
+		leadUntil = 0,
+		trail = {},
 		bill = 0,
 		eatUntil = 0,
+		seed = math.random(1, 2 ^ 30),
 	} :: any
 	self:_setStage(g, "WaitTable")
 	-- each guest is an invisible anchor at the guest's feet; CustomerController draws, walks and animates the
@@ -244,6 +306,8 @@ function CustomerService:_spawn(spec: any, index: number)
 		table.insert(g.guests, a)
 	end
 	model.PrimaryPart = g.guests[1]
+	-- no paper tag on the greet prompt (user 2026-12-13 "ลบป้ายรูปภาพไป"): the lead guest just glows
+	g.guests[1]:SetAttribute("NoTag", true)
 	g.model = model
 	g.label = World.label(g.guests[1], Look.LabelHeight)
 	-- the player greets the group at the door; it then follows them until they pick a table
@@ -258,6 +322,7 @@ function CustomerService:_spawn(spec: any, index: number)
 	table.insert(self.Active, g)
 	self:_place(g)
 	model.Parent = World.root()
+	self._arrived:FireAllClients()
 end
 
 --- Feet CFrame of seat `s` at a table: one per side, facing the centre; guests past 4 stand in an outer ring.
@@ -274,29 +339,54 @@ function CustomerService:_doorFloor(): Vector3
 	return Vector3.new(d.X, 0, d.Z)
 end
 
+-- each guest's model kind, for Core.Huddle's reaches
+local function kindsOf(o: Group): { string }
+	local kinds = {}
+	for k, a in o.guests do
+		kinds[k] = a:GetAttribute("Kind") :: string
+	end
+	return kinds
+end
+
 function CustomerService:_place(g: Group)
 	if g.leader then
 		return -- following: _follow moves them
 	end
-	local q = 0
+	-- studs from the door to this group's centre: each waiting group stands its own depth behind the one ahead,
+	-- reaches included, so no two groups' guests touch (user 2026-12-13 "texture ซ้อน")
+	local along, prevRear = Look.QueueStart, nil :: number?
 	for _, o in self.Active do
 		if not o.tableIndex and not o.leader then
-			q += 1
+			local kinds = kindsOf(o)
+			local front, rear = Huddle.depth(
+				Huddle.spots(o.size, o.seed, Look.Huddle :: any, kinds),
+				kinds,
+				Look.Huddle :: any
+			)
+			if prevRear then
+				along += prevRear + Look.QueueGroupClear + front
+			end
+			prevRear = rear
 		end
 		if o == g then
 			break
 		end
 	end
+	local spots = Huddle.spots(g.size, g.seed, Look.Huddle :: any, kindsOf(g))
 	for i, a in g.guests do
 		if g.tableIndex then
 			a.CFrame = self:_seat(self.Tables[g.tableIndex].part, i)
 			a:SetAttribute("Table", g.tableIndex)
 			a:SetAttribute("Seated", i <= 4)
 		else
-			-- queue outside the door, one row per group, facing in
-			local x = (i - 1 - (g.size - 1) / 2) * Look.QueueSpacing
-			local pos = self:_doorFloor() + Vector3.new(x, 0, 4 + (q - 1) * Look.QueueSpacing)
-			a.CFrame = CFrame.lookAt(pos, pos - Vector3.zAxis)
+			-- queue straight out from the steps, one loose huddle per group (Core.Huddle), guests turned
+			-- part-way toward their friends; the front group has waited longest
+			local spot = spots[i]
+			local fwd, side = -Vector3.zAxis, Vector3.xAxis -- toward the door, across the queue
+			local centre = self:_doorFloor() + Vector3.new(0, 0, along)
+			local pos = centre + side * spot.side + fwd * spot.fwd
+			a.CFrame =
+				CFrame.lookAt(pos, pos + fwd * math.cos(spot.yaw) + side * math.sin(spot.yaw))
 		end
 	end
 end
@@ -312,17 +402,41 @@ function CustomerService:_leave(g: Group, mood: string?)
 	if g.label then
 		g.label:Destroy()
 	end
+	for _, d in g.dishLabels do
+		d:Destroy()
+	end
+	table.clear(g.dishLabels)
 	if g.greet then
 		g.greet.Enabled = false
 	end
 	g.leader = nil
-	-- walk out through the door, then go
+	-- walk off to the side of the queue, then go: from the line along their own row, from the shop along the row just
+	-- past the steps (CustomerLook.Exit), so nobody walks through a waiting group
+	local door = self:_doorFloor()
+	local away = Vector3.new(math.sign(Look.Exit.Side), 0, 0)
+	local row = door.Z + Look.Exit.Out
+	-- guests in the line slide off together: the whole huddle moves sideways until its outermost guest stands at
+	-- Exit.Side, so every two keep the distance they stood apart and never cross on the way
+	local edge = nil :: number?
+	for _, a in g.guests do
+		if a.Position.Z >= row then
+			local x = a.Position.X * away.X
+			edge = if edge then math.max(edge, x) else x
+		end
+	end
+	local slide = if edge
+		then math.max((door.X + Look.Exit.Side) * away.X - edge, Look.Exit.MinWalk)
+		else 0
 	for k, a in g.guests do
-		local pos = self:_doorFloor() + Vector3.new((k - 1) * Look.QueueSpacing, 0, 6)
-		a.CFrame = CFrame.lookAt(pos, pos + Vector3.zAxis)
+		local fromShop = a.Position.Z < row
+		local pos = if fromShop
+			then Vector3.new(door.X + Look.Exit.Side + away.X * (k - 1) * Look.Exit.Spread, 0, row)
+			else Vector3.new(a.Position.X + away.X * slide, 0, a.Position.Z)
+		-- Leaving before the move: the client takes the slide from the spot it was walking to (see replan)
 		a:SetAttribute("Seated", false)
 		a:SetAttribute("Leaving", true)
 		a:SetAttribute("Mood", mood or "Happy")
+		a.CFrame = CFrame.lookAt(pos, pos + away)
 	end
 	local model = g.model
 	if model then
@@ -330,6 +444,13 @@ function CustomerService:_leave(g: Group, mood: string?)
 			model:Destroy()
 		end)
 	end
+	if not self._holdPlace then
+		self:_placeLine()
+	end
+	self:_markTables()
+end
+
+function CustomerService:_placeLine()
 	for _, other in self.Active do
 		if not other.tableIndex then
 			self:_place(other)
@@ -373,10 +494,20 @@ function CustomerService:_greet(p: Player, g: Group)
 		World.toast(p, "No", "Guest")
 		return
 	end
-	g.leader = p;
+	g.leader = p
+	-- a time limit on walking them round (user 2026-12-13 "ระวังแบบพวกพาลูกค้าเดินไปมั่วๆทำให้มีเวลาจำกัด")
+	g.leadUntil = os.clock() + C.Customers.LeadSeconds
+	g.trail = {}
+	-- each guest greets the player before following (night-greet step 4, CustomerController plays the wai by mood)
+	local at = workspace:GetServerTimeNow()
+	for _, a in g.guests do
+		a:SetAttribute("GreetedBy", p.UserId)
+		a:SetAttribute("GreetedAt", at)
+	end
 	(g.greet :: ProximityPrompt).Enabled = false
 	World.toast(p, "Seat", "Table")
 	self:_follow(g)
+	self:_markTables()
 	for _, o in self.Active do -- the queue closes up behind them
 		if not o.tableIndex then
 			self:_place(o)
@@ -394,21 +525,104 @@ function CustomerService:_follow(g: Group)
 		self:_place(g)
 		return
 	end
-	local back = Vector3.new(-hrp.CFrame.LookVector.X, 0, -hrp.CFrame.LookVector.Z)
-	back = if back.Magnitude > 1e-3 then back.Unit else Vector3.zAxis
-	local side = Vector3.new(-back.Z, 0, back.X)
 	-- the leader's feet, so followers stand on the shop deck, not at sand level under it
 	local hum = (p.Character :: Model):FindFirstChildOfClass("Humanoid")
 	local feetY = hrp.Position.Y - hrp.Size.Y / 2 - (if hum then hum.HipHeight else 0)
 	local base = Vector3.new(hrp.Position.X, feetY, hrp.Position.Z)
-	for i, a in g.guests do
-		local row, col = (i - 1) // 2, (i - 1) % 2
-		local pos = base
-			+ back * (Look.FollowGap + row * Look.QueueSpacing)
-			+ side * ((col - 0.5) * Look.QueueSpacing * (if g.size == 1 then 0 else 1))
-		if (a.Position - pos).Magnitude > Look.FollowStep then -- no replication for small shuffles
-			a.CFrame = CFrame.lookAt(pos, base)
+	local trail = g.trail
+	local need = Look.FollowGap + g.size * Look.FollowSpacing + 2
+	if #trail == 0 then
+		-- start with a straight line from the player back toward the group, so nobody shares a spot
+		local toward = g.guests[1].Position - base
+		toward = Vector3.new(toward.X, 0, toward.Z)
+		toward = if toward.Magnitude > 1e-3 then toward.Unit else Vector3.zAxis
+		trail[1] = base + toward * need
+	end
+	if (base - trail[1]).Magnitude >= Look.TrailStep then
+		table.insert(trail, 1, base)
+	end
+	-- the point `d` studs back along the trail from the player; past its end, straight on from the last segment
+	local function along(d: number): (Vector3, Vector3)
+		local from = base
+		for _, q in trail do
+			local seg = (q - from).Magnitude
+			if seg > 1e-3 then
+				if d <= seg then
+					return from:Lerp(q, d / seg), from
+				end
+				d -= seg
+			end
+			from = q
 		end
+		local last = trail[#trail - 1] or base
+		local dir = from - last
+		dir = if dir.Magnitude > 1e-3 then dir.Unit else Vector3.zAxis
+		return from + dir * d, from
+	end
+	-- drop footsteps nobody needs any more
+	local total, prev = 0, base
+	for i, q in trail do
+		total += (q - prev).Magnitude
+		prev = q
+		if total > need + 4 and i < #trail then
+			for _ = i + 1, #trail do
+				table.remove(trail)
+			end
+			break
+		end
+	end
+	-- every guest of the other groups (waiting, seated, led by someone else) keeps its ground too
+	local placed: { { at: Vector3, reach: number } } = {}
+	for _, o in self.Active do
+		if o ~= g then
+			for _, b in o.guests do
+				table.insert(
+					placed,
+					{ at = b.Position, reach = Look.Huddle.Radius[b:GetAttribute("Kind")] or 0 }
+				)
+			end
+		end
+	end
+	local back = 0 -- how far the guests ahead had to move back: the next one starts behind them
+	for i, a in g.guests do
+		local reach = Look.WalkRadius[a:GetAttribute("Kind")] or 0
+		local d = Look.FollowGap + (i - 1) * Look.FollowSpacing + back
+		local pos, ahead = along(d)
+		local moved = 0
+		while moved < Look.FollowClearMax do
+			local clear = true
+			for _, q in placed do
+				local v = pos - q.at
+				if Vector2.new(v.X, v.Z).Magnitude < reach + q.reach then
+					clear = false
+					break
+				end
+			end
+			if clear then
+				break
+			end
+			moved += Look.FollowClearStep
+			pos, ahead = along(d + moved)
+		end
+		back += moved
+		-- no replication for small shuffles, unless where they stand now is too close to someone placed already
+		local stay = (a.Position - pos).Magnitude <= Look.FollowStep
+		if stay then
+			for _, q in placed do
+				local v = a.Position - q.at
+				if Vector2.new(v.X, v.Z).Magnitude < reach + q.reach then
+					stay = false
+					break
+				end
+			end
+		end
+		if not stay then
+			local face = Vector3.new(ahead.X, pos.Y, ahead.Z)
+			a.CFrame = if (face - pos).Magnitude > 1e-3
+				then CFrame.lookAt(pos, face)
+				else CFrame.new(pos) * a.CFrame.Rotation
+		end
+		table.insert(placed, { at = a.Position, reach = reach })
 	end
 end
 
@@ -424,9 +638,16 @@ function CustomerService:_seatAt(p: Player, i: number, t: Table)
 	t.group = g
 	g.tableIndex = i
 	g.leader = nil
+	-- at the table the group's card (ask for the menu, then the patience bar) sits over the middle of the table
+	-- (user 2026-12-13 "icon มันขึ้นแค่คนเดียวให้มันขึ้นกลางโต๊ะ")
+	if g.label then
+		g.label:Destroy()
+	end
+	g.label = World.label(t.part, Look.TableLabelHeight)
 	self:_setStage(g, "WaitOrder")
 	self:_place(g)
 	self:_refreshLabel(g)
+	self:_markTables()
 end
 
 function CustomerService:_useTable(p: Player, t: Table)
@@ -450,6 +671,12 @@ function CustomerService:_useTable(p: Player, t: Table)
 			return
 		end
 		table.remove(g.orders, table.find(g.orders, dish) :: number)
+		for k, want in g.wants do
+			if want == dish then
+				g.wants[k] = nil
+				break
+			end
+		end
 		local price = C.Recipes[dish].Price
 		g.bill += price + Forecast.tip(price, left, C.Customers.MaxTipFraction) * self.Run:CardMul(
 			"TipMul"
@@ -475,6 +702,9 @@ end
 function CustomerService:_refreshLabel(g: Group)
 	local label = g.label :: Configuration
 	local frac = g.patience / g.patienceMax
+	if g.leader and not g.infinite then -- while led, the bar is whichever runs out first: patience or the lead time
+		frac = math.min(frac, math.max(0, g.leadUntil - os.clock()) / C.Customers.LeadSeconds)
+	end
 	-- mood shows as text colour (green, yellow, red) and as the guests' face and clip (regulars stay happy)
 	local m = if g.infinite
 			or g.stage == "Eating"
@@ -488,17 +718,33 @@ function CustomerService:_refreshLabel(g: Group)
 	end
 	-- what the group wants as a picture, patience as a coloured bar under it (GDD 4: no words)
 	local act, item, num = nil, nil, nil
-	if g.stage == "WaitTable" then
-		act, item = if g.leader then "Seat" else "Wait", "Guest"
-	elseif g.stage == "WaitOrder" then
+	-- waiting in the queue: no picture, only the patience bar (user 2026-12-13 "เราไม่เอารูปด้านบนได้ไหมอะ ... ให้มันเป็นหลอดๆ")
+	-- and none while following the player to a table either ("ลบป้ายรูปภาพไป")
+	local queued = g.stage == "WaitTable"
+	if g.stage == "WaitOrder" then
 		act = "Order"
-	elseif g.stage == "WaitFood" then
-		item, num = g.orders[1], if #g.orders > 1 then #g.orders else nil
 	end
-	if g.critic and item == nil then
+	if g.critic and act == nil and g.stage ~= "WaitFood" then
 		item = "Critic"
 	end
+	-- once they have ordered, each guest shows their own dish over their head ("พอบอกเมนูจะให้ขึ้นแบบเป็นรายบุคคล");
+	-- the table keeps only the patience bar
+	for k, a in g.guests do
+		local want = if g.stage == "WaitFood" then g.wants[k] else nil
+		local d = g.dishLabels[k]
+		if want and not d then
+			d = World.label(a, Look.LabelHeight)
+			g.dishLabels[k] = d
+		elseif not want and d then
+			d:Destroy()
+			g.dishLabels[k] = nil
+		end
+		if want and d then
+			World.setLabel(d, nil, want, nil)
+		end
+	end
 	World.setLabel(label, act, item, num)
+	label:SetAttribute("BarOnly", (queued or g.stage == "WaitFood") and item == nil)
 	label:SetAttribute("Bar", if g.stage == "Eating" then nil else frac)
 	label:SetAttribute("BarColor", MOOD_COLORS[m])
 	if g.tableIndex then
@@ -516,12 +762,19 @@ function CustomerService:_tick(dt: number)
 			leading = leading or g.leader ~= nil
 		end
 	end
+	-- groups that go this tick all go from where they stand: the line moves up once, after the last of them (moved
+	-- up after each one, the next group to go was sent to the front first and walked out through everyone)
+	self._holdPlace = true
+	local gone = #self.Active
 	for _, g in table.clone(self.Active) do
 		if g.stage == "Eating" then
 			if os.clock() >= g.eatUntil then
 				self:_pay(g)
 				continue
 			end
+		elseif g.leader and not g.infinite and os.clock() >= g.leadUntil then
+			self:_walkout(g) -- led round too long
+			continue
 		elseif not g.infinite then
 			g.patience -= dt
 			if g.patience <= 0 then
@@ -531,6 +784,10 @@ function CustomerService:_tick(dt: number)
 		end
 		self:_refreshLabel(g)
 	end
+	self._holdPlace = false
+	if #self.Active ~= gone then
+		self:_placeLine()
+	end
 	-- an empty open table offers a seat while someone is leading a group (the callback checks who)
 	for _, t in self.Tables do
 		if t.group == nil then
@@ -538,6 +795,7 @@ function CustomerService:_tick(dt: number)
 			World.setPrompt(t.prompt, "Seat", "Table")
 		end
 	end
+	self:_markTables()
 end
 
 --- Runs the evening. Yields until every group has arrived and left.
@@ -548,6 +806,7 @@ function CustomerService:RunService(serviceSeconds: number, shouldStop: () -> bo
 	local gap = if #specs > 1 then window / (#specs - 1) else 0
 	local start = os.clock()
 	local nextIndex = 1
+	self._serving = true
 	while true do
 		local dt = task.wait(C.Tuning.TickSeconds)
 		local elapsed = os.clock() - start
@@ -560,6 +819,7 @@ function CustomerService:RunService(serviceSeconds: number, shouldStop: () -> bo
 			break
 		end
 	end
+	self._serving = false
 	for _, g in table.clone(self.Active) do
 		self:_leave(g)
 	end

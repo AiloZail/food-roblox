@@ -37,10 +37,13 @@ function ArrangeService:KnitStart()
 	host.Transparency, host.CanCollide = 1, false
 	host:SetAttribute("ArrangeId", "Host") -- clicking it in arrange mode finishes
 	CollectionService:AddTag(host, "Arrangeable")
-	World.prompt(host, "Arrange", nil, function(p)
+	local arrange = World.prompt(host, "Arrange", nil, function(p)
 		self:_toggle(p)
 	end)
+	-- only in the morning: at night it sat next to a table and Roblox showed its E button instead of the table's
+	arrange.Enabled = self:_morning()
 	self.Run.State:GetAttributeChangedSignal("Phase"):Connect(function()
+		arrange.Enabled = self:_morning()
 		if not self:_morning() then
 			for _, p in Players:GetPlayers() do
 				p:SetAttribute("Arranging", nil)
@@ -99,7 +102,7 @@ end
 
 function ArrangeService:_wanted(): { string }
 	local lv = C.ShopLevels[self.Run.Run.shopLevel] or C.ShopLevels[1]
-	local ids = { "Fridge", "Trash" }
+	local ids = { "Fridge", "Trash", "LuckyCat" }
 	for i = 1, lv.Tables do
 		table.insert(ids, `Table{i}`)
 	end

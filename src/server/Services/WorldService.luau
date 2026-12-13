@@ -1,5 +1,5 @@
 --!strict
--- WorldService - the placeholder blockout: land, sea terrain, walls, spawn.
+-- WorldService - the map: land, sea terrain, walls, spawn, the shop, the bay beach, the pier and the long-tail boat.
 -- Built at runtime from Config.Layout so it lives on disk; section 3 replaces the look.
 
 local CollectionService = game:GetService("CollectionService")
@@ -10,11 +10,73 @@ local L = require(ReplicatedStorage.Shared.Config.Layout)
 local World = require(script.Parent.Parent.Lib.World)
 local Models = ReplicatedStorage.Shared.Models
 local ModelBuild = require(Models.ModelBuild) :: any
+local Beach = require(ReplicatedStorage.Shared.Core.Beach)
 
 local WorldService = Knit.CreateService({ Name = "WorldService" })
 
 local SAND = Color3.fromRGB(230, 210, 160)
 local WOOD = Color3.fromRGB(150, 105, 70)
+
+-- stud model from Shared.Models (approved image only), its idle played by PropController on each client
+local function place(kind: string, cf: CFrame, clip: string?): Model
+	local m =
+		ModelBuild(require(Models:FindFirstChild(kind .. "Data") :: ModuleScript), cf, kind) :: Model
+	m:SetAttribute("Kind", kind)
+	if clip then
+		m:SetAttribute("Clip", clip) -- PropController plays this instead of "Idle"
+	end
+	CollectionService:AddTag(m, "Animated")
+	m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	m.Parent = World.root()
+	return m
+end
+
+-- invisible walk box whose top is the plank top: these models carry no Collide data
+local function walkBox(parent: Instance, name: string, b: { number })
+	local t = L.Pier.CollideThick
+	local c = Instance.new("Part")
+	c.Name = name
+	c.Anchored, c.Transparency, c.CanTouch = true, 1, false
+	c.Size = Vector3.new(b[2] - b[1], t, b[4] - b[3])
+	c.Position = Vector3.new((b[1] + b[2]) / 2, b[5] - t / 2, (b[3] + b[4]) / 2)
+	c.Parent = parent
+end
+
+-- the bay beach, written voxel by voxel over the sea's sand and water: solid sand up to Beach.surface, water up
+-- to y = 0 on the sea side. (FillBlock columns snap to the 4-stud grid and leave 2-stud ledges.)
+local function buildBeach()
+	local B, deck = L.Beach, L.Pier.Deck
+	local R = B.Res
+	local region =
+		Region3.new(Vector3.new(B.LandX, B.Bottom, B.ZMin), Vector3.new(B.MaxX, B.Top, B.ZMax))
+			:ExpandToGrid(R)
+	local lo = region.CFrame.Position - region.Size / 2
+	local nx, ny, nz = region.Size.X / R, region.Size.Y / R, region.Size.Z / R
+	local mat, occ, liq = {}, {}, {}
+	for i = 1, nx do
+		mat[i], occ[i], liq[i] = {}, {}, {}
+		local cx = lo.X + (i - 0.5) * R
+		for j = 1, ny do
+			mat[i][j], occ[i][j], liq[i][j] = {}, {}, {}
+			local yb = lo.Y + (j - 1) * R
+			for k = 1, nz do
+				local h = Beach.surface(B, deck, cx, lo.Z + (k - 0.5) * R)
+				local o = math.clamp((h - B.Lift - yb) / R, 0, 1)
+				mat[i][j][k] = if o > 0 then Enum.Material.Sand else Enum.Material.Air
+				occ[i][j][k] = o
+				liq[i][j][k] = if cx >= 0 or h < 0 then math.clamp(-yb / R, 0, 1) else 0
+			end
+		end
+		if i % B.RowsPerYield == 0 then
+			task.wait() -- keep the server responsive while the grid is built
+		end
+	end
+	workspace.Terrain:WriteVoxelChannels(
+		region,
+		R,
+		{ SolidMaterial = mat, SolidOccupancy = occ, LiquidOccupancy = liq }
+	)
+end
 
 function WorldService:KnitInit()
 	for _, name in { "Baseplate", "SpawnLocation" } do
@@ -82,15 +144,23 @@ function WorldService:KnitInit()
 			local l = Instance.new("PointLight")
 			l.Range, l.Brightness, l.Shadows = lamp.Range, lamp.Brightness, false
 			l.Color = Color3.fromRGB(lamp.Color[1], lamp.Color[2], lamp.Color[3])
+			CollectionService:AddTag(l, "ShopLamp") -- LightController dims it at night (Config.Atmosphere)
 			l.Parent = p
 		end
 	end
 	shop:SetAttribute("Kind", S.Model)
 	CollectionService:AddTag(shop, "Animated") -- PropController plays its Idle on each client
 	shop.Parent = World.root()
-	-- the shore slope down into the water
-	local ramp = World.part("Shore", Vector3.new(6, -6, 0), Vector3.new(20, 1, 240), SAND)
-	ramp.CFrame = CFrame.new(6, -5, 0) * CFrame.Angles(0, 0, math.rad(-30))
+
+	buildBeach()
+	local P = L.Pier
+	local pier = place(P.Model, CFrame.new(World.v(P.Root)))
+	walkBox(pier, "CollideDeck", P.Deck)
+	walkBox(pier, "CollideLanding", P.Landing)
+	local b = P.Boat
+	local boat = place(b.Model, CFrame.Angles(0, math.rad(b.Yaw), 0), b.Clip)
+	local box = boat:GetBoundingBox()
+	boat:PivotTo(boat:GetPivot() + Vector3.new(b.Centre[1] - box.X, 0, b.Centre[2] - box.Z))
 end
 
 return WorldService

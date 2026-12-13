@@ -2,6 +2,8 @@
 # shirt with buttons and pockets, red-white checked pakama round the neck, patched navy shorts, sandals
 import sys
 sys.path.insert(0, 'D:/Roblox/food/models')
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # any machine: peoplekit sits beside this file
 import peoplekit as H
 
 NAME = 'CustFisher'

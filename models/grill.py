@@ -1,6 +1,7 @@
 # เตาถ่าน 1 ช่อง (ครัวเริ่มต้น) — ref: design/refs/equipment/A-kitchen-starter.jpeg (row 1)
 # Box rig (lihfolk-stud-voxel). Units metres, Z up, front = -Y, left = +X. STUDS 5 -> ~4 studs tall.
-import math
+import math, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # idlekit
 S, TAU = math.sin, math.tau
 EASE = lambda u: u * u * (3 - 2 * u)
 
@@ -84,8 +85,9 @@ def build(K):
     span(-0.365, -0.36, 0.355, 0.365, 0.34, 0.38, 'RU', 'body')                   # needle
 
 
-def idle(f):
-    return {'door': (0, 0, 0)}
+def idle(f):   # user 2026-12-12 "every model moves": the hot door ticks on its latch as the heat pushes it
+    from idlekit import rattle
+    return {'door': (0, 0, rattle(f - 20, 3, n=3, gap=6) + rattle(f - 80, 2, n=2, gap=6))}
 
 
 def open_(f):   # door swings open (anticipation, overshoot), holds, swings shut with a small bounce
@@ -98,4 +100,4 @@ def open_(f):   # door swings open (anticipation, overshoot), holds, swings shut
     return {'door': (0, 0, 100 * a)}
 
 
-CLIPS = {'Idle': (30, idle), 'Open': (90, open_)}
+CLIPS = {'Idle': (120, idle), 'Open': (90, open_)}

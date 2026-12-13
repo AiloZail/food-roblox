@@ -3,7 +3,7 @@
 -- loop  = clip played forever, silent (effects fire on `fx` frames every cycle)
 -- click = clip played once when the pedestal is clicked; `sfx` frames only sound on a click run
 -- fx    = effect kit name in StandBuild (B style, user 2026-12-09: "ประกายไฟนิด ควัน เสียง")
-return {
+local S = {
 	Rows = {
 		{ key = "sea", th = "ของทะเล (MVP)", color = Color3.fromRGB(58, 150, 200) },
 		{
@@ -16,12 +16,36 @@ return {
 			th = "ของจับ หน้าผา + ที่ลึก",
 			color = Color3.fromRGB(40, 90, 170),
 		},
-		{ key = "reef", th = "ปลาแนวปะการัง (ตกแต่ง)", color = Color3.fromRGB(240, 120, 150) },
-		{ key = "bigsea", th = "สัตว์ทะเลใหญ่ (ตกแต่ง)", color = Color3.fromRGB(60, 120, 200) },
-		{ key = "coral", th = "ปะการังและพืชทะเล", color = Color3.fromRGB(250, 150, 90) },
-		{ key = "garden", th = "สวนหลังร้าน", color = Color3.fromRGB(110, 180, 80) },
-		{ key = "food", th = "อาหารและวัตถุดิบ", color = Color3.fromRGB(240, 190, 70) },
-		{ key = "customers", th = "ลูกค้า (คน + สัตว์ริมทะเล)", color = Color3.fromRGB(150, 110, 200) },
+		{
+			key = "reef",
+			th = "ปลาแนวปะการัง (ตกแต่ง)",
+			color = Color3.fromRGB(240, 120, 150),
+		},
+		{
+			key = "bigsea",
+			th = "สัตว์ทะเลใหญ่ (ตกแต่ง)",
+			color = Color3.fromRGB(60, 120, 200),
+		},
+		{
+			key = "coral",
+			th = "ปะการังและพืชทะเล",
+			color = Color3.fromRGB(250, 150, 90),
+		},
+		{
+			key = "garden",
+			th = "สวนหลังร้าน",
+			color = Color3.fromRGB(110, 180, 80),
+		},
+		{
+			key = "food",
+			th = "อาหารและวัตถุดิบ",
+			color = Color3.fromRGB(240, 190, 70),
+		},
+		{
+			key = "customers",
+			th = "ลูกค้า (คน + สัตว์ริมทะเล)",
+			color = Color3.fromRGB(150, 110, 200),
+		},
 		{
 			key = "kitchen",
 			th = "ครัวเริ่มต้น",
@@ -38,8 +62,18 @@ return {
 			th = "ดำน้ำ + เรือ",
 			color = Color3.fromRGB(60, 120, 210),
 		},
-		{ key = "pier", th = "ท่าเรือ", color = Color3.fromRGB(150, 105, 60), depth = 17 },
-		{ key = "shops", th = "ร้าน Lv1–5", color = Color3.fromRGB(200, 70, 60), depth = 32 },
+		{
+			key = "pier",
+			th = "ท่าเรือ",
+			color = Color3.fromRGB(150, 105, 60),
+			depth = 17,
+		},
+		{
+			key = "shops",
+			th = "ร้าน Lv1–5",
+			color = Color3.fromRGB(200, 70, 60),
+			depth = 32,
+		},
 	},
 	Items = {
 		{
@@ -1293,3 +1327,249 @@ return {
 		},
 	},
 }
+
+-- Sets M N P T O2 Q R S U W X and the long pier (2026-12-12): every one loops its Idle, a click replays it with a
+-- sparkle. Compact form: { Kind, Thai label, opts? } added to a row; opts may set yaw, lift, pedW, loop, click, fx.
+local MORE = {
+	{
+		key = "trees",
+		th = "ต้นไม้ริมหาด",
+		color = Color3.fromRGB(80, 160, 70),
+		items = {
+			{ "PalmTall", "มะพร้าวต้นสูง" },
+			{ "PalmLean", "มะพร้าวเอน" },
+			{ "PalmShort", "มะพร้าวต้นเตี้ย" },
+			{ "PalmTwin", "มะพร้าวคู่" },
+			{ "CoconutsFallen", "ลูกมะพร้าวร่วง" },
+			{ "SeaAlmond", "ต้นหูกวาง" },
+			{ "SeaAlmondSmall", "หูกวางต้นเล็ก" },
+			{ "ScrewPine", "เตยทะเล" },
+			{ "Casuarina", "สนทะเล" },
+			{ "Cycad", "ปรง" },
+			{ "DragonTree", "จันทน์ผา" },
+			{ "BanyanRock", "ไทรเกาะหิน" },
+		},
+	},
+	{
+		key = "plants",
+		th = "พุ่มไม้และหญ้า",
+		color = Color3.fromRGB(120, 190, 80),
+		items = {
+			{ "BeachBush", "พุ่มริมหาด" },
+			{ "BeachFern", "เฟิร์น" },
+			{ "BeachGrass", "หญ้าริมหาด" },
+			{ "BeachVine", "ผักบุ้งทะเล" },
+		},
+	},
+	{
+		key = "islands",
+		th = "เกาะหินปูน",
+		color = Color3.fromRGB(150, 140, 125),
+		items = {
+			{ "KarstTall", "เขาหินปูนสูง" },
+			{ "KarstTwin", "เขาหินปูนคู่" },
+			{ "KarstWide", "เขาหินปูนกว้าง" },
+			{ "IsletPalmsA", "เกาะทรายมะพร้าว" },
+			{ "IsletPalmB", "มะพร้าวบนเกาะ" },
+			{ "IsletMoundTree", "ต้นไม้บนเนิน" },
+			{ "IsletCap", "พุ่มคลุมยอดหิน" },
+			{ "IsletDrape", "ไม้ห้อยหน้าผา" },
+			{ "IsletVines", "เถาวัลย์บนหิน" },
+			{ "IsletGrass", "หญ้าบนเกาะ" },
+			{ "IsletTuft", "กอหญ้าบนหิน" },
+		},
+	},
+	{
+		key = "beach",
+		th = "ของบนหาด",
+		color = Color3.fromRGB(230, 195, 120),
+		items = {
+			{ "BeachUmbrella", "ร่มชายหาด" },
+			{ "Hammock", "เปลญวน" },
+			{ "SwingTree", "ชิงช้าต้นไม้" },
+			{ "DriftLog", "ขอนไม้" },
+			{ "DriftBranch", "กิ่งไม้ลอยน้ำ" },
+			{ "NetFloat", "ทุ่นอวน" },
+			{ "SandCastle", "ปราสาททราย" },
+			{ "CoconutHalves", "กะลามะพร้าว" },
+			{ "Shells", "เปลือกหอย" },
+		},
+	},
+	{
+		key = "seaside",
+		th = "วิถีริมทะเล",
+		color = Color3.fromRGB(200, 120, 70),
+		items = {
+			{ "SpiritHouse", "ศาลพระภูมิ" },
+			{ "BoatBow", "หัวเรือผูกผ้า" },
+			{ "CoconutCart", "รถเข็นมะพร้าว" },
+			{ "SquidRack", "ราวตากหมึก" },
+			{ "NetPile", "กองอวน" },
+			{ "FishTraps", "ไซดักปลา" },
+			{ "CrabBucket", "ถังปู" },
+		},
+	},
+	{
+		key = "shopfront2",
+		th = "ของหน้าร้าน",
+		color = Color3.fromRGB(110, 185, 110),
+		items = {
+			{ "MarketStall", "แผงตลาด" },
+			{ "ToolStall", "แผงอุปกรณ์" },
+			{ "HostStand", "โต๊ะต้อนรับ" },
+			{ "ShopSignPic", "ป้ายรูปปลาย่าง" },
+			{ "AFrameBoard", "ป้ายตั้งรูปมะพร้าว" },
+			{ "QueueRope", "เชือกกั้นคิว" },
+			{ "LanternString", "สายโคม" },
+			{ "GlassFloats", "ทุ่นแก้ว" },
+			{ "PottedPlant", "กระถางต้นไม้" },
+			{ "Bench", "ม้านั่ง" },
+		},
+	},
+	{
+		key = "street",
+		th = "ร้านริมทาง",
+		color = Color3.fromRGB(70, 150, 220),
+		items = {
+			{ "CheckTable", "โต๊ะกับเก้าอี้ฟ้า" },
+			{ "FoldTable", "โต๊ะพับ" },
+			{ "LongBench", "ม้านั่งยาว" },
+			{ "StoolStack", "เก้าอี้ซ้อน" },
+			{ "DrinkFridge", "ตู้แช่น้ำ" },
+			{ "WaterDispenser", "ถังน้ำดื่ม" },
+			{ "IceBucket", "ถังน้ำแข็ง" },
+			{ "DragonJar", "โอ่งมังกร" },
+			{ "BasketStack", "กองตะกร้า" },
+			{ "StandFan", "พัดลมตั้งพื้น" },
+			{ "FoodCover", "ฝาชี" },
+			{ "WallShelf", "ชั้นติดผนัง" },
+			{ "WallClock", "นาฬิกาแขวน" },
+			{ "HangingLamp", "หลอดไฟห้อย" },
+		},
+	},
+	{
+		key = "kprops",
+		th = "ของในครัว",
+		color = Color3.fromRGB(225, 120, 70),
+		items = {
+			{ "Sink", "อ่างล้าง" },
+			{ "PassShelf", "ช่องวางจาน" },
+			{ "UtensilRail", "ราวแขวนตะหลิว" },
+			{ "IceCrate", "ลังน้ำแข็ง" },
+			{ "FoamCooler", "กล่องโฟม" },
+			{ "TrashBin", "ถังขยะ" },
+			{ "CharcoalSack", "กระสอบถ่าน" },
+			{ "EmberPile", "กองถ่านแดง" },
+			{ "WovenBasket", "ตะกร้าสาน" },
+			{ "Mortar", "ครกกับสาก" },
+			{ "BambooFan", "พัดไม้ไผ่" },
+			{ "Tongs", "คีมคีบ" },
+		},
+	},
+	{
+		key = "thaicook",
+		th = "เครื่องครัวไทย",
+		color = Color3.fromRGB(205, 90, 60),
+		items = {
+			{ "StoveWok", "เตากับกระทะ" },
+			{ "AngleStove", "เตาอั้งโล่" },
+			{ "RiceSteamer", "หม้อนึ่ง" },
+			{ "SteamerStack", "ซึ้งซ้อน" },
+			{ "ClayPot", "หม้อดิน" },
+			{ "AluPot", "หม้ออะลูมิเนียม" },
+			{ "Kettle", "กาน้ำ" },
+			{ "CoconutGrater", "กระต่ายขูดมะพร้าว" },
+			{ "StickyRiceBasket", "กระติบข้าวเหนียว" },
+			{ "Pinto", "ปิ่นโต" },
+			{ "ChoppingBlock", "เขียงไม้" },
+			{ "Cleaver", "มีดปังตอ" },
+			{ "Strainer", "กระชอน" },
+			{ "CoconutLadle", "กระบวยกะลา" },
+		},
+	},
+	{
+		key = "tableware",
+		th = "จาน ชาม แก้ว",
+		color = Color3.fromRGB(235, 175, 80),
+		items = {
+			{ "PlateRound", "จานกลม" },
+			{ "LeafPlate", "จานใบตอง" },
+			{ "CurryBowl", "ชามแกง" },
+			{ "DipCup", "ถ้วยน้ำปลาพริก" },
+			{ "PlateStack", "จานซ้อน" },
+			{ "DirtyPlate", "จานใช้แล้ว" },
+			{ "Cutlery", "ช้อนส้อม" },
+			{ "CutleryCup", "กระบอกช้อน" },
+			{ "WaterGlass", "แก้วน้ำ" },
+			{ "WaterJug", "เหยือกน้ำ" },
+			{ "LimeJuice", "น้ำมะนาว" },
+			{ "CondimentSet", "ชุดเครื่องปรุงบนโต๊ะ" },
+			{ "TissueBox", "กล่องทิชชู่" },
+		},
+	},
+	{
+		key = "condiments",
+		th = "เครื่องปรุง (รอบ 1)",
+		color = Color3.fromRGB(190, 70, 90),
+		items = {
+			{ "FishSauce", "น้ำปลา" },
+			{ "SoyGreenCap", "ซีอิ๊วฝาเขียว" },
+			{ "SauceYellowCap", "ซอสฝาเหลือง" },
+			{ "OysterSauce", "น้ำมันหอย" },
+			{ "DarkSoy", "ซีอิ๊วดำ" },
+			{ "ChiliSauce", "ซอสพริก" },
+			{ "CookingOil", "น้ำมันพืช" },
+			{ "OilTin", "ปี๊บน้ำมัน" },
+			{ "SugarJar", "โหลน้ำตาล" },
+			{ "PalmSugar", "น้ำตาลปี๊บ" },
+			{ "SaltPot", "กระปุกเกลือ" },
+			{ "PepperShaker", "ขวดพริกไทย" },
+			{ "ChiliFlakes", "พริกป่น" },
+			{ "PrikNamSom", "พริกน้ำส้ม" },
+			{ "ShrimpPaste", "กะปิ" },
+			{ "Tamarind", "มะขามเปียก" },
+			{ "SeasoningTray", "ถาดเครื่องปรุง" },
+		},
+	},
+}
+-- extra items on rows that already exist
+local ADD = {
+	pier = { { "PierLong", "ท่าเรือยาว" } },
+	shops = {
+		{ "Shop5FullA", "Lv5 เต็มร้าน A" },
+		{ "Shop5FullB", "Lv5 เต็มร้าน B" },
+		{ "Shop5FullC", "Lv5 เต็มร้าน C" },
+		{ "Shop5FullK", "Lv5 เต็มร้าน K (ในแมพ)" },
+	},
+}
+
+local function push(rowKey: string, e: { any })
+	local it = {
+		id = e[1],
+		th = e[2],
+		row = rowKey,
+		loop = "Idle",
+		click = "Idle",
+		fx = "glint",
+		loopFx = {},
+		clickSfx = {},
+		clickFx = { { 0, "glint" } },
+	}
+	for k, v in e[3] or {} do
+		it[k] = v
+	end
+	table.insert(S.Items, it)
+end
+for _, row in MORE do
+	table.insert(S.Rows, { key = row.key, th = row.th, color = row.color })
+	for _, e in row.items do
+		push(row.key, e)
+	end
+end
+for rowKey, list in ADD do
+	for _, e in list do
+		push(rowKey, e)
+	end
+end
+
+return S
