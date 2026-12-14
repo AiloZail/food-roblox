@@ -99,8 +99,8 @@ local oldGrill = lab:FindFirstChild("Grill")
 if oldGrill then oldGrill:Destroy() end
 -- 2026-12-14 stations: the grill stands apart from the board so the skewer has to be carried there in the hand
 -- (user: "หยิบออกและก็อยู่ในมืออะ"): floor widened to the right, grill at x 12
-lab.Floor.Size = Vector3.new(48, 1, 36)
-lab.Floor.CFrame = CFrame.new(5, 59.5, 562)
+lab.Floor.Size = Vector3.new(62, 1, 36) -- board x 0, grill x 12, plates x 22, pass x 32
+lab.Floor.CFrame = CFrame.new(12, 59.5, 562)
 local grill = require(Models.ModelBuild)(require(Models.GrillData), CFrame.new(12, 60, 560), "Grill")
 grill.Parent = lab
 local gcf, gsize = grill:GetBoundingBox()

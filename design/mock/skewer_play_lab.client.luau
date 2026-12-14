@@ -20,6 +20,16 @@
 --   it keeps cooking while the player walks away · drag it off the grate -> into the hand again
 --   click the board holding a cooked skewer -> it is put down on the counter to show the result, then a new round
 --   walk (WASD / stick) while zoomed -> leave the station
+-- Plating A (user 2026-12-14: "แบบ A น้ำจิ้มมันต้องเป็น seafood ไทยนะ"; needs design/mock/plate_station_lab.luau):
+--   click the plate holding the skewer -> it hovers over the plate, click -> the whole skewer lies on the plate and the
+--   Thai seafood sauce bowl drops onto the plate's corner (serving A: one plate carries both)
+--   click the finished plate -> it goes into both hands -> walk to the pass (ServeCounter) -> click -> the plate goes onto
+--   the big tray there (2 x 2, up to 4) and a new round starts. A group's dishes must arrive together (GDD), so:
+--   empty hands, click the pass -> the whole tray comes up -> walk to the customer table -> the tray is never put on the
+--   table: it stays in the hands and each click takes one plate off it onto the table (user 2026-12-14 "เราจะไม่วางถาดใน
+--   โต๊ะลูกค้าเราจะถือเฉยๆและค่อยหยิบทีละจาน"). Once the tray is empty the table is cleared a moment later (stand-in for
+--   eating) and the empty tray goes back with a click on the pass (user "A ถาด", "แบบ A แหละ").
+--   Hands full (a plate or the tray): the board and the grill do not answer a click · click the finished plate -> cleared, a new round
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
@@ -63,6 +73,20 @@ local T = {
 	Rim = { LG = 0.9, LJ = 0.9, AN = 0.9, AD = 0.9, SP = 0.9, UB = 0.9 }, RimShell = 0.35, -- top side colour as a share of the underside
 	GrillCamX = -0.2, -- camera over the grill, same framing as over the board
 	ZoomSpeed = 8, -- camera blend into a station per second
+	PlateR = 1.1, -- studs from the plate centre that count as on the plate
+	PlateShift = 0.3, -- the skewer lies this far left of the plate centre so the sauce bowl has the right-hand corner
+	DishHold = CFrame.new(0, -1.2, -2.7), -- the plate bed from the eye, level, while carried (user 2026-12-14: "ต่ำลงหน่อย")
+	DishR = 1.1, -- the carried plate's reach around its centre, for lifting it over what is under it
+	DishLiftSpeed = 14, -- how fast it rises over a counter top / eases back down
+	EatTime = 3, -- once the last plate is on the table it stays this long, then the table is cleared (stand-in for eating)
+	-- the tray floor's centre from the eye while carried: low, at the waist, so every plate on it shows (user 2026-12-14
+	-- "ถาดต้องต่ำอีกให้เห็นทุกจานอะ"; was 0, -1.2, -3.4 and the near row hid the far one)
+	TrayHold = CFrame.new(0, -2.3, -3.1),
+	TrayR = 2.4, -- the carried tray's reach around its centre, for lifting it over what is under it
+	TrayTurn = math.rad(35), -- the tray turns with the view only past this: inside it the dot can move over the plates to pick one
+	TrayBack = 1.8, -- up to this far the low tray is pulled in toward the body before a table or counter makes it rise
+	TraySlot = { Vector3.new(-1, 0, -1), Vector3.new(1, 0, -1), Vector3.new(-1, 0, 1), Vector3.new(1, 0, 1) }, -- far row first
+	DipDrop = 0.7, DipPopTime = 0.35, -- the sauce bowl drops in from this high, this fast, when the skewer is plated
 	StepBack = 1.5, -- studs the player steps back from a station on leaving (else the hand is inside the counter)
 	ClickRange = 7, -- studs: how close to a station a click works
 	HandTip = CFrame.fromMatrix(Vector3.new(0.45, 0.1, -3.3), HAND_X, HAND_Y),
@@ -97,6 +121,21 @@ do -- the grate (parts named GR): top height and area
 	G.mid = (lo + hi) / 2
 	G.slots = { lo.Z + (hi.Z - lo.Z) * 0.3, lo.Z + (hi.Z - lo.Z) * 0.7 } -- two skewers side by side
 end
+local PLATE, DIP = lab:WaitForChild("Plate", 10), lab:WaitForChild("SeafoodDip", 10)
+local PB = { bed = lab:GetAttribute("PlateBed"), mid = lab:GetAttribute("PlateMid"), top = lab:GetAttribute("PlateTop") }
+local DIP_BASE = DIP:GetPivot()
+local PLATE_BASE = PLATE:GetPivot()
+local SERVE_COUNTER = lab:WaitForChild("ServeCounter", 10)
+local SERVE_AT = lab:GetAttribute("ServeAt")
+local TRAY = lab:WaitForChild("PassTray", 10)
+local TRAY_BASE = TRAY:GetPivot()
+local CUSTOMER_TABLE = lab:WaitForChild("CustomerTable", 10)
+local TABLE_AT = lab:GetAttribute("TableAt")
+local PLATE_SIZE = lab:GetAttribute("PlateSize")
+local TRAY_FLOOR = CFrame.new(lab:GetAttribute("TrayMid") + Vector3.new(0, lab:GetAttribute("TrayFloor"), 0)) -- from the pivot
+local trayDishes = {} -- finished plates sitting on the tray (clones), in slot order; attribute Slot = the tray spot
+local tableDishes = {} -- plates taken off the tray onto the customer table
+local function overPlate(p) return Vector2.new(p.X - PB.mid.X, p.Z - PB.mid.Z).Magnitude < T.PlateR end
 local function overGrill(p) return p.X > G.lo.X + 0.2 and p.X < G.hi.X - 0.2 and p.Z > G.lo.Z and p.Z < G.hi.Z end
 
 local function visibleParts(m)
@@ -185,7 +224,7 @@ end
 -- modes: rest | aim | thrust | lift | back | loaded (on the counter with prawns) | hand (held, walking) | hover (from the
 -- hand, over the grill) | carry | grill | flip | result | drop
 -- S.at: nil (walking) | "board" | "grill" (zoomed in at that station)
-local S = { mode = "rest", tip = BC + T.RestTip, aimZ = BC.Z, t = 0, roll = 0, rollShown = 0, at = nil }
+local S = { mode = "rest", tip = BC + T.RestTip, aimZ = BC.Z, t = 0, roll = 0, rollShown = 0, at = nil, tray = "pass", trayT = 0 }
 S.tip = Vector3.new(S.tip.X, COUNTER + 0.05, S.tip.Z)
 local restTip = S.tip
 local function skewerCF(tip, roll) return CFrame.new(tip) * CFrame.Angles(roll or 0, 0, 0) * CFrame.new(-T.TipLocal, 0, 0) end
@@ -235,7 +274,7 @@ ikR, ikL = ik("RightHandIK", "Right", gripR), ik("LeftHandIK", "Left", gripL)
 local press -- { kind = "prawn"|"skewer", pr, startScreen, moved }
 local function pointOnPlane(screen, isTouch)
 	local ray = if isTouch then cam:ScreenPointToRay(screen.X, screen.Y) else cam:ViewportPointToRay(screen.X, screen.Y)
-	local planeY = if S.at == "grill" then G.top else TOP -- board top, or the grate when the camera is over the grill
+	local planeY = if S.at == "grill" then G.top elseif S.at == "plate" then PB.bed else TOP -- the surface being worked on
 	local t = (planeY - ray.Origin.Y) / ray.Direction.Y
 	return ray.Origin + ray.Direction * t
 end
@@ -250,6 +289,19 @@ end
 function API.down(p, screen)
 	if not S.at then return end -- walking: hands are for carrying
 	if S.mode == "thrust" or S.mode == "lift" or S.mode == "flip" or S.mode == "result" or S.mode == "drop" or S.mode == "hand" then return end
+	if S.at == "plate" then
+		if S.mode == "hover" then
+			if overPlate(p) then -- the whole skewer lies on the plate, the sauce drops in beside it
+				S.mode = "plated"
+				S.tip = Vector3.new(PB.mid.X - 1.33 - T.PlateShift, PB.bed + T.PierceY, PB.mid.Z)
+				S.dipT = 0
+			end
+		elseif S.mode == "plated" and overPlate(p) then -- pick the finished plate up: it goes into both hands
+			takeDish()
+			leaveStation()
+		end
+		return
+	end
 	if S.at == "grill" then
 		if S.mode == "hover" then
 			if overGrill(p) then snapToGrate(p) end
@@ -351,9 +403,9 @@ hook.OnInvoke = function(cmd, x, z)
 	local p = Vector3.new(x or 0, TOP, z or 0)
 	if cmd == "down" then API.down(p, nil) elseif cmd == "move" then API.move(p, nil) elseif cmd == "up" then API.up() end
 	if cmd == "speed" then T.CookBase = x end
-	if cmd == "board" or cmd == "grill" then API.enter(cmd) elseif cmd == "leave" then leaveStation() end
+	if cmd == "board" or cmd == "grill" or cmd == "plate" or cmd == "serve" or cmd == "table" then API.enter(cmd) elseif cmd == "leave" then leaveStation() end
 	if cmd == "click" and not S.at then local n = API.stationUnder(API.aimPoint(), false) if n then API.enter(n) end end
-	local out = { S.mode, tostring(S.at), "under " .. tostring(S.under), "glow " .. (S.lit or ""), string.format("tip %.2f %.2f %.2f roll %d", S.tip.X, S.tip.Y, S.tip.Z, math.deg(S.roll) % 360) }
+	local out = { S.mode, tostring(S.at), "under " .. tostring(S.under), "glow " .. (S.lit or ""), "tray " .. S.tray .. " " .. #trayDishes .. " table " .. #tableDishes, string.format("tip %.2f %.2f %.2f roll %d", S.tip.X, S.tip.Y, S.tip.Z, math.deg(S.roll) % 360) }
 	for i, pr in prawns do
 		local dn, up = 0, 0
 		for _, c in pr.cook do dn = math.max(dn, c.d); up += c.d end
@@ -402,6 +454,19 @@ local STATION = {
 			Vector3.new(G.mid.X + T.GrillCamX, G.top - 0.2, G.mid.Z + 0.3)),
 		at = Vector3.new(G.mid.X, G.top, G.mid.Z),
 	},
+	serve = { -- the pass, no zoom: a plate in hand goes onto the tray; empty hands take the tray
+		spot = CFrame.new(SERVE_AT.X, STAND_Y, SERVE_AT.Z + 2.0),
+		at = SERVE_AT,
+	},
+	table = { -- the customer table, no zoom: the tray is set down here
+		spot = CFrame.new(TABLE_AT.X, STAND_Y, TABLE_AT.Z + 3.0),
+		at = TABLE_AT,
+	},
+	plate = {
+		spot = CFrame.new(PB.mid.X, STAND_Y, PB.mid.Z + 2.0),
+		cam = CFrame.lookAt(PB.mid + Vector3.new(0.45, 3.6, 3.4), PB.mid + Vector3.new(0.35, -0.2, 0.3)), -- plate + sauce
+		at = Vector3.new(PB.mid.X, PB.bed, PB.mid.Z),
+	},
 }
 local savedCamMode, savedFov = player.CameraMode, cam.FieldOfView
 local armSide = { RightUpperArm = "R", RightLowerArm = "R", RightHand = "R", LeftUpperArm = "L", LeftLowerArm = "L", LeftHand = "L" }
@@ -409,6 +474,9 @@ local armSide = { RightUpperArm = "R", RightLowerArm = "R", RightHand = "R", Lef
 -- only the board itself is clicked and glows
 STATION.board.models = { board }
 STATION.grill.models = { GRILL }
+STATION.plate.models = { PLATE }
+STATION.serve.models = { SERVE_COUNTER }
+STATION.table.models = { CUSTOMER_TABLE }
 -- look-at glow, same as the game's (Config Icons.Glow: white, fill 0.88, outline 0.1): the station and what belongs to it
 local GLOW = { Color = Color3.fromRGB(255, 255, 255), Fill = 0.88, Outline = 0.1 }
 local glows = {}
@@ -430,13 +498,31 @@ local function glowSet(models)
 	for _, m in models do table.insert(names, m.Name) end
 	S.lit = table.concat(names, ",")
 end
-local function skewerAt() -- which station the skewer (and the prawns on it) belongs to now
-	if S.mode == "grill" or S.mode == "flip" or S.mode == "hand" or S.mode == "hover" then return "grill" end
+local function skewerAt() -- which station the skewer (and the prawns on it) belongs to now; "hand" while carried
+	if S.mode == "plated" then return "plate" end
+	if S.mode == "dish" then return "dish" end
+	if S.mode == "hover" then return S.at or "grill" end
+	if S.mode == "grill" or S.mode == "flip" then return "grill" end
+	if S.mode == "hand" then return "hand" end
 	return "board"
 end
 local function related(name) -- the station's own model, then its food and tools
 	local list = { STATION[name].models[1] }
-	local withSkewer = skewerAt() == name
+	local where = skewerAt()
+	local withSkewer = where == name or (where == "hand" and name ~= "board") -- held: it glows with where it can go
+	if name == "serve" then table.insert(list, TRAY) end -- the tray and the plates on it
+	if name == "table" and S.tray == "held" and #trayDishes > 0 then -- the one plate a click takes (user "เลือกต้อง highlight")
+		table.insert(list, S.pick or trayDishes[#trayDishes])
+	end
+	if where == "dish" then -- the whole plate goes with the skewer
+		if name == "serve" or name == "plate" then
+			table.insert(list, PLATE)
+			table.insert(list, DIP)
+			withSkewer = true
+		end
+	elseif name == "plate" and S.dipT then
+		table.insert(list, DIP)
+	end
 	if withSkewer then table.insert(list, skewer) end
 	for _, pr in prawns do
 		if (pr.pinned and withSkewer) or (not pr.pinned and name == "board" and not pr.fall) then table.insert(list, pr.m) end
@@ -484,8 +570,18 @@ local function itemUnder(ray)
 	for _, pr in prawns do
 		if not pr.pinned and not pr.fall then try(pr.m, "board", { pr.m }) end
 	end
-	if S.mode ~= "hand" and S.mode ~= "hover" then try(skewer, skewerAt(), skewerSet()) end
+	if S.mode ~= "hand" and S.mode ~= "hover" and S.mode ~= "dish" then try(skewer, skewerAt(), skewerSet()) end
 	return best, glow
+end
+-- what a click on a station can do with what is in the hands now
+function canUse(name)
+	if S.tray == "held" then -- the pass takes the tray back; the table takes the plates off it one at a time
+		return name == "serve" or (name == "table" and #trayDishes > 0 and #tableDishes < #T.TraySlot)
+	end
+	if S.mode == "dish" then return name == "plate" or (name == "serve" and #trayDishes < 4) end
+	if name == "table" then return false end
+	if name == "serve" then return S.mode ~= "hand" and #trayDishes > 0 end -- empty hands: take the loaded tray
+	return true
 end
 local function stationUnder(screen, isTouch) -- the station the pointer is on, if the player is close enough to use it
 	local ray = if isTouch then cam:ScreenPointToRay(screen.X, screen.Y) else cam:ViewportPointToRay(screen.X, screen.Y)
@@ -493,9 +589,32 @@ local function stationUnder(screen, isTouch) -- the station the pointer is on, i
 		local at = STATION[name].at
 		return Vector2.new(hrp.Position.X - at.X, hrp.Position.Z - at.Z).Magnitude < T.ClickRange
 	end
+	S.pick = nil
+	if S.tray == "held" and near("table") and canUse("table") then -- aiming at a plate on the tray picks that one
+		-- where the ray meets the tray (the plates' bounding boxes take in their hidden parts, so not those): the plate
+		-- whose spot is nearest that point
+		local floor = TRAY:GetPivot() * TRAY_FLOOR * CFrame.new(0, 0.25, 0)
+		local bestD = nil
+		if ray.Direction.Y < -1e-3 then
+			local hit = ray.Origin + ray.Direction * ((floor.Y - ray.Origin.Y) / ray.Direction.Y)
+			local l = floor:PointToObjectSpace(hit)
+			if math.abs(l.X) < 3.15 and math.abs(l.Z) < 2.3 then
+				local bd = math.huge
+				for _, d in trayDishes do
+					local c = slotOffset(T.TraySlot[d:GetAttribute("Slot")]).Position
+					local dd = (Vector2.new(l.X, l.Z) - Vector2.new(c.X, c.Z)).Magnitude
+					if dd < bd and dd < 1.6 then bestD, bd = d, dd end -- on an empty spot: none
+				end
+			end
+		end
+		if bestD then
+			S.pick = bestD
+			return "table", { bestD, STATION.table.models[1] }
+		end
+	end
 	local item, glow = itemUnder(ray)
 	if item then
-		if near(item) then return item, glow end
+		if near(item) and canUse(item) then return item, glow end
 		return nil, nil
 	end
 	local best, bestT = nil, 40
@@ -505,7 +624,7 @@ local function stationUnder(screen, isTouch) -- the station the pointer is on, i
 			if t and t < bestT then best, bestT = name, t end
 		end
 	end
-	if not best or not near(best) then return nil, nil end
+	if not best or not near(best) or not canUse(best) then return nil, nil end
 	return best, related(best)
 end
 API.stationUnder = stationUnder
@@ -515,12 +634,42 @@ end
 
 function API.enter(name)
 	if S.at then return end
+	if not canUse(name) then return end
+	if S.tray == "held" then -- no zoom
+		if name == "table" then -- the aimed plate (else the nearest) onto the table's next spot; the tray stays in the hands
+			local d = table.remove(trayDishes, table.find(trayDishes, S.pick) or #trayDishes)
+			S.pick = nil
+			local k, j = T.TraySlot[d:GetAttribute("Slot")], T.TraySlot[#tableDishes + 1]
+			d.WorldPivot = TRAY:GetPivot() * TRAY_FLOOR * slotOffset(k)
+			d:PivotTo(CFrame.new(TABLE_AT) * slotOffset(j))
+			d.Parent = lab
+			table.insert(tableDishes, d)
+			if #trayDishes == 0 then S.trayT = 0 end -- the whole group is on the table
+		else -- back on the pass
+			TRAY:PivotTo(TRAY_BASE)
+			S.tray = "pass"
+		end
+		return
+	end
+	if S.mode == "dish" then -- no zoom: set the plate down where it was clicked
+		if name == "serve" then
+			dishOntoTray()
+		elseif name == "plate" then
+			setDish(CFrame.new(PB.mid.X, PB.bed, PB.mid.Z))
+			S.mode = "plated"
+		end
+		return
+	end
+	if name == "serve" then -- empty hands at the pass: the loaded tray comes up
+		S.tray, S.trayYaw = "held", nil
+		return
+	end
 	S.at = name
 	glowSet({})
 	hrp.Anchored = true
 	hrp.CFrame = STATION[name].spot
-	if name == "grill" and S.mode == "hand" then -- bring what is in the hand over the grate
-		S.mode, S.carry = "hover", STATION.grill.at
+	if (name == "grill" or name == "plate") and S.mode == "hand" then -- bring what is in the hand over the grate / plate
+		S.mode, S.carry = "hover", STATION[name].at
 	elseif name == "board" and S.mode == "hand" then -- put it down on the counter by the board
 		local cooked = false
 		for _, pr in prawns do for _, c in pr.cook do if c.d > 0.1 then cooked = true end end end
@@ -549,6 +698,118 @@ local function placeSkewer(cf) -- the skewer and the prawns on it
 	for _, pr in prawns do if pr.pinned then pr.m:PivotTo(cf * pr.pinned) end end
 	return cf
 end
+-- the finished plate moves as one: plate, sauce bowl, skewer and prawns, kept where they sat relative to the plate bed
+local dishRel
+local function dishRoot() return CFrame.new(PB.mid.X, PB.bed, PB.mid.Z) end
+function takeDish()
+	local inv = dishRoot():Inverse()
+	dishRel = { plate = inv * PLATE_BASE, dip = inv * DIP_BASE, skew = inv * skewerCF(S.tip, S.rollShown) }
+	S.mode = "dish"
+end
+function setDish(cf)
+	PLATE:PivotTo(cf * dishRel.plate)
+	DIP:PivotTo(cf * dishRel.dip)
+	placeSkewer(cf * dishRel.skew)
+end
+-- what the carried plate must ride over: counter tops, the grill. Held low it would sink into a counter when the player
+-- walks up to one, so it rises to just above whatever is under it (and eases back down after)
+local DISH_OVER = {}
+for _, it in { { "Counter", COUNTER }, { "PlateCounter", COUNTER }, { "ServeCounter", COUNTER }, { "Grill" } } do
+	local m = lab:FindFirstChild(it[1])
+	if m then
+		local cf, size = m:GetBoundingBox()
+		table.insert(DISH_OVER, { lo = cf.Position - size / 2, hi = cf.Position + size / 2, y = it[2] or (cf.Y + size.Y / 2) })
+	end
+end
+do -- the customer table: its top only (the whole model's box takes in the chairs and kept lifting the tray)
+	local lo, hi = Vector3.one * math.huge, -Vector3.one * math.huge
+	for _, b in CUSTOMER_TABLE:GetDescendants() do
+		if b:IsA("BasePart") and b.Transparency < 1 then
+			local e = b.CFrame:VectorToWorldSpace(b.Size / 2)
+			e = Vector3.new(math.abs(e.X), math.abs(e.Y), math.abs(e.Z))
+			if math.abs(b.Position.Y + e.Y - TABLE_AT.Y) < 0.06 then lo, hi = lo:Min(b.Position - e), hi:Max(b.Position + e) end
+		end
+	end
+	table.insert(DISH_OVER, { lo = lo, hi = hi, y = TABLE_AT.Y })
+end
+-- carried level in front of the eye, turning with the view, never inside a counter: `hold` from the eye, `r` its reach,
+-- `under` how far its lowest point sits below the returned centre
+local function heldCF(dt, hold, r, under)
+	local look = cam.CFrame.LookVector
+	local cf = CFrame.new(cam.CFrame.Position) * CFrame.Angles(0, math.atan2(-look.X, -look.Z), 0) * hold
+	local need = 0
+	for _, o in DISH_OVER do
+		local p = cf.Position
+		local dx = math.max(o.lo.X - p.X, 0, p.X - o.hi.X)
+		local dz = math.max(o.lo.Z - p.Z, 0, p.Z - o.hi.Z)
+		if dx * dx + dz * dz < r * r then need = math.max(need, o.y + under + 0.03 - p.Y) end
+	end
+	S.dishLift = (S.dishLift or 0) + (need - (S.dishLift or 0)) * math.min(1, dt * T.DishLiftSpeed)
+	return cf + Vector3.new(0, math.max(S.dishLift, 0), 0)
+end
+local function dishHeldCF(dt) return heldCF(dt, T.DishHold, T.DishR, PB.bed - PB.top) end
+-- the tray stays low: in front of a table or counter it is first pulled in toward the body so it stops at the edge (the
+-- plates on the table stay in view); only when that is not enough does it rise over the top like a plate does
+local function trayHeldCF(dt)
+	local look = cam.CFrame.LookVector
+	local yaw = math.atan2(-look.X, -look.Z)
+	local off = (yaw - (S.trayYaw or yaw) + math.pi) % (2 * math.pi) - math.pi
+	if math.abs(off) > T.TrayTurn then S.trayYaw = yaw - math.sign(off) * T.TrayTurn end
+	S.trayYaw = S.trayYaw or yaw
+	local base = CFrame.new(cam.CFrame.Position) * CFrame.Angles(0, S.trayYaw, 0) * T.TrayHold
+	local hx, hz = 3.15, 2.3 -- half the tray's footprint
+	local function clear(cf)
+		for _, o in DISH_OVER do
+			if o.y > cf.Y - 0.4 then -- only what stands as high as the tray
+				for _, u in { -1, 0, 1 } do
+					for _, v in { -1, 0, 1 } do
+						local q = cf:PointToWorldSpace(Vector3.new(u * hx, 0, v * hz))
+						if q.X > o.lo.X and q.X < o.hi.X and q.Z > o.lo.Z and q.Z < o.hi.Z then return false end
+					end
+				end
+			end
+		end
+		return true
+	end
+	local want = nil
+	for d = 0, T.TrayBack + 0.01, 0.1 do
+		if clear(base * CFrame.new(0, 0, d)) then want = d; break end
+	end
+	S.trayBack = (S.trayBack or 0) + ((want or 0) - (S.trayBack or 0)) * math.min(1, dt * T.DishLiftSpeed)
+	if want then
+		S.dishLift = (S.dishLift or 0) * math.max(0, 1 - dt * T.DishLiftSpeed)
+		return base * CFrame.new(0, 0, S.trayBack) + Vector3.new(0, math.max(S.dishLift, 0), 0)
+	end
+	return heldCF(dt, T.TrayHold, T.TrayR, TRAY_BASE.Y - COUNTER) -- too close: over the top
+end
+
+-- the plate in hand goes onto the tray's next free slot: a still copy stays there, the station's own plate, bowl, skewer
+-- and prawns go back for the next round
+-- a 2 x 2 spot from the centre of a surface (the tray floor or the table top, both hold 4 plates), at the plate's bed
+function slotOffset(k)
+	return CFrame.new(k.X * (PLATE_SIZE.X + 0.12) / 2, PB.bed - PB.top, k.Z * (PLATE_SIZE.Z + 0.12) / 2)
+end
+function dishOntoTray()
+	local slot = TRAY:GetPivot() * TRAY_FLOOR * slotOffset(T.TraySlot[#trayDishes + 1])
+	setDish(slot)
+	local copy = Instance.new("Model")
+	copy.Name = "TrayDish" .. (#trayDishes + 1)
+	copy:SetAttribute("Slot", #trayDishes + 1)
+	for _, m in { PLATE, DIP, skewer } do m:Clone().Parent = copy end
+	for _, pr in prawns do if pr.pinned then pr.m:Clone().Parent = copy end end
+	for _, d in copy:GetDescendants() do
+		if d:IsA("ParticleEmitter") or d:IsA("Highlight") then d:Destroy()
+		elseif d:IsA("BasePart") then d.Anchored, d.CanCollide, d.CanQuery = true, false, false end
+	end
+	copy.Parent = TRAY
+	table.insert(trayDishes, copy)
+	PLATE:PivotTo(PLATE_BASE)
+	for _, b in DIP:GetChildren() do b.Transparency = 1 end
+	DIP:PivotTo(DIP_BASE)
+	S.mode, S.roll, S.rollShown, S.dipT = "rest", 0, 0, nil
+	S.tip = Vector3.new(restTip.X, COUNTER + 0.05, restTip.Z)
+	resetRound()
+end
 local function handCF() return cam.CFrame * T.HandTip * CFrame.Angles(S.rollShown, 0, 0) * CFrame.new(-T.TipLocal, 0, 0) end
 
 RunService:BindToRenderStep("SkewerPlayCam", Enum.RenderPriority.Last.Value, function(dt)
@@ -567,7 +828,7 @@ RunService:BindToRenderStep("SkewerPlayCam", Enum.RenderPriority.Last.Value, fun
 				p.LocalTransparencyModifier = if on then 0 else 1 end
 		end
 		-- walking while zoomed in: leave the station (not while dragging something)
-		if not press and hum.MoveDirection.Magnitude > 0.1 and (S.mode == "rest" or S.mode == "loaded" or S.mode == "grill" or S.mode == "hover") then
+		if not press and hum.MoveDirection.Magnitude > 0.1 and (S.mode == "rest" or S.mode == "loaded" or S.mode == "grill" or S.mode == "hover" or S.mode == "plated") then
 			leaveStation()
 		end
 	end
@@ -599,12 +860,16 @@ RunService:BindToRenderStep("SkewerPlayCam", Enum.RenderPriority.Last.Value, fun
 				end
 			elseif S.at == "grill" and S.mode == "grill" and nearStick(p) then
 				set = skewerSet()
+			elseif S.at == "plate" and S.mode == "plated" and overPlate(p) then
+				set = related("plate")
 			end
 		end
 		glowSet(set)
 	end
 	-- held: after the camera has moved this frame, so it sticks to the view
 	if S.mode == "hand" then placeSkewer(handCF()) end
+	if S.mode == "dish" then setDish(dishHeldCF(dt)) end
+	if S.tray == "held" then TRAY:PivotTo(trayHeldCF(dt)) end
 end)
 
 local function ease(t) return t * t * (3 - 2 * t) end
@@ -660,7 +925,7 @@ RunService.RenderStepped:Connect(function(dt)
 		S.tip = S.tip:Lerp(Vector3.new(restTip.X, COUNTER + T.PierceY, restTip.Z), math.min(1, dt * 10))
 	elseif S.mode == "carry" or S.mode == "hover" then
 		local p = S.carry
-		local base = if overGrill(p) then G.top else COUNTER
+		local base = if S.at == "plate" then PB.bed elseif overGrill(p) then G.top else COUNTER
 		S.tip = S.tip:Lerp(Vector3.new(p.X - 1.3, base + T.PierceY + T.CarryLift, p.Z), math.min(1, dt * 18))
 	elseif S.mode == "flip" then
 		S.t += dt
@@ -685,10 +950,25 @@ RunService.RenderStepped:Connect(function(dt)
 			resetRound()
 		end
 	end
+	if #tableDishes > 0 and #trayDishes == 0 then -- the whole group is on the table: eaten, then cleared
+		S.trayT += dt
+		if S.trayT > T.EatTime then
+			for _, d in tableDishes do d:Destroy() end
+			table.clear(tableDishes)
+		end
+	end
+	if S.dipT and S.dipT < T.DipPopTime then -- the seafood sauce drops in beside the plate
+		if S.dipT == 0 then for _, b in DIP:GetChildren() do b.Transparency = b:GetAttribute("Shown") or 0 end end
+		S.dipT = math.min(T.DipPopTime, S.dipT + dt)
+		local u = S.dipT / T.DipPopTime
+		local h = T.DipDrop * (1 - u) ^ 2 + math.sin(math.pi * u) * 0.08 -- falls, a small hop as it lands
+		DIP:PivotTo(DIP_BASE + Vector3.new(0, if u >= 1 then 0 else h, 0))
+	end
 	if S.mode ~= "flip" then S.rollShown = S.roll end
 	local hopTip = S.tip + Vector3.new(0, S.hop or 0, 0)
 	local cf = if S.mode == "hand" then handCF() else skewerCF(hopTip, S.rollShown)
-	if S.mode ~= "hand" then skewer:PivotTo(cf) end -- in the hand it is placed after the camera (SkewerPlayCam)
+	local carried = S.mode == "hand" or S.mode == "dish"
+	if not carried then skewer:PivotTo(cf) end -- held: placed after the camera (SkewerPlayCam)
 
 	-- cooking: every part of a skewered prawn on the grate cooks by how close it is to the coals
 	local onGrate = S.mode == "grill" or S.mode == "flip"
@@ -756,7 +1036,7 @@ RunService.RenderStepped:Connect(function(dt)
 				pr.m:PivotTo(CFrame.new(pr.pos.X, f.y, pr.pos.Z) * CFrame.Angles(f.spin * 0.6, pr.shown, f.spin) * pr.base)
 			end
 		elseif pr.pinned then
-			if S.mode ~= "hand" then pr.m:PivotTo(cf * pr.pinned) end
+			if not carried then pr.m:PivotTo(cf * pr.pinned) end
 		else
 			pr.shown = lerp(pr.shown, pr.yaw, math.min(1, dt * 16))
 			pr.lift = lerp(pr.lift, if pr.held then T.HeldLift else 0, math.min(1, dt * 14))
