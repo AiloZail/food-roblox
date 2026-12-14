@@ -8,10 +8,18 @@
 --   let go of the skewer  -> stab: prawns on the line stick (green = across the body and centred, yellow = edge or lengthwise)
 -- After a stab the skewer lifts to show the prawns and goes back to the counter loaded. Grill step (2026-12-14, user:
 -- "มันต้องพลิกดูเอาควันเปลี่ยนสี + ขอบสัมขึ้น ด้วยก็ได้"):
---   drag the loaded skewer onto the charcoal grill (camera moves over) -> it lies on the grate and cooks the side facing down
 --   tap it on the grill   -> flip (roll half a turn) to look at / cook the other side
 --   smoke: thin white -> thick warm grey (underside cooked) -> dark (burning) · orange creeps up the edges · too long = burnt
---   drag it off onto the counter -> shows the result, then a new round. Let go anywhere else -> it falls.
+-- Stations (2026-12-14, user: "อยากให้หยิบของออกจาก อุปกรณ์นั้นก่อนแล้วก็ย้ายไปเพื่อทำต่อในอีกอุปกรณ์อะ" -> "หยิบออกและก็อยู่ในมืออะ"):
+--   left click only, no keys (user 2026-12-14: "เราจะเน้นคลิกซ้ายอะไม่กดปุ่มอะ"):
+--   the player walks freely. Aim at the board or the grill: it glows with everything that belongs to it (user 2026-12-14:
+--   "ตอนเราเลือก จะให้อุปกรณ์หรือทุกอย่างที่มันเกี่ยวอะแบบอุปรณ์วัตถุดิยให้มันเรืองแสงอะ"), left click -> the camera
+--   zooms in on it and the player stands still there.
+--   tap the loaded skewer on the counter -> it goes into the hand, the camera comes back, walk it to the grill
+--   click the grill with it in hand -> it hovers over the grate under the pointer, tap the grate -> it lies down
+--   it keeps cooking while the player walks away · drag it off the grate -> into the hand again
+--   click the board holding a cooked skewer -> it is put down on the counter to show the result, then a new round
+--   walk (WASD / stick) while zoomed -> leave the station
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
@@ -27,6 +35,11 @@ for _, n in { "Board", "Skewer", "Counter", "PrawnRaw1", "PrawnRaw2", "PrawnRaw3
 while not (lab.Board.PrimaryPart and lab.Counter.PrimaryPart and lab.Skewer.PrimaryPart) do task.wait(0.1) end
 task.wait(1)
 
+-- skewer in the hand (user 2026-12-14: "ไม้ถือไว้ปลายแหลมไว้ด้านบนสิเป็นมุมทะแยงอะ"): diagonal, sharp tip up and to the left,
+-- the handle low on the right where the hand would hold it. Camera space; the model's tip end is its -X.
+local HAND_TIP_DIR = Vector3.new(-0.45, 0.88, -0.15).Unit
+local HAND_X = -HAND_TIP_DIR -- model +X runs from the tip to the handle
+local HAND_Y = (Vector3.zAxis - HAND_X * HAND_X.Z).Unit -- the prawns' flat side (the skewer's +Y) faces the camera
 local T = {
 	BoardR = 1.05, -- usable radius of the round board (studs)
 	TrayX = -2.55, TrayDZ = { -1.15, 0, 1.15 }, -- raw prawns wait on the counter left of the board
@@ -49,6 +62,10 @@ local T = {
 	FlipTime = 0.28, FlipHop = 0.35, CarryLift = 0.6, ResultTime = 2.0,
 	Rim = { LG = 0.9, LJ = 0.9, AN = 0.9, AD = 0.9, SP = 0.9, UB = 0.9 }, RimShell = 0.35, -- top side colour as a share of the underside
 	GrillCamX = -0.2, -- camera over the grill, same framing as over the board
+	ZoomSpeed = 8, -- camera blend into a station per second
+	StepBack = 1.5, -- studs the player steps back from a station on leaving (else the hand is inside the counter)
+	ClickRange = 7, -- studs: how close to a station a click works
+	HandTip = CFrame.fromMatrix(Vector3.new(0.45, 0.1, -3.3), HAND_X, HAND_Y),
 }
 local COOK = { -- picked from design/refs/food/states-2-prawn-fish.jpg (same as design/mock/prawn_cook_lab.luau)
 	cooked = { B1 = "b4472d", B2 = "e67856", B3 = "8f3a24", BK = "6a2c1c", YL = "e0a188", SP = "6a2c1c", UB = "f1dbd6",
@@ -165,9 +182,12 @@ local function resetRound()
 end
 
 -- skewer state
--- modes: rest | aim | thrust | lift | back | loaded (on the counter with prawns) | carry | grill | flip | result | drop
-local S = { mode = "rest", tip = BC + T.RestTip, aimZ = BC.Z, t = 0, roll = 0, rollShown = 0, focus = 0 }
+-- modes: rest | aim | thrust | lift | back | loaded (on the counter with prawns) | hand (held, walking) | hover (from the
+-- hand, over the grill) | carry | grill | flip | result | drop
+-- S.at: nil (walking) | "board" | "grill" (zoomed in at that station)
+local S = { mode = "rest", tip = BC + T.RestTip, aimZ = BC.Z, t = 0, roll = 0, rollShown = 0, at = nil }
 S.tip = Vector3.new(S.tip.X, COUNTER + 0.05, S.tip.Z)
+local restTip = S.tip
 local function skewerCF(tip, roll) return CFrame.new(tip) * CFrame.Angles(roll or 0, 0, 0) * CFrame.new(-T.TipLocal, 0, 0) end
 local function stuckCount() local n = 0 for _, pr in prawns do if pr.pinned then n += 1 end end return n end
 local function nearStick(p) return p.X > S.tip.X - 0.3 and p.X < S.tip.X + 2.8 and math.abs(p.Z - S.tip.Z) < 0.45 end
@@ -215,22 +235,32 @@ ikR, ikL = ik("RightHandIK", "Right", gripR), ik("LeftHandIK", "Left", gripL)
 local press -- { kind = "prawn"|"skewer", pr, startScreen, moved }
 local function pointOnPlane(screen, isTouch)
 	local ray = if isTouch then cam:ScreenPointToRay(screen.X, screen.Y) else cam:ViewportPointToRay(screen.X, screen.Y)
-	local planeY = TOP + (G.top - TOP) * S.focus -- board top, or the grate when the camera is over the grill
+	local planeY = if S.at == "grill" then G.top else TOP -- board top, or the grate when the camera is over the grill
 	local t = (planeY - ray.Origin.Y) / ray.Direction.Y
 	return ray.Origin + ray.Direction * t
 end
 
 local API = {}
+local leaveStation -- set below
+local function snapToGrate(p)
+	local z = if math.abs(p.Z - G.slots[1]) < math.abs(p.Z - G.slots[2]) then G.slots[1] else G.slots[2]
+	S.mode = "grill"
+	S.tip = Vector3.new(math.clamp(p.X - 1.3, G.lo.X + 0.15, G.hi.X - 3.0), G.top + T.PierceY, z)
+end
 function API.down(p, screen)
-	if S.mode == "thrust" or S.mode == "lift" or S.mode == "flip" or S.mode == "result" or S.mode == "drop" then return end
-	if S.mode == "grill" then
-		if nearStick(p) then press = { kind = "grillstick", start = screen or Vector2.zero, moved = false } end
+	if not S.at then return end -- walking: hands are for carrying
+	if S.mode == "thrust" or S.mode == "lift" or S.mode == "flip" or S.mode == "result" or S.mode == "drop" or S.mode == "hand" then return end
+	if S.at == "grill" then
+		if S.mode == "hover" then
+			if overGrill(p) then snapToGrate(p) end
+		elseif S.mode == "grill" and nearStick(p) then
+			press = { kind = "grillstick", start = screen or Vector2.zero, moved = false }
+		end
 		return
 	end
-	if S.mode == "loaded" and nearStick(p) then
-		press = { kind = "carry" }
-		S.mode = "carry"
-		S.carry = p
+	if S.mode == "loaded" and nearStick(p) then -- take it out of the station: it goes into the hand
+		S.mode = "hand"
+		leaveStation()
 		return
 	end
 	local best, bd = nil, 0.6
@@ -252,6 +282,7 @@ function API.down(p, screen)
 	end
 end
 function API.move(p, screen)
+	if S.mode == "hover" then S.carry = p end
 	if not press then return end
 	if press.kind == "prawn" then
 		if not press.moved and (not screen or (screen - press.start).Magnitude > T.DragPixels) then
@@ -301,17 +332,14 @@ function API.up()
 	elseif press.kind == "grillstick" then -- tap: flip
 		S.mode, S.t, S.rollFrom = "flip", 0, S.roll
 		S.roll += math.pi
-	elseif press.kind == "carry" then
+	elseif press.kind == "carry" then -- dragged off the grill
 		local p = S.carry
 		if overGrill(p) then
-			local z = if math.abs(p.Z - G.slots[1]) < math.abs(p.Z - G.slots[2]) then G.slots[1] else G.slots[2]
-			S.mode = "grill"
-			S.tip = Vector3.new(math.clamp(p.X - 1.3, G.lo.X + 0.15, G.hi.X - 3.0), G.top + T.PierceY, z)
-		elseif onCounter(p) then
-			S.mode, S.t = "result", 0
-			S.tip = Vector3.new(math.clamp(p.X - 1.3, CB_CF.X - CB_SIZE.X / 2 + 0.2, CB_CF.X + CB_SIZE.X / 2 - 2.9), COUNTER + T.PierceY, p.Z)
-		else
-			S.mode, S.t, S.vy = "drop", 0, 0 -- let go in the air: it falls
+			snapToGrate(p)
+		else -- taken off the grate: into the hand
+			press = nil
+			S.mode = "hand"
+			leaveStation()
 		end
 	end
 	press = nil
@@ -323,7 +351,9 @@ hook.OnInvoke = function(cmd, x, z)
 	local p = Vector3.new(x or 0, TOP, z or 0)
 	if cmd == "down" then API.down(p, nil) elseif cmd == "move" then API.move(p, nil) elseif cmd == "up" then API.up() end
 	if cmd == "speed" then T.CookBase = x end
-	local out = { S.mode, string.format("tip %.2f %.2f %.2f roll %d", S.tip.X, S.tip.Y, S.tip.Z, math.deg(S.roll) % 360) }
+	if cmd == "board" or cmd == "grill" then API.enter(cmd) elseif cmd == "leave" then leaveStation() end
+	if cmd == "click" and not S.at then local n = API.stationUnder(API.aimPoint(), false) if n then API.enter(n) end end
+	local out = { S.mode, tostring(S.at), "under " .. tostring(S.under), "glow " .. (S.lit or ""), string.format("tip %.2f %.2f %.2f roll %d", S.tip.X, S.tip.Y, S.tip.Z, math.deg(S.roll) % 360) }
 	for i, pr in prawns do
 		local dn, up = 0, 0
 		for _, c in pr.cook do dn = math.max(dn, c.d); up += c.d end
@@ -339,6 +369,11 @@ UIS.InputBegan:Connect(function(io)
 	if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then
 		lastTouch = io.UserInputType == Enum.UserInputType.Touch
 		lastScreen = if lastTouch then Vector2.new(io.Position.X, io.Position.Y) else UIS:GetMouseLocation()
+		if not S.at then -- walking: a click on a station steps up to it (first person: the aim dot, not the hidden mouse)
+			local name = API.stationUnder(if lastTouch then lastScreen else API.aimPoint(), lastTouch) -- an item: its station
+			if name then API.enter(name) end
+			return
+		end
 		API.down(pointOnPlane(lastScreen, lastTouch), lastScreen)
 	end
 end)
@@ -353,35 +388,230 @@ UIS.InputEnded:Connect(function(io)
 	if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then API.up() end
 end)
 
--- player pinned at the counter, camera looking down at 45 degrees, only the arms visible
-local SPOT = CFrame.new(BC.X, lab.Counter:GetPivot().Y + hum.HipHeight + hrp.Size.Y / 2, BC.Z + 2.0)
+-- stations: walk up, left click it, the camera zooms in looking down at 45 degrees and the player stands still there
+local STAND_Y = lab.Counter:GetPivot().Y + hum.HipHeight + hrp.Size.Y / 2
+local STATION = {
+	board = {
+		spot = CFrame.new(BC.X, STAND_Y, BC.Z + 2.0),
+		cam = CFrame.lookAt(Vector3.new(BC.X - 0.2, TOP + 3.6, BC.Z + 3.4), Vector3.new(BC.X - 0.4, TOP - 0.2, BC.Z + 0.3)),
+		at = Vector3.new(BC.X, TOP, BC.Z),
+	},
+	grill = {
+		spot = CFrame.new(G.mid.X, STAND_Y, G.hi.Z + 2.0),
+		cam = CFrame.lookAt(Vector3.new(G.mid.X + T.GrillCamX, G.top + 3.6, G.mid.Z + 3.4),
+			Vector3.new(G.mid.X + T.GrillCamX, G.top - 0.2, G.mid.Z + 0.3)),
+		at = Vector3.new(G.mid.X, G.top, G.mid.Z),
+	},
+}
+local savedCamMode, savedFov = player.CameraMode, cam.FieldOfView
 local armSide = { RightUpperArm = "R", RightLowerArm = "R", RightHand = "R", LeftUpperArm = "L", LeftLowerArm = "L", LeftHand = "L" }
-player.CameraMode = Enum.CameraMode.Classic
-RunService:BindToRenderStep("SkewerPlayPin", Enum.RenderPriority.First.Value, function()
-	hrp.Anchored = true
-	if (hrp.Position - SPOT.Position).Magnitude > 0.05 then hrp.CFrame = SPOT end
-end)
-RunService:BindToRenderStep("SkewerPlayCam", Enum.RenderPriority.Last.Value, function()
-	cam.CameraType = Enum.CameraType.Scriptable
-	cam.FieldOfView = 62
-	local a = CFrame.lookAt(Vector3.new(BC.X - 0.2, TOP + 3.6, BC.Z + 3.4), Vector3.new(BC.X - 0.4, TOP - 0.2, BC.Z + 0.3))
-	local gm = G.mid
-	local b = CFrame.lookAt(Vector3.new(gm.X + T.GrillCamX, G.top + 3.6, gm.Z + 3.4), Vector3.new(gm.X + T.GrillCamX, G.top - 0.2, gm.Z + 0.3))
-	cam.CFrame = a:Lerp(b, S.focus)
-	UIS.MouseBehavior = Enum.MouseBehavior.Default
-	UIS.MouseIconEnabled = true
-	for _, p in char:GetDescendants() do
-		if p:IsA("BasePart") then local side = armSide[p.Name]
-			local on = (side == "R" and ikR and ikR.Enabled) or (side == "L" and ikL and ikL.Enabled)
-			p.LocalTransparencyModifier = if on then 0 else 1 end
+-- the counter is furniture, not part of the board (user 2026-12-14: "โตีะกับเขืองเป็นอุปกรณ์แยกจากันนะไม่ใช่ชิ้นเดียวกัน"):
+-- only the board itself is clicked and glows
+STATION.board.models = { board }
+STATION.grill.models = { GRILL }
+-- look-at glow, same as the game's (Config Icons.Glow: white, fill 0.88, outline 0.1): the station and what belongs to it
+local GLOW = { Color = Color3.fromRGB(255, 255, 255), Fill = 0.88, Outline = 0.1 }
+local glows = {}
+local function glowSet(models)
+	for i, m in models do
+		local h = glows[i]
+		if not h then
+			h = Instance.new("Highlight")
+			h.FillColor, h.OutlineColor = GLOW.Color, GLOW.Color
+			h.FillTransparency, h.OutlineTransparency = GLOW.Fill, GLOW.Outline
+			h.DepthMode = Enum.HighlightDepthMode.Occluded
+			h.Parent = cam
+			glows[i] = h
+		end
+		h.Adornee, h.Enabled = m, true
 	end
+	for i = #models + 1, #glows do glows[i].Enabled = false end
+	local names = {}
+	for _, m in models do table.insert(names, m.Name) end
+	S.lit = table.concat(names, ",")
+end
+local function skewerAt() -- which station the skewer (and the prawns on it) belongs to now
+	if S.mode == "grill" or S.mode == "flip" or S.mode == "hand" or S.mode == "hover" then return "grill" end
+	return "board"
+end
+local function related(name) -- the station's own model, then its food and tools
+	local list = { STATION[name].models[1] }
+	local withSkewer = skewerAt() == name
+	if withSkewer then table.insert(list, skewer) end
+	for _, pr in prawns do
+		if (pr.pinned and withSkewer) or (not pr.pinned and name == "board" and not pr.fall) then table.insert(list, pr.m) end
+	end
+	return list
+end
+-- model boxes are CanQuery off (built that way to keep the place light): pick by the ray against each station's bounding box
+for _, st in STATION do
+	st.boxes = {}
+	for _, m in st.models do
+		local cf, size = m:GetBoundingBox()
+		table.insert(st.boxes, { cf = cf, half = size / 2 })
+	end
+end
+local function rayBox(origin, dir, box) -- distance along the ray to an oriented box, or nil
+	local o, d = box.cf:PointToObjectSpace(origin), box.cf:VectorToObjectSpace(dir)
+	local tmin, tmax = 0, math.huge
+	for _, ax in { "X", "Y", "Z" } do
+		local h, oa, da = box.half[ax], o[ax], d[ax]
+		if math.abs(da) < 1e-6 then
+			if math.abs(oa) > h then return nil end
+		else
+			local t1, t2 = (-h - oa) / da, (h - oa) / da
+			if t1 > t2 then t1, t2 = t2, t1 end
+			tmin, tmax = math.max(tmin, t1), math.min(tmax, t2)
+			if tmin > tmax then return nil end
+		end
+	end
+	return tmin
+end
+local function skewerSet() -- the skewer with whatever is on it
+	local list = { skewer }
+	for _, pr in prawns do if pr.pinned then table.insert(list, pr.m) end end
+	return list
+end
+-- walking: food and tools glow on their own when pointed at (user 2026-12-14: "ชี้ไปที่กุเงยังไม่เรืองแสงอะ วัตถุดิบด้วย");
+-- returns the station a click there steps up to, and what glows
+local function itemUnder(ray)
+	local best, bestT, glow = nil, 40, nil
+	local function try(m, station, set)
+		local cf, size = m:GetBoundingBox()
+		local t = rayBox(ray.Origin, ray.Direction, { cf = cf, half = size / 2 })
+		if t and t < bestT then best, bestT, glow = station, t, set end
+	end
+	for _, pr in prawns do
+		if not pr.pinned and not pr.fall then try(pr.m, "board", { pr.m }) end
+	end
+	if S.mode ~= "hand" and S.mode ~= "hover" then try(skewer, skewerAt(), skewerSet()) end
+	return best, glow
+end
+local function stationUnder(screen, isTouch) -- the station the pointer is on, if the player is close enough to use it
+	local ray = if isTouch then cam:ScreenPointToRay(screen.X, screen.Y) else cam:ViewportPointToRay(screen.X, screen.Y)
+	local function near(name)
+		local at = STATION[name].at
+		return Vector2.new(hrp.Position.X - at.X, hrp.Position.Z - at.Z).Magnitude < T.ClickRange
+	end
+	local item, glow = itemUnder(ray)
+	if item then
+		if near(item) then return item, glow end
+		return nil, nil
+	end
+	local best, bestT = nil, 40
+	for name, st in STATION do
+		for _, box in st.boxes do
+			local t = rayBox(ray.Origin, ray.Direction, box)
+			if t and t < bestT then best, bestT = name, t end
+		end
+	end
+	if not best or not near(best) then return nil, nil end
+	return best, related(best)
+end
+API.stationUnder = stationUnder
+function API.aimPoint() -- first person locks the mouse to the middle of the screen: aim from the dot
+	return if UIS.MouseBehavior == Enum.MouseBehavior.LockCenter then cam.ViewportSize / 2 else UIS:GetMouseLocation()
+end
+
+function API.enter(name)
+	if S.at then return end
+	S.at = name
+	glowSet({})
+	hrp.Anchored = true
+	hrp.CFrame = STATION[name].spot
+	if name == "grill" and S.mode == "hand" then -- bring what is in the hand over the grate
+		S.mode, S.carry = "hover", STATION.grill.at
+	elseif name == "board" and S.mode == "hand" then -- put it down on the counter by the board
+		local cooked = false
+		for _, pr in prawns do for _, c in pr.cook do if c.d > 0.1 then cooked = true end end end
+		S.tip = Vector3.new(restTip.X, COUNTER + T.PierceY, restTip.Z)
+		if cooked then S.mode, S.t = "result", 0 else S.mode = "loaded" end -- cooked: show it, then a new round
+	end
+end
+function leaveStation()
+	if not S.at then return end
+	local from = STATION[S.at]
+	S.at = nil
+	press = nil
+	if S.mode == "hover" then S.mode = "hand" end -- walked off still holding it
+	hrp.CFrame = from.spot * CFrame.new(0, 0, T.StepBack)
+	hrp.Anchored = false
+	-- first person hides the own body; the camera module only re-applies that when it changes, so put it back here
+	local hide = if savedCamMode == Enum.CameraMode.LockFirstPerson then 1 else 0
+	for _, p in char:GetDescendants() do if p:IsA("BasePart") then p.LocalTransparencyModifier = hide end end
+	player.CameraMode = savedCamMode
+	cam.FieldOfView = savedFov
+	cam.CameraType = Enum.CameraType.Custom
+end
+
+local function placeSkewer(cf) -- the skewer and the prawns on it
+	skewer:PivotTo(cf)
+	for _, pr in prawns do if pr.pinned then pr.m:PivotTo(cf * pr.pinned) end end
+	return cf
+end
+local function handCF() return cam.CFrame * T.HandTip * CFrame.Angles(S.rollShown, 0, 0) * CFrame.new(-T.TipLocal, 0, 0) end
+
+RunService:BindToRenderStep("SkewerPlayCam", Enum.RenderPriority.Last.Value, function(dt)
+	if S.at then
+		local st = STATION[S.at]
+		if (hrp.Position - st.spot.Position).Magnitude > 0.05 then hrp.CFrame = st.spot end
+		player.CameraMode = Enum.CameraMode.Classic
+		cam.CameraType = Enum.CameraType.Scriptable
+		cam.FieldOfView = 62
+		cam.CFrame = cam.CFrame:Lerp(st.cam, math.min(1, dt * T.ZoomSpeed))
+		UIS.MouseBehavior = Enum.MouseBehavior.Default
+		UIS.MouseIconEnabled = true
+		for _, p in char:GetDescendants() do
+			if p:IsA("BasePart") then local side = armSide[p.Name]
+				local on = (side == "R" and ikR and ikR.Enabled) or (side == "L" and ikL and ikL.Enabled)
+				p.LocalTransparencyModifier = if on then 0 else 1 end
+		end
+		-- walking while zoomed in: leave the station (not while dragging something)
+		if not press and hum.MoveDirection.Magnitude > 0.1 and (S.mode == "rest" or S.mode == "loaded" or S.mode == "grill" or S.mode == "hover") then
+			leaveStation()
+		end
+	end
+	if not S.at then -- the station or item under the aim dot glows (touch has no hover)
+		local under, set = stationUnder(API.aimPoint(), false)
+		S.under = under
+		glowSet(set or {})
+	else -- zoomed in: what the mouse is on, or what is being dragged
+		local set = {}
+		if press and press.pr then
+			set = { press.pr.m }
+		elseif press or S.mode == "hover" or S.mode == "aim" then
+			set = skewerSet()
+		elseif not UIS.TouchEnabled or UIS.MouseEnabled then
+			local p = pointOnPlane(UIS:GetMouseLocation(), false)
+			S.hoverP = p
+			if S.at == "board" then
+				local best, bd = nil, 0.6
+				for _, pr in prawns do
+					if not pr.pinned and not pr.fall then
+						local d = Vector2.new(p.X - pr.pos.X, p.Z - pr.pos.Z).Magnitude
+						if d < bd then best, bd = pr, d end
+					end
+				end
+				if best then
+					set = { best.m }
+				elseif (S.mode == "rest" or S.mode == "loaded") and nearStick(p) then
+					set = skewerSet()
+				end
+			elseif S.at == "grill" and S.mode == "grill" and nearStick(p) then
+				set = skewerSet()
+			end
+		end
+		glowSet(set)
+	end
+	-- held: after the camera has moved this frame, so it sticks to the view
+	if S.mode == "hand" then placeSkewer(handCF()) end
 end)
 
 local function ease(t) return t * t * (3 - 2 * t) end
 local function lerp(a, b, t) return a + (b - a) * t end
-local restTip = S.tip
 
 resetRound()
+hrp.CFrame = STATION.board.spot * CFrame.new(0, 0, 2.5) -- start free, a few steps back from the board
 RunService.RenderStepped:Connect(function(dt)
 	-- skewer
 	local aimTip = Vector3.new(BC.X + T.AimTipX, TOP + T.PierceY, S.aimZ)
@@ -428,7 +658,7 @@ RunService.RenderStepped:Connect(function(dt)
 		if S.t > 0.35 then S.mode, S.stuck = "rest", nil end
 	elseif S.mode == "loaded" then
 		S.tip = S.tip:Lerp(Vector3.new(restTip.X, COUNTER + T.PierceY, restTip.Z), math.min(1, dt * 10))
-	elseif S.mode == "carry" then
+	elseif S.mode == "carry" or S.mode == "hover" then
 		local p = S.carry
 		local base = if overGrill(p) then G.top else COUNTER
 		S.tip = S.tip:Lerp(Vector3.new(p.X - 1.3, base + T.PierceY + T.CarryLift, p.Z), math.min(1, dt * 18))
@@ -457,12 +687,8 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	if S.mode ~= "flip" then S.rollShown = S.roll end
 	local hopTip = S.tip + Vector3.new(0, S.hop or 0, 0)
-	local cf = skewerCF(hopTip, S.rollShown)
-	skewer:PivotTo(cf)
-
-	-- camera: over the grill while the skewer is there or being carried that way
-	local wantGrill = S.mode == "grill" or S.mode == "flip" or (S.mode == "carry" and S.carry and S.carry.X > (BC.X + G.mid.X) / 2)
-	S.focus += ((if wantGrill then 1 else 0) - S.focus) * math.min(1, dt * 5)
+	local cf = if S.mode == "hand" then handCF() else skewerCF(hopTip, S.rollShown)
+	if S.mode ~= "hand" then skewer:PivotTo(cf) end -- in the hand it is placed after the camera (SkewerPlayCam)
 
 	-- cooking: every part of a skewered prawn on the grate cooks by how close it is to the coals
 	local onGrate = S.mode == "grill" or S.mode == "flip"
@@ -530,7 +756,7 @@ RunService.RenderStepped:Connect(function(dt)
 				pr.m:PivotTo(CFrame.new(pr.pos.X, f.y, pr.pos.Z) * CFrame.Angles(f.spin * 0.6, pr.shown, f.spin) * pr.base)
 			end
 		elseif pr.pinned then
-			pr.m:PivotTo(cf * pr.pinned)
+			if S.mode ~= "hand" then pr.m:PivotTo(cf * pr.pinned) end
 		else
 			pr.shown = lerp(pr.shown, pr.yaw, math.min(1, dt * 16))
 			pr.lift = lerp(pr.lift, if pr.held then T.HeldLift else 0, math.min(1, dt * 14))

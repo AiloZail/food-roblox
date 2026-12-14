@@ -97,7 +97,11 @@ end
 -- the lab streams to the client as one piece, the board's food blocks are hidden and the arm-pose dummy is removed
 local oldGrill = lab:FindFirstChild("Grill")
 if oldGrill then oldGrill:Destroy() end
-local grill = require(Models.ModelBuild)(require(Models.GrillData), CFrame.new(7.4, 60, 560), "Grill")
+-- 2026-12-14 stations: the grill stands apart from the board so the skewer has to be carried there in the hand
+-- (user: "หยิบออกและก็อยู่ในมืออะ"): floor widened to the right, grill at x 12
+lab.Floor.Size = Vector3.new(48, 1, 36)
+lab.Floor.CFrame = CFrame.new(5, 59.5, 562)
+local grill = require(Models.ModelBuild)(require(Models.GrillData), CFrame.new(12, 60, 560), "Grill")
 grill.Parent = lab
 local gcf, gsize = grill:GetBoundingBox()
 grill:PivotTo(grill:GetPivot() + Vector3.new(0, 60 - (gcf.Y - gsize.Y / 2), 0)) -- sit on the floor
