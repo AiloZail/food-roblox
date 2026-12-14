@@ -101,6 +101,18 @@ return {
 		CheckSeconds = 0.25, -- how often the client checks whether you are in the kitchen
 	},
 	-- dish -> its stud model (src/shared/Models), set on the serving hatch instead of a tag (user 2026-12-11)
+	-- fridge items as models, on the shelves of the fridge close-up (same models as their icons in make_icons.py;
+	-- raw prawns as in the kitchen)
+	ItemModel = {
+		Shrimp = "PrawnRaw",
+		SeaBass = "Snapper",
+		Squid = "Squid",
+		HolyBasil = "BasilBunch",
+		Chili = "ChiliPile",
+		Lime = "Limes",
+		Rice = "RiceSack",
+		Salt = "SaltJar",
+	} :: { [string]: string },
 	DishModel = {
 		GrilledShrimp = "GrilledPrawns",
 		SaltCrustedSeaBass = "SaltFish",

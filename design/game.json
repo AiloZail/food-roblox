@@ -232,6 +232,16 @@
         "RequiresAppliance": "WokBurner"
       }
     },
+    "Grill": {
+      "SkewerPrawns": 3,
+      "DownPerSecond": 0.2,
+      "UpPerSecond": 0.004,
+      "Cooked": 1,
+      "BurnStart": 1.5,
+      "Burnt": 2.2,
+      "HitFrac": 0.9,
+      "GoodFrac": 0.4
+    },
     "Customers": {
       "PatienceSecondsPerStage": [
         60,

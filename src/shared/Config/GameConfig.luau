@@ -136,6 +136,19 @@ local GameConfig = {
 			RequiresAppliance = "WokBurner",
 		},
 	},
+	-- grilled prawns, ported from the kitchen lab (design/kitchen-port.md): doneness per side, 1 = cooked
+	Grill = {
+		SkewerPrawns = 3, -- prawns on one skewer
+		DownPerSecond = 0.2, -- the side on the grate: cooked ~5 s, starts browning ~7.5 s, black ~11 s
+		UpPerSecond = 0.004, -- the side facing up barely cooks: it has to be flipped
+		Cooked = 1,
+		BurnStart = 1.5, -- browning from here (still served)
+		Burnt = 2.2, -- black: only the trash takes it
+		-- skewering on the board (kitchen lab): how far off a prawn's middle the stick may pass, as a share of its half
+		-- depth across the stick line; all prawns must go on in one stab
+		HitFrac = 0.9, -- under this it sticks
+		GoodFrac = 0.4, -- under this, and lying across the stick, it is a clean stab
+	},
 	Customers = {
 		-- seconds a greeted group will follow the player before giving up and walking out (no pay, stars down)
 		LeadSeconds = 20,

@@ -77,41 +77,78 @@ return {
 		Reef = { min = { 90, -58, -60 }, max = { 155, -32, 60 } },
 	},
 	CustomerDoor = { -55, 3, 40 },
-	-- tonight's menu, black chalkboard on the kitchen side of the hatch wall (face z -9.27), above the stations
-	ForecastBoard = { -26, 8.6, -9.5 },
+	-- tonight's menu, black chalkboard on the kitchen side of the hatch wall (face z -6.8), above the stations
+	ForecastBoard = { -26, 8.6, -7.0 },
 	ForecastBoardSize = { 9, 5.5, 0.4 },
 	ReadyBell = { -12, 2, 22 },
-	-- the play-size shop (Shop5FullK, Thai pavilion with a closed kitchen) and what the player may arrange in it.
-	-- Model metres (x, y) map to world studs as (Origin.x + 4.5x, Origin.z - 4.5y): turned 180° so the front faces +Z.
+	-- the play-size shop and what the player may arrange in it.
+	-- Greybox for now (user 2026-12-15 "ทำเป็น greybox ไปก่อนจะได้เปลี่ยนทีเดียว"): plain floor, rails, roof and the
+	-- kitchen room of layout A (48 x 20) in the same place as the Thai pavilion Shop5FullK, which comes back in one go
+	-- with the shop redesign (HANDOFF TODO). Set Model = "Shop5FullK" to use the pavilion again (its kitchen is
+	-- the old 42 x 17.6). Model metres (x, y) map to world studs as (Origin.x + 4.5x, Origin.z - 4.5y).
 	Shop = {
-		Model = "Shop5FullK",
+		Model = nil :: string?,
 		Origin = { -55, 0, 0 },
+		-- greybox, world studs: {x0, z0, x1, z1}; heights are world y
+		Greybox = {
+			Deck = { -95.5, -29.25, -14.5, 29.25 }, -- top at FloorY
+			Roof = 18, -- underside
+			Rail = 2.9, -- height above the deck
+			Wall = 0.5, -- thickness
+			FrontSteps = { -64.9, -45.1 }, -- gap in the front rail (z 29.25), customers come up here
+			BackSteps = { -32.5, -20.8 }, -- gap in the back rail (z -29.25), out to the garden
+			StepRise = 0.675,
+			StepRun = 1.2,
+			Kitchen = { -65.125, -27, -16.75, -6.525 }, -- wall lines
+			Door = { -57.7, -50.5, 11.7 }, -- x0, x1, top: from the dining floor
+			Hatch = { -46, -32.5, 6.3, 10.35 }, -- x0, x1, sill, top: the pass shelf (Pass) sits on the sill
+			BackDoor = { -32.5, -20.8, 11.7 },
+			LampY = 15,
+			Lamps = { -- x, z: the pavilion's lantern rows
+				{ -84.25, 17.1 },
+				{ -64.9, 17.1 },
+				{ -45.1, 17.1 },
+				{ -25.75, 17.1 },
+				{ -84.25, 3.6 },
+				{ -64.9, 3.6 },
+				{ -45.1, 3.6 },
+				{ -25.75, 3.6 },
+				{ -84.25, -17 },
+				{ -56, -17 },
+				{ -42, -17 },
+				{ -28, -17 },
+			},
+		},
 		FloorY = 2.7, -- deck top
 		Cell = 1, -- arrange grid, studs; also the walk grid (a walkable cell keeps 1 cell clear all round)
 		Zones = { -- {x0, z0, x1, z1} inside the walls, posts and rails
-			Kitchen = { { -59.3, -26.8, -17, -9.2 } }, -- 17.6 deep: the 14-stud fridge turns
-			Dining = { { -92.5, -8.8, -16.8, 27.4 }, { -92.5, -27.4, -59.7, -8.8 } },
+			-- layout A, 48 x 20 (design/kitchen-steps.md): front wall z -6.5, left wall x -65.1
+			Kitchen = { { -64.9, -26.8, -17, -6.7 } },
+			Dining = { { -92.5, -6.3, -16.8, 27.4 }, { -92.5, -27.4, -65.3, -6.3 } },
 		},
-		Entries = { Kitchen = { -54.1, -10.5 }, Dining = { -55, 26 } }, -- kitchen door, top of the front steps
+		Entries = { Kitchen = { -54.1, -8 }, Dining = { -55, 26 } }, -- kitchen door, top of the front steps
 		-- must stay reachable from the entry: hatch and back door (kitchen); kitchen door, hatch, host stand (dining)
 		Keep = {
-			Kitchen = { { -39.25, -10.5 }, { -26.65, -25.3 } },
-			Dining = { { -54.1, -7 }, { -39.25, -7 }, { -45.5, 25 } },
+			Kitchen = { { -39.25, -8 }, { -26.65, -25.3 } },
+			Dining = { { -54.1, -4.5 }, { -39.25, -4.5 }, { -45.5, 25 } },
 		},
 		Blockers = { Dining = { { -43, 23.5, -39, 27 } } }, -- host stand
 		-- the host stand: "จัดร้าน" prompt to start; clicking it while arranging finishes
 		Host = { -41.05, 4.6, 25.2 },
 		HostSize = { 3.6, 3.8, 2.7 },
 		-- serving hatch shelf: plates wait here for whoever serves
-		Pass = { x0 = -44.3, dx = 3.4, y = 7.1, z = -9 },
+		Pass = { x0 = -44.3, dx = 3.4, y = 7.1, z = -6.525 },
 		-- kind -> footprint {w, d} studs (a table's footprint covers its seated guests) and the zone it may stand in
 		Sizes = {
 			Table = { 12, 12 },
-			Grill = { 3, 3 },
-			Wok = { 3, 3 },
+			Grill = { 6, 4 }, -- the Grill model, 5.45 x 3.47
+			Wok = { 4, 4 }, -- the WokStove model, 3.91 x 3.2
 			Trash = { 3, 3 },
-			Fridge = { 14, 7 },
+			Fridge = { 5, 5 }, -- the two-door Fridge model, 4.14 x 4.81
 			LuckyCat = { 3, 3 }, -- the waving cat on its stand (approved design/refs/greet/luckycat-A.jpg)
+			-- grilled prawns (design/kitchen-port.md): each comes on its own counter until counter tops can be arranged
+			Board = { 7, 4 }, -- skewer the prawns
+			PlateStation = { 7, 4 }, -- the cooked skewer goes onto a plate
 		},
 		ZoneOf = {
 			Table = "Dining",
@@ -120,11 +157,12 @@ return {
 			Trash = "Kitchen",
 			Fridge = "Kitchen",
 			LuckyCat = "Kitchen", -- it tells the cook guests have come in, so it stands where the cook looks
+			Board = "Kitchen",
+			PlateStation = "Kitchen",
 		},
 		-- warm PointLight in every lantern panel (LT boxes wider than MinSize): the roof keeps the sky out
 		Lamp = { Range = 18, Brightness = 1.8, MinSize = 0.4, Color = { 255, 205, 130 } },
 		TableScale = 1.2, -- ShopTable model scale (GDD ✅)
-		FridgeGap = 3.5, -- crate spacing in the 4 x 2 fridge
 		-- where each item starts: { x, z, rot } (rot = quarter turns)
 		Default = {
 			Table1 = { -72, 17, 0 },
@@ -132,23 +170,34 @@ return {
 			Table3 = { -86, 17, 0 },
 			Table4 = { -24, 17, 0 },
 			Table5 = { -72, -1, 0 },
-			Table6 = { -24, -1, 0 }, -- the hatch and kitchen door stay clear between these
+			Table6 = { -24, 0, 0 }, -- the hatch and kitchen door stay clear between these
 			Table7 = { -86, -1, 0 },
 			Table8 = { -86, -20, 0 },
 			Table9 = { -72, -20, 0 },
 			Table10 = { -55, 17, 0 }, -- on the runner, aisles either side
-			Fridge = { -51, -23, 0 },
-			Grill1 = { -41, -25, 0 },
-			Grill2 = { -37.5, -25, 0 },
-			Grill3 = { -34, -25, 0 },
-			Grill4 = { -19, -25, 0 },
-			Wok = { -19, -20, 0 },
-			Trash = { -19, -15.5, 0 },
-			-- the back wall is full (fridge, grill slots 1-3, back door x -32.5..-21): out on the floor a little in front of
-			-- the back door, facing the grills (user 2026-12-13 "ข้างหน้าๆหน่อยเดียวต้องทำให้ห้องครัวใหญ่ไปอีกอะ": the kitchen
-			-- gets bigger in the shop redesign, HANDOFF TODO)
+			-- kitchen, layout A (design/kitchen-steps.md): back row = prep (fridge, board), front row by the hatch = fire and
+			-- plates; only a starting point, the player moves everything
+			Fridge = { -61, -23.5, 2 }, -- doors to the room
+			Board = { -44, -24.8, 0 },
+			PlateStation = { -29, -8.8, 0 }, -- right of the hatch
+			Grill1 = { -22, -8.8, 0 },
+			Grill2 = { -19.1, -14, 1 }, -- along the right wall
+			Grill3 = { -19.1, -20.5, 1 },
+			Grill4 = { -61.5, -8.8, 0 }, -- left of the kitchen door
+			Wok = { -36, -24.7, 0 },
+			Trash = { -48.3, -8.4, 0 }, -- between the kitchen door and the hatch
+			-- in front of the back door, where the cook sees it from the grills
 			LuckyCat = { -28, -21, 1 },
 		},
+		CounterTop = 3.72, -- the Counter model's top above the floor (Board, PlateStation stand on it)
+		-- stations drawn with their real model: an invisible box of the model's size carries the prompt and collides,
+		-- the model stands on the floor at the item's spot (sizes measured from the built models, studs)
+		Bodies = {
+			CharcoalGrill = { Model = "Grill", Size = { 5.4, 3.6, 3.4 } }, -- the skewer lies on its top
+			Wok = { Model = "WokStove", Size = { 3.9, 4.5, 3.2 } },
+			Trash = { Model = "TrashBin", Size = { 2, 3.3, 1.8 } },
+			Fridge = { Model = "Fridge", Size = { 4.1, 6.8, 4.8 } }, -- opens -Z (model front)
+		} :: { [string]: { Model: string, Size: { number } } },
 	},
 	-- morning shop: catalogue counters along a row
 	ShopRow = { x0 = -110, y = 2, z = -50, dx = 5 },

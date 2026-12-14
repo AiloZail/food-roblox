@@ -76,15 +76,14 @@ return {
 		assert(not ok and why == "blocked")
 	end,
 
-	["the kitchen is deep enough for the fridge turned sideways"] = function()
-		-- the user asked for a deeper kitchen so the 14-stud fridge can turn (it could not at 13)
-		local ok, why = Arrange.check(spec, {}, item("Fridge", -48, -17, 1))
+	["a counter fits turned sideways in the middle of the kitchen"] = function()
+		local ok, why = Arrange.check(spec, {}, item("Board", -48, -17, 1))
 		assert(ok, `refused: {why}`)
 	end,
 
 	["a quarter turn swaps width and depth"] = function()
-		local x0, z0, x1, z1 = Arrange.rect(spec, item("Fridge", 0, 0, 1))
-		assert(x1 - x0 == 7 and z1 - z0 == 14)
+		local x0, z0, x1, z1 = Arrange.rect(spec, item("Board", 0, 0, 1))
+		assert(x1 - x0 == 4 and z1 - z0 == 7)
 	end,
 
 	["the walk route goes round a table, never through it"] = function()

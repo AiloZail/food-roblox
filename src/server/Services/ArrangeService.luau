@@ -102,7 +102,7 @@ end
 
 function ArrangeService:_wanted(): { string }
 	local lv = C.ShopLevels[self.Run.Run.shopLevel] or C.ShopLevels[1]
-	local ids = { "Fridge", "Trash", "LuckyCat" }
+	local ids = { "Fridge", "Trash", "LuckyCat", "Board", "PlateStation" }
 	for i = 1, lv.Tables do
 		table.insert(ids, `Table{i}`)
 	end

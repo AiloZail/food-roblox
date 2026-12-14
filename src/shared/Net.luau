@@ -24,6 +24,8 @@ export type EventName =
 	| "Arrange" -- client -> server: (id: string, x: number, z: number, rot: number) move a shop item (morning, arranging)
 	| "GuestArrived" -- server -> all clients: () a new group joined the door queue (bell + lucky cat)
 	| "GuestsSat" -- client -> server: (tableIndex: number) every guest of that table is down on its stool
+	| "KitchenZoom" -- server -> client: (slot: BasePart) empty hands clicked a grill with a skewer: close-up on it
+	| "Kitchen" -- client -> server: (action: "Flip" | "Take", slot: BasePart) in the close-up: tap flips, drag takes
 
 local Net = {}
 

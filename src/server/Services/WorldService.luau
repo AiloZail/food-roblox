@@ -78,6 +78,154 @@ local function buildBeach()
 	)
 end
 
+-- the shop: play-size pavilion (floor, walls, kitchen room); its invisible Collide boxes do the walking
+local function buildPavilion(name: string)
+	local S = L.Shop
+	local data = require(Models:FindFirstChild(name .. "Data") :: ModuleScript) :: any
+	local shop = ModelBuild(
+		data,
+		CFrame.new(World.v(S.Origin)) * CFrame.Angles(0, math.pi, 0),
+		name
+	) :: Model
+	shop.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	local lamp = S.Lamp
+	for _, p in shop:GetDescendants() do
+		if
+			p:IsA("BasePart")
+			and p.Name == "LT"
+			and p.Size.X > lamp.MinSize
+			and p.Size.Z > lamp.MinSize
+		then
+			local l = Instance.new("PointLight")
+			l.Range, l.Brightness, l.Shadows = lamp.Range, lamp.Brightness, false
+			l.Color = Color3.fromRGB(lamp.Color[1], lamp.Color[2], lamp.Color[3])
+			CollectionService:AddTag(l, "ShopLamp") -- LightController dims it at night (Config.Atmosphere)
+			l.Parent = p
+		end
+	end
+	shop:SetAttribute("Kind", name)
+	CollectionService:AddTag(shop, "Animated") -- PropController plays its Idle on each client
+	shop.Parent = World.root()
+end
+
+-- the shop as plain boxes (Layout.Shop.Greybox): deck, rails, roof, the kitchen room with its door, serving hatch and back
+-- door, and a light under each lantern spot
+local function buildGreybox()
+	local S, G = L.Shop, L.Shop.Greybox
+	local folder = Instance.new("Folder")
+	folder.Name = "ShopGreybox"
+	folder.Parent = World.root()
+	local function box(
+		name: string,
+		x0: number,
+		y0: number,
+		z0: number,
+		x1: number,
+		y1: number,
+		z1: number,
+		color: Color3
+	)
+		return World.part(
+			name,
+			Vector3.new((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2),
+			Vector3.new(math.abs(x1 - x0), math.abs(y1 - y0), math.abs(z1 - z0)),
+			color,
+			folder
+		)
+	end
+	local DECK, RAIL, WALL =
+		Color3.fromRGB(205, 190, 165), Color3.fromRGB(150, 140, 125), Color3.fromRGB(225, 222, 215)
+	local d, y, t = G.Deck, S.FloorY, G.Wall
+	box("Deck", d[1], 0, d[2], d[3], y, d[4], DECK)
+	box("Roof", d[1], G.Roof, d[2], d[3], G.Roof + 1, d[4], RAIL)
+	-- a wall along x at z from x0 to x1, with gaps {x0, x1, bottom, top} (a gap with a bottom above the deck is a window)
+	local function wallX(
+		name: string,
+		z: number,
+		x0: number,
+		x1: number,
+		top: number,
+		gaps: { { number } },
+		color: Color3
+	)
+		local x = x0
+		for _, g in gaps do
+			box(name, x, y, z - t / 2, g[1], top, z + t / 2, color)
+			if g[3] > y then
+				box(name, g[1], y, z - t / 2, g[2], g[3], z + t / 2, color)
+			end
+			if top > g[4] then
+				box(name, g[1], g[4], z - t / 2, g[2], top, z + t / 2, color)
+			end
+			x = g[2]
+		end
+		box(name, x, y, z - t / 2, x1, top, z + t / 2, color)
+	end
+	local function wallZ(
+		name: string,
+		x: number,
+		z0: number,
+		z1: number,
+		top: number,
+		color: Color3
+	)
+		box(name, x - t / 2, y, z0, x + t / 2, top, z1, color)
+	end
+	-- rails round the deck, open at the steps
+	local rail = y + G.Rail
+	local front, back = G.FrontSteps, G.BackSteps
+	wallX("Rail", d[4], d[1], d[3], rail, { { front[1], front[2], y, rail } }, RAIL)
+	wallX("Rail", d[2], d[1], d[3], rail, { { back[1], back[2], y, rail } }, RAIL)
+	wallZ("Rail", d[1], d[2], d[4], rail, RAIL)
+	wallZ("Rail", d[3], d[2], d[4], rail, RAIL)
+	-- steps down off the front and the back
+	local n = math.ceil(y / G.StepRise)
+	for i = 1, n do
+		local top, out = y - i * G.StepRise, (i - 1) * G.StepRun
+		if top > 0 then
+			box("Step", front[1], 0, d[4] + out, front[2], top, d[4] + out + G.StepRun, DECK)
+			box("Step", back[1], 0, d[2] - out, back[2], top, d[2] - out - G.StepRun, DECK)
+		end
+	end
+	-- the kitchen room
+	local k, top = G.Kitchen, G.Roof
+	wallX("KitchenWall", k[4], k[1], k[3], top, {
+		{ G.Door[1], G.Door[2], y, G.Door[3] },
+		{ G.Hatch[1], G.Hatch[2], G.Hatch[3], G.Hatch[4] },
+	}, WALL)
+	wallX(
+		"KitchenWall",
+		k[2],
+		k[1],
+		k[3],
+		top,
+		{ { G.BackDoor[1], G.BackDoor[2], y, G.BackDoor[3] } },
+		WALL
+	)
+	wallZ("KitchenWall", k[1], k[2], k[4], top, WALL)
+	wallZ("KitchenWall", k[3], k[2], k[4], top, WALL)
+	local lamp = S.Lamp
+	for _, at in G.Lamps do
+		local p = box(
+			"Lamp",
+			at[1] - 0.6,
+			G.LampY - 0.6,
+			at[2] - 0.6,
+			at[1] + 0.6,
+			G.LampY + 0.6,
+			at[2] + 0.6,
+			WALL
+		)
+		p.Material = Enum.Material.Neon
+		p.CanCollide, p.CanQuery = false, false
+		local l = Instance.new("PointLight")
+		l.Range, l.Brightness, l.Shadows = lamp.Range, lamp.Brightness, false
+		l.Color = Color3.fromRGB(lamp.Color[1], lamp.Color[2], lamp.Color[3])
+		CollectionService:AddTag(l, "ShopLamp") -- LightController dims it at night (Config.Atmosphere)
+		l.Parent = p
+	end
+end
+
 function WorldService:KnitInit()
 	for _, name in { "Baseplate", "SpawnLocation" } do
 		local old = workspace:FindFirstChild(name)
@@ -124,33 +272,11 @@ function WorldService:KnitInit()
 	spawn.Parent = World.root()
 
 	World.part("ShopSign", World.v(L.Sign), Vector3.new(20, 4, 1), WOOD)
-	-- the shop: play-size pavilion (floor, walls, kitchen room); its invisible Collide boxes do the walking
-	local S = L.Shop
-	local data = require(Models:FindFirstChild(S.Model .. "Data") :: ModuleScript) :: any
-	local shop = ModelBuild(
-		data,
-		CFrame.new(World.v(S.Origin)) * CFrame.Angles(0, math.pi, 0),
-		S.Model
-	) :: Model
-	shop.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
-	local lamp = S.Lamp
-	for _, p in shop:GetDescendants() do
-		if
-			p:IsA("BasePart")
-			and p.Name == "LT"
-			and p.Size.X > lamp.MinSize
-			and p.Size.Z > lamp.MinSize
-		then
-			local l = Instance.new("PointLight")
-			l.Range, l.Brightness, l.Shadows = lamp.Range, lamp.Brightness, false
-			l.Color = Color3.fromRGB(lamp.Color[1], lamp.Color[2], lamp.Color[3])
-			CollectionService:AddTag(l, "ShopLamp") -- LightController dims it at night (Config.Atmosphere)
-			l.Parent = p
-		end
+	if L.Shop.Model then
+		buildPavilion(L.Shop.Model)
+	else
+		buildGreybox()
 	end
-	shop:SetAttribute("Kind", S.Model)
-	CollectionService:AddTag(shop, "Animated") -- PropController plays its Idle on each client
-	shop.Parent = World.root()
 
 	buildBeach()
 	local P = L.Pier
