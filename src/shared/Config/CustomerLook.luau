@@ -159,9 +159,70 @@ return {
 	},
 	-- seats around a table: one per side, facing the table centre
 	SeatRadius = 5, -- studs from table centre (4.4 put the feet inside the 6-stud table)
-	SeatHeight = 1.2, -- stool top above the floor (hips at 1.65 when standing)
-	StoolSize = Vector3.new(1.6, 1.2, 1.6),
+	-- the red plastic stool (prompt 34, user chose A; shape as the ref: about as wide at the feet as it is tall,
+	-- models/stool.py built with STOOL_H = SeatHeight)
+	SeatHeight = 2.3, -- stool top above the floor (hips at 1.65 when standing)
+	StoolSize = Vector3.new(2.2, 2.3, 2.2),
 	LegSitAngle = 75, -- degrees the legs swing forward when seated
+	-- sitting down (night-greet step 6, user 2026-12-14 "เอา A"): walk to beside the stool, crouch, hop over onto it,
+	-- a small rebound up off it. Side and Lift were measured per kind in design/mock/sit_lab.luau (oriented-box test
+	-- every 0.03 s: nothing goes into the table, any stool, the room or another guest)
+	-- the table's bar once everyone has sat down: pops up, refills from where it was while they followed, a burst
+	-- behind it (night-greet step 6, option A chosen 2026-12-14; tuned in design/mock/patience_lab.luau)
+	Refill = {
+		Pop = 0.3, -- seconds of the pop
+		PopFrom = 0.6, -- size it pops from
+		PopOver = 1.15, -- size at the top of the pop
+		Fill = 0.9, -- seconds to refill after the pop
+		BurstAt = 0.8, -- the burst starts this far through the refill
+		BurstPixels = 150, -- burst size on screen
+		BurstTime = 0.6, -- seconds the burst grows and fades
+	},
+	Sit = {
+		Crouch = 0.14, -- seconds
+		HopTime = 0.36, -- seconds in the air
+		Bounce = 0.32, -- seconds of the landing rebound
+		Hop = 1.25, -- studs over the straight line at the top (a hanging bag or basket clears the stool)
+		Dip = 0.25, -- studs the crouch dips
+		Squash = 0.14, -- studs the body rebounds up off the stool (a dip would go into it)
+		CrouchLean = 12, -- degrees forward at the crouch
+		LandLean = 10, -- degrees back at the landing
+		HopArms = 40, -- degrees both arms swing forward at the top of the hop
+		LandArms = 18,
+		LeanLift = 1.2, -- studs from the hips to the front or back of the body: a seated lean lifts it this x sin
+		-- studs beside the stool to stand before the hop: the stool's half (0.8) + this kind's reach toward it + air;
+		-- measured on a 1.6-stud stool, so a wider stool adds its extra half (SideStoolHalf)
+		SideStoolHalf = 0.8,
+		-- the walk to beside the stool ends with a straight step in from this many studs behind it (away from the
+		-- table), so the last leg never cuts past the next stool (the 2.3 stool clipped granny 0.6 without it)
+		BackOut = 4,
+		-- studs square the walk grid keeps clear round a table (its arrange footprint is 12): the 2.2 stools reach 6.1
+		-- from its centre and granny's skirt skimmed them 0.15 on a walk along its edge
+		RouteTable = 13,
+		Side = {
+			CustTourist = 2.81,
+			CustFisher = 2.58,
+			CustStudent = 2.58,
+			CustGranny = 3.11, -- basket
+			CustOtter = 2.66,
+			CustMonkey = 2.58,
+			CustGull = 2.58,
+			CustTurtle = 2.5,
+		},
+		-- studs the seated pose sits above SeatHeight - legY, so skirt, trousers, fur or shell rest on the stool top
+		-- (the hips alone on it left them 0.7-1.1 studs inside it); +0.07 over the lab's idle-only measure for the seated
+		-- mood clips (in game: granny's skirt 0.06, the fisher's trousers 0.04 into the stool)
+		Lift = {
+			CustTourist = 0.68,
+			CustFisher = 0.67,
+			CustStudent = 0.66,
+			CustGranny = 1.23, -- long skirt (1.33 lifted her basket off the 2.3 stool but 0.11 into the table cloth)
+			CustOtter = 0.89, -- +0.08 on the 2.3 red stool (fur 0.08 into the seat top)
+			CustMonkey = 0.71, -- +0.06 on the 2.3 red stool (0.05 into the seat top)
+			CustGull = 0.76, -- +0.1 on the 2.3 red stool (wing 0.09 into the seat top, box test 2026-12-14)
+			CustTurtle = 1.11, -- shell; +0.08 on the 2.3 red stool (0.07 into the seat top)
+		},
+	},
 	StepsOut = 6, -- studs from the top of the shop's front steps to their foot (guests walk in and out this way)
 	PromptHeight = 3, -- "รับลูกค้า" prompt above the first guest's feet
 	FollowGap = 4, -- studs behind the player to the first row of a led group
@@ -300,8 +361,8 @@ return {
 		PullYaw = 18, -- degrees it turns as it slides
 		PullTime = 0.25, -- seconds
 		-- what goes on the cloth for one guest, in the table frame: n = out toward the diner, r = the diner's right.
-		-- Long side (local +-z): plate in front, glass right, spoon-and-fork left. End (local +-x): 0.6 studs of bare
-		-- cloth past the chopstick cup, so glass and spoon-and-fork only. Checked against the caddy, tissue and cup.
+		-- Long side (local +-z): plate in front, glass right, spoon-and-fork left. End (local +-x): glass and
+		-- spoon-and-fork only (laid out when a chopstick cup stood there; the cloth is bare since 2026-12-13).
 		Places = {
 			Long = {
 				{ Kind = "PlateRound", Scale = 0.75, N = 1.0, R = -0.25 },

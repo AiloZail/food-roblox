@@ -139,6 +139,12 @@ local GameConfig = {
 	Customers = {
 		-- seconds a greeted group will follow the player before giving up and walking out (no pay, stars down)
 		LeadSeconds = 20,
+		-- seated, the group looks at the menu before it asks to order (user 2026-12-14 "ให้นั่งไปสักแป๊บ
+		-- เหมือนเลือกเมนูก่อนค่อยขออีกที"); patience does not run meanwhile
+		Browse = {
+			Seconds = 5, -- after they have sat down (draft from the menu-think brief, 4-8 s)
+			MaxWait = 20, -- from the click, if the seater's screen never says they sat (left the game, lag)
+		},
 		PatienceSecondsPerStage = {
 			60,
 			45,

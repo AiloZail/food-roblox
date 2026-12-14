@@ -51,19 +51,8 @@ def build(K):
             for k in range(4):
                 y0, y1 = sorted((sy * Y, sy * (Y + 0.008)))
                 span(y0, y1, -X + i * T, -X + (i + 1) * T, H - (k + 1) * T, H - k * T + 0.008, tile(i, k), nm)
-    # detail level C (user pick 2026-12-10): every side gets something to look at
-    Z = H + 0.008
-    span(-0.06, 0.06, -0.11, 0.11, Z, Z + 0.015, 'LD', 'root')                     # condiment caddy: four jars
-    for i, k in enumerate(('J1', 'J2', 'J3', 'J4')):
-        x = -0.095 + i * 0.05
-        span(-0.045, 0.045, x, x + 0.04, Z + 0.015, Z + 0.075, k, 'root')
-        span(-0.04, 0.04, x + 0.005, x + 0.035, Z + 0.075, Z + 0.09, 'JL', 'root')
-    span(-0.01, 0.01, -0.11, 0.11, Z + 0.09, Z + 0.12, 'LD', 'root')               # caddy handle
-    span(-0.05, 0.05, 0.22, 0.32, Z, Z + 0.11, 'PK', 'root')                       # tissue roll
-    span(-0.015, 0.015, 0.255, 0.285, Z + 0.11, Z + 0.115, 'LG', 'root')
-    span(-0.04, 0.04, -0.34, -0.26, Z, Z + 0.12, 'WD', 'root')                     # chopstick cup
-    for d in (-0.02, 0.0, 0.02):
-        span(d - 0.005, d + 0.005, -0.31 + d, -0.30 + d, Z + 0.12, Z + 0.20, 'CS', 'root')
+    # no condiment caddy, tissue or chopstick cup on the cloth: they were not in the approved picture and the owner
+    # wants nothing in the game that was not designed first (2026-12-13) - add them back only from an approved image
     for sx in (1, -1):
         span(-0.20, 0.20, sx * (X - 0.08) - 0.01, sx * (X - 0.08) + 0.01, 0.10, 0.12, 'LD', 'root')   # foot bar
 

@@ -5,6 +5,37 @@
 local Animator = {}
 Animator.__index = Animator
 
+-- converted clips per source clips table: every animator of the same kind shares one copy (read-only after building)
+local converted = setmetatable({}, { __mode = "k" })
+
+local function convert(clips)
+	local order = clips.Bones -- parents before children
+	local n = #order
+	local out = {}
+	for name, clip in clips.Clips do
+		local keys = {}
+		for i, k in clip.Keys do
+			local v, sc, pose, scale = k[2], k[3] or clip.Scale, {}, nil -- clip.Scale: one face set for the whole clip
+			for b, bone in order do
+				local o = (b - 1) * 4
+				pose[bone] = CFrame.new(0, 0, 0, v[o + 1], v[o + 2], v[o + 3], v[o + 4])
+			end
+			local r = n * 4
+			pose[order[1]] = CFrame.new(v[r + 1], v[r + 2], v[r + 3]) * pose[order[1]] -- root carries translation
+			if sc then
+				scale = {}
+				for b, bone in order do
+					local o = (b - 1) * 3
+					scale[bone] = Vector3.new(sc[o + 1], sc[o + 2], sc[o + 3])
+				end
+			end
+			keys[i] = { k[1], pose, scale }
+		end
+		out[name] = { Length = clip.Length, Keys = keys }
+	end
+	return out
+end
+
 function Animator.new(model: Model, data, clips)
 	local self = setmetatable({}, Animator)
 	self.Fps = data.Fps or 30
@@ -24,28 +55,10 @@ function Animator.new(model: Model, data, clips)
 		end
 	end
 	self.Order = clips.Bones -- parents before children
-	local n = #self.Order
-	self.Clips = {}
-	for name, clip in clips.Clips do
-		local keys = {}
-		for i, k in clip.Keys do
-			local v, sc, pose, scale = k[2], k[3] or clip.Scale, {}, nil -- clip.Scale: one face set for the whole clip
-			for b, bone in self.Order do
-				local o = (b - 1) * 4
-				pose[bone] = CFrame.new(0, 0, 0, v[o + 1], v[o + 2], v[o + 3], v[o + 4])
-			end
-			local r = n * 4
-			pose[self.Order[1]] = CFrame.new(v[r + 1], v[r + 2], v[r + 3]) * pose[self.Order[1]] -- root carries translation
-			if sc then
-				scale = {}
-				for b, bone in self.Order do
-					local o = (b - 1) * 3
-					scale[bone] = Vector3.new(sc[o + 1], sc[o + 2], sc[o + 3])
-				end
-			end
-			keys[i] = { k[1], pose, scale }
-		end
-		self.Clips[name] = { Length = clip.Length, Keys = keys }
+	self.Clips = converted[clips]
+	if not self.Clips then
+		self.Clips = convert(clips)
+		converted[clips] = self.Clips
 	end
 	self.Time, self.Speed = 0, 1
 	self.Scale = {} -- current local scale per bone

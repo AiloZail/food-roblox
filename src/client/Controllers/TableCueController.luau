@@ -37,6 +37,7 @@ type Cue = {
 local cues: { [BasePart]: Cue } = {}
 local folder: Folder? = nil
 local bounds: { [string]: { Vector3 } } = {}
+local templates: { [string]: Model } = {}
 
 -- boxes ------------------------------------------------------------------------------------------------------------
 
@@ -84,31 +85,33 @@ end
 
 -- a static stud model (plate, glass, spoon-and-fork) built at the origin, scaled, anchored; with its local box
 local function prop(kind: string, scale: number): (Model, Vector3, Vector3)
-	local m = ModelBuild(
-		require(Models:FindFirstChild(kind .. "Data") :: ModuleScript),
-		CFrame.new(),
-		kind
-	) :: Model
-	if scale ~= 1 then
-		m:ScaleTo(scale)
-	end
-	for _, d in m:GetDescendants() do
-		if d:IsA("BasePart") then
-			d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch = true, false, false, false
-		end
-	end
 	local key = `{kind}@{scale}`
-	local b = bounds[key]
-	if not b then
+	local t = templates[key]
+	if not t then -- built once per kind and scale (hundreds of boxes each), every place is a Clone
+		t = ModelBuild(
+			require(Models:FindFirstChild(kind .. "Data") :: ModuleScript),
+			CFrame.new(),
+			kind
+		) :: Model
+		if scale ~= 1 then
+			t:ScaleTo(scale)
+		end
+		for _, d in t:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch, d.CastShadow =
+					true, false, false, false, false
+			end
+		end
 		local lo, hi = Vector3.one * math.huge, -Vector3.one * math.huge
-		for _, p in visible(m) do
+		for _, p in visible(t) do
 			local a, c = box(p)
 			lo, hi = lo:Min(a), hi:Max(c)
 		end
-		b = { lo, hi }
-		bounds[key] = b
+		bounds[key] = { lo, hi }
+		templates[key] = t -- parent stays nil, never shown
 	end
-	return m, b[1], b[2]
+	local b = bounds[key]
+	return t:Clone(), b[1], b[2]
 end
 
 -- the table ---------------------------------------------------------------------------------------------------------
@@ -117,6 +120,15 @@ local function modelOf(part: BasePart): Model?
 	local drawn = part:FindFirstChild("Drawn")
 	local m = drawn and (drawn :: ObjectValue).Value
 	return if m and m:IsA("Model") and m.Parent then m else nil
+end
+
+-- the stool box is the seat spot; its red stool model (CustomerService, prompt 34) follows it, feet on the floor
+local function placeStool(st: BasePart, cf: CFrame)
+	st.CFrame = cf
+	local m = st:FindFirstChild("Stool")
+	if m and m:IsA("Model") then
+		m:PivotTo(cf * CFrame.new(0, -st.Size.Y / 2, 0))
+	end
 end
 
 local function stoolsOf(part: BasePart): { BasePart }
@@ -184,7 +196,7 @@ local function setTable(part: BasePart, model: Model, size: number, now: number)
 			for _, c in placed do
 				clash = clash or depth(a0, a1, c[1], c[2]) > T.Tol
 			end
-			if clash then -- never into the caddy, the cup or another place: leave that one thing out
+			if clash then -- never into something on the cloth or another place: leave that one thing out
 				m:Destroy()
 				continue
 			end
@@ -225,7 +237,7 @@ local function clearSet(c: Cue)
 	c.items = nil
 	for _, p in c.pulls do
 		if p.part.Parent then
-			p.part.CFrame = p.base
+			placeStool(p.part, p.base)
 		end
 	end
 	table.clear(c.pulls)
@@ -318,15 +330,20 @@ local function step(dt: number)
 			c.tucked = true
 			for _, p in c.pulls do
 				if p.part.Parent then
-					p.part.CFrame = p.base
+					placeStool(p.part, p.base)
 				end
 			end
 		elseif c.items and free then
+			-- written every frame on purpose: the stools are the server's and AuthorityMode rolls a client move back at
+			-- the next step, so a stool left alone snaps back to its place
 			for _, p in c.pulls do
 				local e = easeOutBack((now - p.at) / T.PullTime)
-				p.part.CFrame = CFrame.new(p.base.Position + p.dir * T.PullOut * e)
-					* CFrame.Angles(0, math.rad(T.PullYaw * p.sign * e), 0)
-					* p.base.Rotation
+				placeStool(
+					p.part,
+					CFrame.new(p.base.Position + p.dir * T.PullOut * e)
+						* CFrame.Angles(0, math.rad(T.PullYaw * p.sign * e), 0)
+						* p.base.Rotation
+				)
 			end
 		end
 	end

@@ -1,6 +1,6 @@
 --!strict
--- Card - the paper tag every word in the game became (GDD 4, screen look B): cream paper, ink border, a hang
--- hole, one picture (the item, or the action when there is no item), an optional number, an optional bar, and a
+-- Card - the tag every word in the game became (GDD 4): a little wooden sign on two ropes (Icons.Tag.Frame, user
+-- chose B 2026-12-14; it was cream paper with an ink border and a hang hole), one picture (the item, or the action when there is no item), an optional number, an optional bar, and a
 -- small X badge when the tag says "no". Shared by PromptController (tags on things) and the HUD toast.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -52,7 +52,20 @@ function Card.new(parent: Instance, style: ("Sign" | "Chalk")?): Card
 	root.Size = UDim2.fromScale(1, 1)
 	root.BorderSizePixel = 0
 	root.BackgroundColor3 = T.Paper
-	root.BackgroundTransparency = if sign then 1 else 0
+	root.BackgroundTransparency = 1
+	local F = T.Frame
+	local board = Instance.new("ImageLabel") -- behind everything else on the tag
+	board.Name = "Board"
+	board.BackgroundTransparency = 1
+	board.Size = UDim2.fromScale(1, 1)
+	board.Image = Icons.Base .. F.Image
+	board.ZIndex = 0
+	board.Visible = not sign
+	board.Parent = root
+	-- the middle of the plank board, where the picture sits (signs and chalkboards use their whole face)
+	local mid = if sign
+		then Vector2.new(0.5, 0.5)
+		else Vector2.new((F.Inner[1] + F.Inner[3]) / 2, (F.Inner[2] + F.Inner[4]) / 2)
 	round(root, UDim.new(0, T.Corner))
 	-- hand-drawn wobble: picked once per card so a sign does not twitch when its number changes
 	local rng = Random.new()
@@ -65,7 +78,8 @@ function Card.new(parent: Instance, style: ("Sign" | "Chalk")?): Card
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	stroke.Color = T.Ink
 	stroke.Thickness = T.InkThickness
-	if sign then -- a painted dark edge instead of the paper's ink line; a chalkboard has its wooden frame
+	stroke.Enabled = false -- the wooden frame is the edge
+	if sign then -- a painted dark edge; a chalkboard has its wooden frame
 		stroke.Thickness = Icons.Sign.Border
 		stroke.Enabled = not chalk
 	end
@@ -79,13 +93,16 @@ function Card.new(parent: Instance, style: ("Sign" | "Chalk")?): Card
 	hole.Size = UDim2.fromScale(T.HoleSize, T.HoleSize)
 	hole.SizeConstraint = Enum.SizeConstraint.RelativeYY
 	hole.BackgroundColor3 = T.Ink
-	hole.Visible = not sign
+	hole.Visible = false -- the ropes hang it now
 	hole.Parent = root
 	round(hole, UDim.new(0.5, 0))
 
-	local itemSize = if sign then Icons.Sign.ItemSize else T.ItemSize
-	local pic =
-		image(root, { Size = UDim2.fromScale(itemSize, itemSize), Rotation = wob(J.Picture) })
+	local itemSize = if sign then Icons.Sign.ItemSize else F.ItemSize
+	local pic = image(root, {
+		Position = UDim2.fromScale(mid.X, mid.Y),
+		Size = UDim2.fromScale(itemSize, itemSize),
+		Rotation = wob(J.Picture),
+	})
 	local picShift = UDim2.fromScale(wob(J.Shift), wob(J.Shift))
 	local badge = image(root, {
 		Position = UDim2.fromScale(0.16, 0.78),
@@ -95,8 +112,10 @@ function Card.new(parent: Instance, style: ("Sign" | "Chalk")?): Card
 	local num = Instance.new("TextLabel") -- digits only (numbers are allowed, words are not)
 	num.BackgroundTransparency = 1
 	num.AnchorPoint = Vector2.new(1, 1)
-	num.Position = UDim2.fromScale(0.95, 0.97)
-	num.Size = UDim2.fromScale(0.5, T.NumberSize)
+	num.Position = if sign
+		then UDim2.fromScale(0.95, 0.97)
+		else UDim2.fromScale(F.Inner[3] - 0.02, F.Inner[4] - 0.02)
+	num.Size = UDim2.fromScale(0.5, if sign then T.NumberSize else F.NumberSize)
 	num.TextXAlignment = Enum.TextXAlignment.Right
 	num.TextScaled = true
 	num.Font = if chalk then Enum.Font.PatrickHand else Enum.Font.FredokaOne
@@ -139,8 +158,10 @@ function Card.new(parent: Instance, style: ("Sign" | "Chalk")?): Card
 	-- patience bar inside the bottom edge (customers): a fill, no words (a billboard clips anything outside it)
 	local barBack = Instance.new("Frame")
 	barBack.AnchorPoint = Vector2.new(0.5, 1)
-	barBack.Position = UDim2.new(0.5, 0, 1, -T.InkThickness * 2)
-	barBack.Size = UDim2.fromScale(0.86, T.BarHeight)
+	barBack.Position = if sign
+		then UDim2.new(0.5, 0, 1, -T.InkThickness * 2)
+		else UDim2.fromScale(mid.X, F.Inner[4] - 0.03)
+	barBack.Size = UDim2.fromScale(if sign then 0.86 else F.BarWidth, T.BarHeight)
 	barBack.BackgroundColor3 = T.Ink
 	barBack.Visible = false
 	barBack.Parent = root
@@ -149,6 +170,18 @@ function Card.new(parent: Instance, style: ("Sign" | "Chalk")?): Card
 	barFill.BorderSizePixel = 0
 	barFill.Parent = barBack
 	round(barFill, UDim.new(0.5, 0))
+
+	-- where the picture sits: left of a number, and on the wooden board up above the bar when there is one
+	local withNum, withBar = false, false
+	local function place()
+		local y, size = mid.Y, itemSize
+		if withBar and not sign then
+			local top, barTop = F.Inner[2], F.Inner[4] - 0.03 - T.BarHeight
+			y, size = (top + barTop) / 2, math.min(itemSize, barTop - top)
+		end
+		pic.Position = UDim2.fromScale(if withNum then 0.36 else mid.X, y) + picShift
+		pic.Size = UDim2.fromScale(size, size)
+	end
 
 	local self = {} :: Card
 	self.root = root
@@ -159,8 +192,8 @@ function Card.new(parent: Instance, style: ("Sign" | "Chalk")?): Card
 			else ""
 		badge.Visible = a == "No" and i ~= nil
 		-- with a number the picture moves left to make room for it
-		pic.Position = (if n then UDim2.fromScale(0.36, 0.5) else UDim2.fromScale(0.5, 0.5))
-			+ picShift
+		withNum = n ~= nil
+		place()
 		num.Text = if n then tostring(n) else ""
 		local text = if n then tostring(math.floor(n)) else ""
 		for d, g in digits do
@@ -171,6 +204,10 @@ function Card.new(parent: Instance, style: ("Sign" | "Chalk")?): Card
 	end
 	function self.bar(frac: number?, color: Color3?)
 		barBack.Visible = frac ~= nil
+		if withBar ~= (frac ~= nil) then
+			withBar = frac ~= nil
+			place()
+		end
 		if frac then
 			barFill.Size = UDim2.fromScale(math.clamp(frac, 0, 1), 1)
 			barFill.BackgroundColor3 = color or Color3.new(1, 1, 1)

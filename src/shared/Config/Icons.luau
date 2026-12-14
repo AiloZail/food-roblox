@@ -61,6 +61,44 @@ return {
 		BarHeight = 0.1,
 		PunchScale = 1.15,
 		PunchSeconds = 0.12,
+		-- the tag is a little wooden sign hanging from two ropes (prompt 31 picture 2, user chose B 2026-12-14);
+		-- frame_wood.png comes from design/mock/frame_wood_cut.py, which prints Inner: the plank board inside the
+		-- frame as fractions (x0, y0, x1, y1) of the 4:3 image; picture, number and bar stay inside it
+		Frame = {
+			Image = "frame_wood.png",
+			Inner = { 0.061, 0.232, 0.937, 0.903 },
+			ItemSize = 0.6, -- of tag height (the board is 0.67 of it)
+			NumberSize = 0.3,
+			BarWidth = 0.78,
+		},
+	},
+	-- kitchen order tickets, top-left of the screen while you stand in the kitchen (prompt 33, user chose A
+	-- 2026-12-14: paper tickets pegged on a rope, design/refs/ui/order-queue/33-queue-ABC-gemini.jpg). One ticket
+	-- per table, oldest left; ticket_*.png from design/mock/ticket_art.py. Sizes are fractions of screen height.
+	Ticket = {
+		Paper = "ticket_paper.png",
+		Peg = "ticket_peg.png",
+		Rope = "ticket_rope.png",
+		Shown = 4, -- tickets on the rope; the rest wait in a pile at its end with +N on top (user: "ใช่ แบบนี้")
+		Height = 0.16, -- ticket height; the rope, pegs and tickets stay inside the top 1/6 of the screen
+		Top = 0.022, -- rope y
+		Left = 0.02, -- first ticket's left edge
+		Gap = 0.022, -- between tickets
+		MinWidth = 0.72, -- of ticket height
+		DishWidth = 0.44, -- each dish picture adds this much width (of ticket height)
+		Dish = 0.44, -- dish picture size, of ticket height
+		Number = 0.19, -- table number circle, of ticket height
+		BarHeight = 0.06,
+		RopeHeight = 0.07, -- of ticket height
+		PegSize = Vector2.new(0.13, 0.22), -- of ticket height; overlaps the rope and the ticket top
+		Ink = rgb(66, 50, 38),
+		BarBack = rgb(90, 80, 70),
+		Ready = rgb(80, 210, 90), -- ring round a dish that is cooked and not yet served
+		ServedFade = 0.7, -- image transparency of a served dish
+		PileOffset = 0.04, -- the pile's sheets fan out this much (of ticket height)
+		Slide = 0.25, -- seconds, tickets moving along the rope
+		Drop = 0.45, -- seconds, a finished ticket falling off
+		CheckSeconds = 0.25, -- how often the client checks whether you are in the kitchen
 	},
 	-- dish -> its stud model (src/shared/Models), set on the serving hatch instead of a tag (user 2026-12-11)
 	DishModel = {

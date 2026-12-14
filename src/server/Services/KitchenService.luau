@@ -135,6 +135,25 @@ function KitchenService:TakePlateFor(p: Player, wanted: { string }): (string?, b
 	return wrong, false
 end
 
+--- Every cooked plate not yet served: finished on a station, on the hatch, or carried (kitchen tickets, prompt 33).
+function KitchenService:ReadyDishes(): { string }
+	local out = {}
+	for _, s in self.Slots do
+		if s.dish and s.readyAt == nil then
+			table.insert(out, s.dish)
+		end
+	end
+	for _, s in self.Pass do
+		if s.dish then
+			table.insert(out, s.dish)
+		end
+	end
+	for _, plates in self.Plates do
+		table.move(plates, 1, #plates, #out + 1, out)
+	end
+	return out
+end
+
 function KitchenService:ClearAll()
 	for p in self.Hand do
 		self.Hand[p] = {}

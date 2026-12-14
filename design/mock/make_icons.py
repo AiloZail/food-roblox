@@ -85,13 +85,20 @@ def notepad(size: int) -> Image.Image:
     return g.resize((size, size), Image.LANCZOS)
 
 
+def order(size: int) -> Image.Image:
+    """The spoon-and-fork the owner picked (prompt 31, cut by order_icon_cut.py); the notepad until then."""
+    # shortcut: if several options were cut the last letter wins, delete the unpicked cuts
+    cut = sorted(glob.glob(R("design", "refs", "ui", "order-icon", "31-icon-?-cut.png")))
+    return Image.open(cut[-1]).convert("RGBA").resize((size, size), Image.LANCZOS) if cut else notepad(size)
+
+
 ACTIONS = {
     "Buy": lambda s: glyph("buy", s),
     "Take": lambda s: arrows(s),
     "Put": lambda s: arrows(s, down=True),
     "No": lambda s: glyph("no", s),
     "Seat": lambda s: outline(model_icon("CustTourist", s), 3, INK),
-    "Order": notepad,
+    "Order": order,
     "Ready": lambda s: kit("check", s),
     "Wait": lambda s: kit("stopwatch", s),
     "Harvest": lambda s: kit("basket", s),

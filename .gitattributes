@@ -7,3 +7,5 @@
 *.jpeg binary
 *.gif binary
 *.zip binary
+*.luau text eol=lf
+*.lua text eol=lf

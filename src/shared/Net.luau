@@ -23,6 +23,7 @@ export type EventName =
 	| "ArrangeDone" -- client -> server: () leave arrange mode
 	| "Arrange" -- client -> server: (id: string, x: number, z: number, rot: number) move a shop item (morning, arranging)
 	| "GuestArrived" -- server -> all clients: () a new group joined the door queue (bell + lucky cat)
+	| "GuestsSat" -- client -> server: (tableIndex: number) every guest of that table is down on its stool
 
 local Net = {}
 

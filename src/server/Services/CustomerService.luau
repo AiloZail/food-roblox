@@ -15,12 +15,13 @@ local Names = require(ReplicatedStorage.Shared.Config.Names)
 local Forecast = require(ReplicatedStorage.Shared.Core.Forecast)
 local Huddle = require(ReplicatedStorage.Shared.Core.Huddle)
 local Recipes = require(ReplicatedStorage.Shared.Core.Recipes)
+local Tickets = require(ReplicatedStorage.Shared.Core.Tickets)
 local Net = require(ReplicatedStorage.Shared.Net)
 local World = require(script.Parent.Parent.Lib.World)
 
 local CustomerService = Knit.CreateService({ Name = "CustomerService" })
 
-type Stage = "WaitTable" | "WaitOrder" | "WaitFood" | "Eating"
+type Stage = "WaitTable" | "Browse" | "WaitOrder" | "WaitFood" | "Eating"
 type Group = {
 	size: number,
 	orders: { string },
@@ -28,6 +29,8 @@ type Group = {
 	patience: number,
 	patienceMax: number,
 	eatUntil: number,
+	browseUntil: number, -- os.clock() when a seated group has chosen and asks to order (stage Browse)
+	seatedBy: Player?, -- the player who sat them down (their screen reports when everyone is on a stool)
 	bill: number,
 	tableIndex: number?,
 	leader: Player?, -- the player walking this group to a table (stage WaitTable)
@@ -35,6 +38,8 @@ type Group = {
 	trail: { Vector3 }, -- the leader's footsteps, newest first; the group walks single file along it
 	wants: { [number]: string }, -- guest index -> the dish that guest ordered and has not been served yet
 	dishLabels: { [number]: Configuration }, -- each guest's own menu picture while waiting for food
+	ticket: Configuration?, -- the table's order ticket in the kitchen (prompt 33), from ordering until all served
+	ticketDishes: { string },
 	greet: ProximityPrompt?,
 	model: Model?,
 	guests: { BasePart },
@@ -51,6 +56,7 @@ type Table = {
 	open: boolean,
 	group: Group?,
 	stools: { Part },
+	stoolModels: { Model }, -- the look of each stool, parented under its box while the table is open
 }
 
 local Models = ReplicatedStorage.Shared.Models
@@ -69,7 +75,20 @@ function CustomerService:KnitInit()
 	self.Active = {} :: { Group }
 	self.Tables = {} :: { Table }
 	self.Players = 1
+	self._tickets = 0 -- order count tonight: a ticket's place in the kitchen queue
+	-- kitchen order tickets (prompt 33): one Configuration per ordered table, drawn by TicketController
+	self.TicketFolder = Instance.new("Folder")
+	self.TicketFolder.Name = "OrderTickets"
+	self.TicketFolder.Parent = ReplicatedStorage
 	self._arrived = Net.server("GuestArrived") -- bell + lucky cat on every client (GreetController)
+	-- the seater's CustomerController: every guest of table i is down on its stool, menu time starts now
+	Net.server("GuestsSat").OnServerEvent:Connect(function(p: Player, i: unknown)
+		local t = if typeof(i) == "number" then self.Tables[i] else nil
+		local g = t and t.group
+		if g and g.stage == "Browse" and g.seatedBy == p then
+			g.browseUntil = math.min(g.browseUntil, os.clock() + C.Customers.Browse.Seconds)
+		end
+	end)
 end
 
 function CustomerService:KnitStart()
@@ -100,10 +119,44 @@ function CustomerService:KnitStart()
 			return #self.Active
 		end
 		dev.Parent = game:GetService("ServerStorage")
+		-- ServerStorage.DevSeat:Invoke(tableIndex): the first player greets the newest waiting group and seats it there
+		local seat = Instance.new("BindableFunction")
+		seat.Name = "DevSeat"
+		seat.OnInvoke = function(i: number)
+			local p = Players:GetPlayers()[1]
+			local g = self.Active[#self.Active]
+			if not (p and g and self.Tables[i]) then
+				return false
+			end
+			self:_greet(p, g)
+			self:_seatAt(p, i, self.Tables[i])
+			return g.tableIndex == i
+		end
+		seat.Parent = game:GetService("ServerStorage")
+		-- ServerStorage.DevUseTable:Invoke(tableIndex, dish?): the first player presses E at that table (take the
+		-- order, or serve); with dish, a cooked plate of it goes into their hands first (MCP key presses do not reach
+		-- prompts); tableIndex 0 only hands over the plate
+		local use = Instance.new("BindableFunction")
+		use.Name = "DevUseTable"
+		use.OnInvoke = function(i: number, dish: string?)
+			local p = Players:GetPlayers()[1]
+			if not (p and (i == 0 or self.Tables[i])) then
+				return false
+			end
+			if dish then
+				table.insert(self.Kitchen:Plates_(p), dish)
+			end
+			if i ~= 0 then
+				self:_useTable(p, self.Tables[i])
+			end
+			return true
+		end
+		use.Parent = game:GetService("ServerStorage")
 	end
 	self.Kitchen = Knit.GetService("KitchenService")
 	self.Arrange = Knit.GetService("ArrangeService")
 	local tableData = require(Models.ShopTableData) :: any
+	local stoolData = require(Models.StoolData) :: any
 	for i = 1, MAX_TABLES do
 		local id = `Table{i}`
 		local part = World.part(id, Vector3.zero, TABLE_BOX, Color3.fromRGB(190, 140, 90))
@@ -123,7 +176,14 @@ function CustomerService:KnitStart()
 		drawn.Name = "Drawn"
 		drawn.Value = model
 		drawn.Parent = part
-		local t: Table = { id = id, part = part, model = model, open = false, stools = {} } :: any
+		local t: Table = {
+			id = id,
+			part = part,
+			model = model,
+			open = false,
+			stools = {},
+			stoolModels = {},
+		} :: any
 		for s = 1, 4 do
 			local stool = World.part(
 				`Table{i}Stool{s}`,
@@ -132,7 +192,12 @@ function CustomerService:KnitStart()
 				Color3.fromRGB(230, 70, 60)
 			)
 			stool.CanCollide = false
+			stool.Transparency = 1 -- the box is the seat spot; the red plastic stool (prompt 34, user chose A) is the look
 			stool:SetAttribute("ArrangeId", id)
+			-- feet on the floor under the box: TableCueController moves box and model together
+			local m =
+				ModelBuild(stoolData, CFrame.new(0, -Look.StoolSize.Y / 2, 0), "Stool") :: Model
+			table.insert(t.stoolModels, m)
 			table.insert(t.stools, stool)
 		end
 		-- no paper tag on the table (user 2026-12-13 "ลบป้ายโต๊ะด้วย"): the table just glows when it can be used
@@ -191,6 +256,7 @@ function CustomerService:RefreshTables()
 				stool.CFrame = CFrame.new(
 					seat.Position + Vector3.new(0, Look.SeatHeight - Look.StoolSize.Y / 2, 0)
 				)
+				t.stoolModels[s]:PivotTo(stool.CFrame * CFrame.new(0, -Look.StoolSize.Y / 2, 0))
 			end
 		end
 		t.model.Parent = if t.open then World.root() else nil
@@ -198,8 +264,8 @@ function CustomerService:RefreshTables()
 		if not t.open then
 			t.prompt.Enabled = false
 		end
-		for _, s in t.stools do
-			s.Transparency = if t.open then 0 else 1
+		for s, m in t.stoolModels do
+			m.Parent = if t.open then t.stools[s] else nil
 		end
 	end
 	self:_markTables()
@@ -288,6 +354,7 @@ function CustomerService:_spawn(spec: any, index: number)
 		trail = {},
 		bill = 0,
 		eatUntil = 0,
+		browseUntil = 0,
 		seed = math.random(1, 2 ^ 30),
 	} :: any
 	self:_setStage(g, "WaitTable")
@@ -401,6 +468,10 @@ function CustomerService:_leave(g: Group, mood: string?)
 	end
 	if g.label then
 		g.label:Destroy()
+	end
+	if g.ticket then
+		g.ticket:Destroy()
+		g.ticket = nil
 	end
 	for _, d in g.dishLabels do
 		d:Destroy()
@@ -635,6 +706,9 @@ function CustomerService:_seatAt(p: Player, i: number, t: Table)
 	if not t.open or t.group then
 		return
 	end
+	-- the bar the group showed while following: the table's bar refills from it once everyone sits (night-greet
+	-- step 6, option A chosen 2026-12-14)
+	local from = self:_barOf(g)
 	t.group = g
 	g.tableIndex = i
 	g.leader = nil
@@ -644,7 +718,17 @@ function CustomerService:_seatAt(p: Player, i: number, t: Table)
 		g.label:Destroy()
 	end
 	g.label = World.label(t.part, Look.TableLabelHeight)
-	self:_setStage(g, "WaitOrder")
+	g.label:SetAttribute("BarFrom", from)
+	g.label:SetAttribute(
+		"BarFromColor",
+		MOOD_COLORS[if from > Look.MoodHappy then 1 elseif from > Look.MoodBored then 2 else 3]
+	)
+	-- they sit, then look at the menu a while before asking to order (user 2026-12-14 "ให้นั่งไปสักแป๊บ
+	-- เหมือนเลือกเมนูก่อนค่อยขออีกที"): the clock starts when the seater's screen says all are down on their stools
+	-- (GuestsSat); MaxWait is the fallback if it never does
+	self:_setStage(g, "Browse")
+	g.seatedBy = p
+	g.browseUntil = os.clock() + C.Customers.Browse.MaxWait
 	self:_place(g)
 	self:_refreshLabel(g)
 	self:_markTables()
@@ -658,6 +742,16 @@ function CustomerService:_useTable(p: Player, t: Table)
 	end
 	if g.stage == "WaitOrder" then
 		self:_setStage(g, "WaitFood")
+		self._tickets += 1
+		local tk = Instance.new("Configuration")
+		tk.Name = `Ticket{self._tickets}`
+		tk:SetAttribute("Seq", self._tickets)
+		tk:SetAttribute("Table", g.tableIndex)
+		g.ticketDishes = table.clone(g.orders)
+		tk:SetAttribute("Dishes", table.concat(g.ticketDishes, ","))
+		g.ticket = tk
+		self:_refreshTickets()
+		tk.Parent = self.TicketFolder
 	elseif g.stage == "WaitFood" then
 		local left = g.patience / g.patienceMax
 		local dish, wanted = self.Kitchen:TakePlateFor(p, g.orders)
@@ -694,17 +788,55 @@ function CustomerService:_useTable(p: Player, t: Table)
 		if #g.orders == 0 then
 			g.stage = "Eating"
 			g.eatUntil = os.clock() + C.Tuning.EatSeconds
+			if g.ticket then
+				g.ticket:Destroy() -- all served: the ticket falls off the rope (TicketController)
+				g.ticket = nil
+			end
 		end
 	end
 	self:_refreshLabel(g)
 end
 
-function CustomerService:_refreshLabel(g: Group)
-	local label = g.label :: Configuration
+--- Each ticket's dish states and bar; cooked plates go to the oldest tickets first (Core.Tickets).
+function CustomerService:_refreshTickets()
+	local list = {}
+	for _, g in self.Active do
+		if g.ticket then
+			table.insert(list, g)
+		end
+	end
+	table.sort(list, function(a, b)
+		return (a.ticket :: Configuration):GetAttribute("Seq")
+			< (b.ticket :: Configuration):GetAttribute("Seq")
+	end)
+	local ready = self.Kitchen:ReadyDishes()
+	for _, g in list do
+		local t = g.ticket :: Configuration
+		local frac = self:_barOf(g)
+		t:SetAttribute("State", Tickets.state(g.ticketDishes, g.orders, ready))
+		t:SetAttribute("Bar", frac)
+		t:SetAttribute(
+			"BarColor",
+			MOOD_COLORS[if g.infinite or frac > Look.MoodHappy
+				then 1
+				elseif frac > Look.MoodBored then 2
+				else 3]
+		)
+	end
+end
+
+--- The fraction the group's bar shows: patience, or while led whichever runs out first, patience or the lead time.
+function CustomerService:_barOf(g: Group): number
 	local frac = g.patience / g.patienceMax
-	if g.leader and not g.infinite then -- while led, the bar is whichever runs out first: patience or the lead time
+	if g.leader and not g.infinite then
 		frac = math.min(frac, math.max(0, g.leadUntil - os.clock()) / C.Customers.LeadSeconds)
 	end
+	return frac
+end
+
+function CustomerService:_refreshLabel(g: Group)
+	local label = g.label :: Configuration
+	local frac = self:_barOf(g)
 	-- mood shows as text colour (green, yellow, red) and as the guests' face and clip (regulars stay happy)
 	local m = if g.infinite
 			or g.stage == "Eating"
@@ -744,7 +876,10 @@ function CustomerService:_refreshLabel(g: Group)
 		end
 	end
 	World.setLabel(label, act, item, num)
-	label:SetAttribute("BarOnly", (queued or g.stage == "WaitFood") and item == nil)
+	label:SetAttribute(
+		"BarOnly",
+		(queued or g.stage == "Browse" or g.stage == "WaitFood") and item == nil
+	)
 	label:SetAttribute("Bar", if g.stage == "Eating" then nil else frac)
 	label:SetAttribute("BarColor", MOOD_COLORS[m])
 	if g.tableIndex then
@@ -772,6 +907,11 @@ function CustomerService:_tick(dt: number)
 				self:_pay(g)
 				continue
 			end
+		elseif g.stage == "Browse" then
+			-- choosing from the menu costs no patience; done, they ask to order with a full bar
+			if os.clock() >= g.browseUntil then
+				self:_setStage(g, "WaitOrder")
+			end
 		elseif g.leader and not g.infinite and os.clock() >= g.leadUntil then
 			self:_walkout(g) -- led round too long
 			continue
@@ -785,6 +925,7 @@ function CustomerService:_tick(dt: number)
 		self:_refreshLabel(g)
 	end
 	self._holdPlace = false
+	self:_refreshTickets()
 	if #self.Active ~= gone then
 		self:_placeLine()
 	end

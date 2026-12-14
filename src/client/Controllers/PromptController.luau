@@ -8,11 +8,14 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Knit = require(ReplicatedStorage.Packages.Knit)
 local Icons = require(ReplicatedStorage.Shared.Config.Icons)
 local Card = require(script.Parent.Parent.Ui.Card)
+local Look = require(ReplicatedStorage.Shared.Config.CustomerLook)
 
 local PromptController = Knit.CreateController({ Name = "PromptController" })
 
@@ -165,6 +168,7 @@ local function bind(
 			slim.gui.Enabled = only
 				and typeof(f) == "number"
 				and inst:GetAttribute("Hidden") ~= true
+				and inst:GetAttribute("Settling") ~= true
 			if typeof(f) == "number" then
 				slim.fill.Size = UDim2.fromScale(math.clamp(f, 0, 1), 1)
 			end
@@ -184,7 +188,13 @@ local function bind(
 			if typeof(col) == "Color3" then col else nil
 		)
 		local has = if needItem then (i ~= nil or n ~= nil) else (a ~= nil or i ~= nil)
-		card.root.Visible = has and inst:GetAttribute("Hidden") ~= true
+		local was = card.root.Visible
+		card.root.Visible = has
+			and inst:GetAttribute("Hidden") ~= true
+			and inst:GetAttribute("Settling") ~= true
+		if slim and card.root.Visible and not was and a ~= nil then
+			card.punch() -- a status that starts asking for something (seated guests done choosing: the order icon)
+		end
 	end
 	refresh()
 	return inst.AttributeChanged:Connect(refresh)
@@ -293,6 +303,81 @@ end
 
 local statuses: { [Instance]: () -> () } = {}
 
+-- seated guests all down on their stools: the bar pops up and refills from where it was while they followed, with a
+-- burst behind it (night-greet step 6, option A chosen 2026-12-14). Every frame it writes over the binding, which
+-- the server's patience ticks would otherwise reset mid-way.
+local function refill(holder: Instance, slim: Slim)
+	local from, to = holder:GetAttribute("BarFrom"), holder:GetAttribute("Bar")
+	if typeof(from) ~= "number" or typeof(to) ~= "number" or not slim.gui.Enabled then
+		return
+	end
+	local R = Look.Refill
+	local bb = slim.gui
+	local size = bb.Size
+	local function grow(k: number)
+		bb.Size =
+			UDim2.new(size.X.Scale * k, size.X.Offset * k, size.Y.Scale * k, size.Y.Offset * k)
+	end
+	local fromColor = holder:GetAttribute("BarFromColor")
+	local c0 = if typeof(fromColor) == "Color3" then fromColor else slim.fill.BackgroundColor3
+	local t0 = os.clock()
+	local burst: BillboardGui? = nil
+	local conn: RBXScriptConnection
+	conn = RunService.RenderStepped:Connect(function()
+		local t = os.clock() - t0
+		if not bb.Parent then
+			conn:Disconnect()
+			return
+		end
+		local p = math.clamp(t / R.Pop, 0, 1) -- 0.6 -> 1.15 -> 1
+		grow(
+			if p < 0.7
+				then R.PopFrom + (R.PopOver - R.PopFrom) * p / 0.7
+				else R.PopOver - (R.PopOver - 1) * (p - 0.7) / 0.3
+		)
+		local f = math.clamp((t - R.Pop) / R.Fill, 0, 1)
+		local e = 1 - (1 - f) ^ 2
+		local now, col = holder:GetAttribute("Bar"), holder:GetAttribute("BarColor")
+		local goal = if typeof(now) == "number" then now else to
+		slim.fill.Size = UDim2.fromScale(math.clamp(from + (goal - from) * e, 0, 1), 1)
+		slim.fill.BackgroundColor3 = c0:Lerp(if typeof(col) == "Color3" then col else c0, e)
+		if f >= R.BurstAt and not burst then
+			local b = Instance.new("BillboardGui")
+			b.Name = "RefillBurst"
+			b.Adornee = bb.Adornee
+			b.Size = UDim2.new(0, R.BurstPixels, 0, R.BurstPixels)
+			b.StudsOffset = bb.StudsOffset
+			b.MaxDistance = bb.MaxDistance
+			b.LightInfluence = 0
+			b.ResetOnSpawn = false
+			local img = Instance.new("ImageLabel")
+			img.BackgroundTransparency = 1
+			img.Image = Icons.Base .. "burst.png"
+			img.AnchorPoint = Vector2.new(0.5, 0.5)
+			img.Position = UDim2.fromScale(0.5, 0.5)
+			img.Size = UDim2.fromScale(0.2, 0.2)
+			img.Parent = b
+			b.Parent = gui
+			TweenService:Create(
+				img,
+				TweenInfo.new(R.BurstTime * 0.75),
+				{ Size = UDim2.fromScale(1, 1), Rotation = 40 }
+			):Play()
+			TweenService:Create(
+				img,
+				TweenInfo.new(R.BurstTime, Enum.EasingStyle.Sine),
+				{ ImageTransparency = 1 }
+			):Play()
+			task.delay(R.BurstTime, b.Destroy, b)
+			burst = b
+		end
+		if t >= R.Pop + R.Fill then
+			grow(1)
+			conn:Disconnect()
+		end
+	end)
+end
+
 local function addStatus(holder: Instance)
 	if statuses[holder] then
 		return
@@ -303,6 +388,11 @@ local function addStatus(holder: Instance)
 	bb.Name = "StatusTag"
 	local slim = slimBar(holder.Parent, lift)
 	local conn = bind(holder, Card.new(bb), false, slim)
+	local settled = holder:GetAttributeChangedSignal("Settling"):Connect(function()
+		if holder:GetAttribute("Settling") == false then
+			task.defer(refill, holder, slim) -- after the binding has shown the bar again
+		end
+	end)
 	-- a customer's anchor jumps straight to its next spot while the drawn guest walks there: ride on the drawn
 	-- model (ObjectValue "Drawn", same feet height) so the card and bar stay over the person (user 2026-12-13
 	-- "หลอดอารมณ์มันไม่ขึ้นตรงกับคน")
@@ -329,6 +419,7 @@ local function addStatus(holder: Instance)
 	slim.gui.Parent = gui
 	statuses[holder] = function()
 		conn:Disconnect()
+		settled:Disconnect()
 		if watch then
 			watch:Disconnect()
 		end

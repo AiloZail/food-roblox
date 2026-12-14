@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Knit = require(ReplicatedStorage.Packages.Knit)
+local Net = require(ReplicatedStorage.Shared.Net)
 local L = require(ReplicatedStorage.Shared.Config.Layout)
 local Look = require(ReplicatedStorage.Shared.Config.CustomerLook)
 local Arrange = require(ReplicatedStorage.Shared.Core.Arrange)
@@ -26,6 +27,11 @@ type Guest = {
 	model: Model,
 	anim: any,
 	legs: { Motor6D },
+	hips: Motor6D?, -- leaned while sitting down
+	arms: { Motor6D }, -- swung while sitting down
+	sitFrom: Vector3?, -- where the hop onto the stool started (beside it)
+	sitStart: number?, -- os.clock() when the hop started
+	sat: boolean?, -- the hop is done: sitting on the stool
 	legY: number, -- hip pivot height above the feet
 	pos: Vector3,
 	rot: CFrame,
@@ -42,6 +48,7 @@ type Guest = {
 	mark: Mark?, -- the cartoon mood mark beside the head (CustomerLook.MoodMarks)
 	baseSpeed: number, -- this guest's clip speed when not hurrying
 	lift: number, -- studs the model sits above g.pos this frame (seated guests sink onto the stool)
+	pivot: CFrame?, -- where the model was last pivoted
 	greetStart: number?, -- os.clock() when this guest's greeting starts (taken by the player: Look.Greet)
 	greetUntil: number?, -- os.clock() when it ends and the guest walks after the player
 	greetFace: CFrame?, -- facing toward the player who took the group
@@ -57,6 +64,8 @@ type Mark = {
 	sizes: { Vector3 },
 	base: { number }, -- each block's own transparency
 	phase: number,
+	sc: number, -- the scale the block sizes were last written at
+	cfs: { CFrame }, -- reused every frame for BulkMoveTo
 }
 
 local templates: { [string]: { model: Model, data: any, clips: any } } = {}
@@ -65,18 +74,27 @@ local guests: { [BasePart]: Guest } = {}
 local folder: Folder
 
 local spec = L.Shop :: any
+-- guests route round tables a little wider than their arrange footprint, to clear the stools
+local walkSpec = table.clone(spec)
+walkSpec.Sizes = table.clone(spec.Sizes)
+walkSpec.Sizes.Table = { Look.Sit.RouteTable, Look.Sit.RouteTable }
 local ENTRY = L.Shop.Entries.Dining -- top of the front steps
 local FLOOR = L.Shop.FloorY
 
--- the shop items as the server last published them
+-- the shop items as the server last published them, decoded again only when the Layout string changes
+local itemsRaw: string?, itemsCache: { Arrange.Item } = nil, {}
 local function shopItems(): { Arrange.Item }
 	local gs = ReplicatedStorage:FindFirstChild("GameState")
 	local raw = gs and gs:GetAttribute("Layout")
 	if typeof(raw) ~= "string" then
 		return {}
 	end
-	local ok, map = pcall(HttpService.JSONDecode, HttpService, raw)
-	return if ok and type(map) == "table" then Arrange.fromLayout(map) else {}
+	if raw ~= itemsRaw then
+		local ok, map = pcall(HttpService.JSONDecode, HttpService, raw)
+		itemsRaw, itemsCache =
+			raw, if ok and type(map) == "table" then Arrange.fromLayout(map) else {}
+	end
+	return itemsCache
 end
 
 local function template(kind: string)
@@ -98,14 +116,33 @@ local function template(kind: string)
 	return t
 end
 
+-- a seated guest walks to beside its stool (on the same hand at every seat, so one guest per corner), then hops on
+local function besideSeat(g: Guest): Vector3
+	local cf = g.anchor.CFrame
+	local wider = Look.StoolSize.X / 2 - Look.Sit.SideStoolHalf
+	return cf.Position + cf.RightVector * ((Look.Sit.Side[g.model.Name] or 2.6) + wider)
+end
+
 -- in the dining room the route goes round the tables; outside it the guest walks straight, via the front steps
 local function replan(g: Guest)
-	local target = g.anchor.Position
+	local seat = g.anchor:GetAttribute("Seated") == true and not g.anchor:GetAttribute("Leaving")
+	if seat and g.sat then
+		g.path = {} -- already on the stool
+		return
+	end
+	g.sat, g.sitStart, g.sitFrom = nil, nil, nil
+	local target = if seat then besideSeat(g) else g.anchor.Position
+	-- a seated guest's route ends behind the spot beside its stool, then steps straight in
+	local aim = if seat then target - g.anchor.CFrame.LookVector * Look.Sit.BackOut else target
 	local fromIn = Arrange.inZone(spec, "Dining", g.pos.X, g.pos.Z)
 	local toIn = Arrange.inZone(spec, "Dining", target.X, target.Z)
 	local path = {}
 	local function route(fx: number, fz: number, tx: number, tz: number)
-		local r = Arrange.path(spec, shopItems(), "Dining", fx, fz, tx, tz)
+		local r = Arrange.path(walkSpec, shopItems(), "Dining", fx, fz, tx, tz)
+		-- the wider tables can close a gap the arrange grid left open: then the route ends short of the goal
+		if #r < 4 or Vector2.new(r[#r - 3] - tx, r[#r - 2] - tz).Magnitude > 1.5 then
+			r = Arrange.path(spec, shopItems(), "Dining", fx, fz, tx, tz)
+		end
 		for i = 1, #r - 1, 2 do
 			table.insert(path, Vector3.new(r[i], FLOOR, r[i + 1]))
 		end
@@ -119,7 +156,7 @@ local function replan(g: Guest)
 		return
 	end
 	if fromIn and toIn then
-		route(g.pos.X, g.pos.Z, target.X, target.Z)
+		route(g.pos.X, g.pos.Z, aim.X, aim.Z)
 	elseif toIn then
 		-- via the foot of the steps, unless already on them: the route is replanned every time a led group's spot
 		-- moves, and sending someone halfway up back down each time left them stuck at the door (user 2026-12-13)
@@ -128,7 +165,7 @@ local function replan(g: Guest)
 		if not onSteps then
 			table.insert(path, Vector3.new(ENTRY[1], FLOOR, ENTRY[2] + Look.StepsOut))
 		end
-		route(ENTRY[1], ENTRY[2], target.X, target.Z)
+		route(ENTRY[1], ENTRY[2], aim.X, aim.Z)
 	elseif fromIn then
 		route(g.pos.X, g.pos.Z, ENTRY[1], ENTRY[2])
 		local foot = ENTRY[2] + Look.StepsOut
@@ -213,6 +250,8 @@ local function setMark(g: Guest, mood: string?)
 		sizes = {},
 		base = {},
 		phase = g.rng:NextNumber(0, 10),
+		sc = 1,
+		cfs = {},
 	}
 	local w = #rows[1]
 	local function block(off: Vector3, size: Vector3, color: Color3)
@@ -261,10 +300,14 @@ local function poseMark(g: Guest, t: number, cam: Vector3)
 	local feet = g.pos + Vector3.new(0, g.lift, 0)
 	local flat = Vector3.new(cam.X - feet.X, 0, cam.Z - feet.Z)
 	if flat.Magnitude > M.MaxDistance or flat.Magnitude < 1e-3 then
-		mark.folder.Parent = nil
+		if mark.folder.Parent then
+			mark.folder.Parent = nil
+		end
 		return
 	end
-	mark.folder.Parent = marksFolder
+	if mark.folder.Parent ~= marksFolder then
+		mark.folder.Parent = marksFolder
+	end
 	local spot = M.Spot[mark.mood]
 	local cf = CFrame.lookAt(feet, feet + flat)
 		* CFrame.new(spot.X, spot.Y, 0)
@@ -294,15 +337,23 @@ local function poseMark(g: Guest, t: number, cam: Vector3)
 			* CFrame.new(0, H.Bob * math.sin(u * H.BobHz), 0)
 			* CFrame.Angles(0, 0, math.rad(H.Spin * math.sin(u * H.SpinHz)))
 	end
-	local cfs = table.create(#mark.parts)
+	-- sizes are rewritten only when the scale moves visibly; the offsets use the same written scale so blocks stay joined
+	local resize = math.abs(sc - mark.sc) > 1e-3
+	if resize then
+		mark.sc = sc
+	end
+	sc = mark.sc
+	local cfs = mark.cfs
 	for i, p in mark.parts do
-		p.Size = mark.sizes[i] * sc
+		if resize then
+			p.Size = mark.sizes[i] * sc
+		end
 		cfs[i] = cf * CFrame.new(mark.offsets[i] * sc)
 		if mark.mood == "Bored" then
 			p.Transparency = mark.base[i] + (1 - mark.base[i]) * fade
 		end
 	end
-	workspace:BulkMoveTo(mark.parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+	workspace:BulkMoveTo(mark.parts, cfs, Enum.BulkMoveMode.FireCFrameChanged) -- the cheapest mode (no DontFire exists)
 end
 
 -- room for a big act: an act that swings past this kind's reach (Look.Huddle.ActReach) plays only when every other
@@ -441,10 +492,14 @@ local function add(anchor: Instance)
 	local start = anchor.CFrame
 	model:PivotTo(start)
 	model.Parent = folder
-	local legs = {}
+	local legs, arms, hips = {}, {}, nil
 	for _, m in (model:FindFirstChild("Joints") :: Folder):GetChildren() do
 		if string.sub(m.Name, 1, 4) == "leg." then
 			table.insert(legs, m :: Motor6D)
+		elseif m.Name == "arm.L" or m.Name == "arm.R" then
+			table.insert(arms, m :: Motor6D)
+		elseif m.Name == "hips" then
+			hips = m :: Motor6D
 		end
 	end
 	local legY = 0
@@ -458,6 +513,8 @@ local function add(anchor: Instance)
 		model = model,
 		anim = ModelAnimator.new(model, t.data, t.clips),
 		legs = legs,
+		hips = hips,
+		arms = arms,
 		legY = legY,
 		pos = start.Position,
 		rot = start.Rotation,
@@ -516,9 +573,51 @@ local function remove(anchor: Instance)
 	end
 end
 
+local function span(u: number, from: number, len: number): number
+	return math.clamp((u - from) / len, 0, 1)
+end
+
+local function ease(x: number): number
+	return x * x * (3 - 2 * x)
+end
+
+type Hop = { sit: number, lift: number, lean: number, arms: number }
+
+-- the hop from beside the stool onto it (Look.Sit): moves g.pos, returns the pose, nil once it is done
+local function hopStep(g: Guest): Hop?
+	local S = Look.Sit
+	local now = os.clock()
+	g.sitStart = g.sitStart or now
+	g.sitFrom = g.sitFrom or g.pos
+	local u = now - (g.sitStart :: number)
+	local c = span(u, 0, S.Crouch)
+	local h = span(u, S.Crouch, S.HopTime)
+	local b = span(u, S.Crouch + S.HopTime, S.Bounce)
+	local seat = g.anchor.Position
+	if b >= 1 then
+		g.sat, g.pos = true, seat
+		return nil
+	end
+	local top = Look.SeatHeight - g.legY + (S.Lift[g.model.Name] or 0)
+	g.pos = (g.sitFrom :: Vector3):Lerp(seat, ease(h))
+	local sit = ease(h)
+	local lean = S.CrouchLean * math.sin(c * math.pi) - S.LandLean * math.sin(b * math.pi)
+	return {
+		sit = sit,
+		lean = lean,
+		arms = S.HopArms * math.sin(h * math.pi) + S.LandArms * math.sin(b * math.pi),
+		lift = top * sit
+			+ math.sin(h * math.pi) * S.Hop
+			- math.sin(c * math.pi) * S.Dip * (1 - h)
+			+ math.sin(b * math.pi) * S.Squash
+			+ sit * S.LeanLift * math.abs(math.sin(math.rad(lean))),
+	}
+end
+
 local function step(g: Guest, dt: number)
 	local a = g.anchor
 	local seated = false
+	local hop: Hop? = nil
 	local nextPoint = g.path[1]
 	if greetStep(g) then
 		-- greeting the player who took the group: stand, face them, wai; the walk after them waits
@@ -601,20 +700,44 @@ local function step(g: Guest, dt: number)
 		g.rot = g.rot:Lerp(a.CFrame.Rotation, math.min(1, dt * Look.TurnSpeed))
 		local mood = a:GetAttribute("Mood")
 		seated = a:GetAttribute("Seated") == true
-		moodStep(g, if typeof(mood) == "string" then mood else "Happy", seated)
+		hop = if seated and not g.sat then hopStep(g) else nil
+		if hop then
+			play(g, "Idle")
+		else
+			moodStep(g, if typeof(mood) == "string" then mood else "Happy", seated)
+		end
 	end
 	g.anim:Step(dt)
 	local lift = 0
-	if seated then
-		-- hips onto the stool, legs forward (clips keep the upper body: wave, lean, fist, eat)
-		lift = Look.SeatHeight - g.legY
+	if hop then
+		local bend = CFrame.Angles(math.rad(Look.LegSitAngle * hop.sit), 0, 0)
+		for _, m in g.legs do
+			m.Transform = bend
+		end
+		if g.hips then
+			g.hips.Transform *= CFrame.Angles(math.rad(-hop.lean), 0, 0)
+		end
+		for _, m in g.arms do
+			m.Transform *= CFrame.Angles(math.rad(hop.arms), 0, 0)
+		end
+		lift = hop.lift
+	elseif seated then
+		-- hips onto the stool, legs forward (clips keep the upper body: wave, lean, fist, eat); lifted per kind so the
+		-- skirt, trousers, fur or shell rest on the stool top instead of inside it
+		lift = Look.SeatHeight - g.legY + (Look.Sit.Lift[g.model.Name] or 0)
 		local bend = CFrame.Angles(math.rad(Look.LegSitAngle), 0, 0)
 		for _, m in g.legs do
 			m.Transform = bend
 		end
 	end
 	g.lift = lift
-	g.model:PivotTo(CFrame.new(g.pos + Vector3.new(0, lift, 0)) * g.rot)
+	local pivot = CFrame.new(g.pos + Vector3.new(0, lift, 0)) * g.rot
+	-- PivotTo moves every part: standing and seated guests skip it (fuzzy: a rotation lerp never lands bit-exact;
+	-- compared with the last pivot applied, so slow drift still lands once it adds up)
+	if not (g.pivot and pivot:FuzzyEq(g.pivot, 1e-4)) then
+		g.pivot = pivot
+		g.model:PivotTo(pivot)
+	end
 end
 
 function CustomerController:KnitStart()
@@ -629,6 +752,44 @@ function CustomerController:KnitStart()
 	for _, a in CollectionService:GetTagged("Customer") do
 		add(a)
 	end
+	-- a table's bar waits (local attribute Settling on its Status) until every guest of it is down on its stool;
+	-- PromptController then pops it and refills it (night-greet step 6, option A chosen 2026-12-14)
+	local tables: { [number]: BasePart } = {}
+	local sat: RemoteEvent? = nil
+	task.spawn(function()
+		sat = Net.client("GuestsSat")
+	end)
+	local function settle()
+		local settling: { [number]: boolean } = {}
+		for anchor, g in guests do
+			local i = anchor:GetAttribute("Table")
+			if
+				typeof(i) == "number"
+				and anchor:GetAttribute("Seated")
+				and not anchor:GetAttribute("Leaving")
+			then
+				settling[i] = settling[i] or not g.sat
+			end
+		end
+		for i, on in settling do
+			local part = tables[i]
+			if not (part and part.Parent) then
+				for _, p in CollectionService:GetTagged("DiningTable") do
+					if p:IsA("BasePart") and p.Name == `Table{i}` then
+						tables[i] = p
+						part = p
+					end
+				end
+			end
+			local h = part and part:FindFirstChild("Status")
+			if h and (h:GetAttribute("Settling") == true) ~= on then
+				h:SetAttribute("Settling", on)
+				if not on and sat then
+					sat:FireServer(i) -- the server counts it only from whoever sat them down
+				end
+			end
+		end
+	end
 	RunService.Heartbeat:Connect(function(dt)
 		local t, cam = os.clock(), workspace.CurrentCamera.CFrame.Position
 		for _, g in guests do
@@ -637,6 +798,7 @@ function CustomerController:KnitStart()
 				poseMark(g, t, cam)
 			end
 		end
+		settle()
 	end)
 end
 
