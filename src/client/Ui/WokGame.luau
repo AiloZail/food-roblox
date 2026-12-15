@@ -5,6 +5,7 @@
 -- One per stove, drawn for everyone; the plate, bottle and glow only in this player's close-up (`focus`).
 -- The server keeps the pan (Core.Wok, KitchenService:_wokAction); what we do shows at once and its answer follows.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -26,6 +27,7 @@ export type Game = {
 	frame: CFrame, -- the burner's top, z toward the cook
 	view: WokFood.View,
 	sauce: Model,
+	shelf: CFrame, -- its place in the condiment rack
 	fire: Fire,
 	smoke: Smoke,
 	plate: PrepPlate.Plate?, -- in the close-up
@@ -57,7 +59,7 @@ function WokGame.new(part: BasePart, _toward: Vector3?, send: Send): Game
 	local smoke = Instance.new("Smoke")
 	smoke.Enabled, smoke.Size, smoke.RiseVelocity, smoke.Color = false, 0.4, 4, W.SmokeColor
 	smoke.Parent = anchor
-	local sauce = Pieces.prop("OysterSauce")
+	local sauce = Pieces.piece("SpiceRack", "oyster")
 	local view = WokFood.new()
 	view.through = part
 	return {
@@ -65,6 +67,7 @@ function WokGame.new(part: BasePart, _toward: Vector3?, send: Send): Game
 		frame = frame,
 		view = view,
 		sauce = sauce,
+		shelf = sauce:GetPivot(), -- as built, with the rack at the origin
 		fire = fire,
 		smoke = smoke,
 		plate = nil,
@@ -106,6 +109,11 @@ local function try(g: Game, pan: Wok.Pan, action: string, speed: number?)
 	g.send(action, speed)
 end
 
+-- can the sauce be poured: the rack stands beside the stove, or the bottle was fetched
+local function sauceHere(g: Game): boolean
+	return g.part:GetAttribute("Rack") ~= nil or player:GetAttribute("Bottle") == true
+end
+
 local function plateCF(): CFrame
 	return workspace.CurrentCamera.CFrame * W.PlateAt
 end
@@ -126,7 +134,11 @@ function WokGame.down(g: Game, screen: Vector2): string?
 		return nil
 	end
 	local kind = nil
-	if want == "Sauce" and Pieces.reach(g.sauce:GetBoundingBox().Position, screen) < W.Grab then
+	if
+		want == "Sauce"
+		and sauceHere(g)
+		and Pieces.reach(g.sauce:GetBoundingBox().Position, screen) < W.Grab
+	then
 		if os.clock() - g.pourAt > W.PourTime then
 			g.pourAt = os.clock()
 			task.delay(W.PourTime / 2, function()
@@ -265,13 +277,25 @@ function WokGame.step(g: Game, dt: number)
 	-- the bottle tips over the wok and back
 	local u = math.clamp((os.clock() - g.pourAt) / W.PourTime, 0, 1)
 	local tip = if u < 1 then math.sin(u * math.pi) ^ 0.5 else 0
-	g.sauce.Parent = if g.part.CanQuery then workspace.CurrentCamera else nil
-	g.sauce:PivotTo(
-		(g.frame * CFrame.new(W.SauceAt)):Lerp(
-			g.frame * CFrame.new(W.SaucePour) * CFrame.Angles(0, 0, -W.SauceTip),
-			tip
-		)
-	)
+	local rack = CollectionService:GetTagged("SpiceRack")[1] :: Model?
+	local side = g.part:GetAttribute("Rack") :: number?
+	local turn = CFrame.Angles(0, math.pi, 0) -- the label to the cook
+	local home = if rack then rack:GetPivot() * g.shelf else nil
+	if player:GetAttribute("Bottle") == true then
+		home = if g.plate
+			then g.frame * CFrame.new(W.SauceAt) * turn
+			else workspace.CurrentCamera.CFrame * W.SauceHand
+	end
+	g.sauce.Parent = if g.part.CanQuery and home then workspace.CurrentCamera else nil
+	if home then
+		local s = if side == 1 and player:GetAttribute("Bottle") ~= true then -1 else 1
+		local pour = g.frame
+			* CFrame.new(W.SaucePour * Vector3.new(s, 1, 1))
+			* CFrame.Angles(0, 0, -W.SauceTip * s)
+			* turn
+		local out = if side then math.sin(tip * math.pi) * W.SauceOut else 0
+		g.sauce:PivotTo(home:Lerp(pour, tip) + g.frame.ZVector * out)
+	end
 	-- the close-up's own things
 	local plate = g.plate
 	if plate then
@@ -294,7 +318,7 @@ function WokGame.step(g: Game, dt: number)
 		)
 		local on: Instance? = g.view.pan
 		if next == "Sauce" then
-			on = g.sauce
+			on = if sauceHere(g) then g.sauce else nil
 		elseif next and next ~= "Toss" then
 			on = if table.find(list, next) then plate.heaps[next].model else nil
 		end
@@ -315,6 +339,9 @@ function WokGame.guide(g: Game)
 	elseif next == "Toss" then
 		Guide.flick(handle)
 	elseif next == "Sauce" then
+		if not sauceHere(g) then
+			return
+		end
 		Guide.tap(g.sauce:GetBoundingBox().Position)
 	elseif g.press and g.press.kind == next then
 		Guide.tap(middle)

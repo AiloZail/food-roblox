@@ -112,6 +112,13 @@ function ArrangeService:_wanted(): { string }
 	if self.Run:Tier("WokBurner") > 0 then
 		table.insert(ids, "Wok")
 	end
+	local soup = self.Run.Run.known.TomYumGoong
+	if soup then
+		table.insert(ids, "Pot")
+	end
+	if soup or self.Run:Tier("WokBurner") > 0 then
+		table.insert(ids, "SpiceRack")
+	end
 	return ids
 end
 

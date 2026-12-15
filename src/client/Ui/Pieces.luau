@@ -35,7 +35,7 @@ function Pieces.prop(name: string): Model
 	return m
 end
 
---- One bone of a model as its own model; its pivot is the bone's head, upright as built. Under the camera.
+--- One bone of a model as its own model; its pivot is the bone's head (or KitchenLook.PiecePivot), upright as built. Under the camera.
 function Pieces.piece(name: string, bone: string): Model
 	if not split[name] then
 		local list: { [string]: Model } = {}
@@ -66,6 +66,9 @@ function Pieces.piece(name: string, bone: string): Model
 			b.CastShadow = false
 			b.Parent = m
 		end
+		for of, cf in KitchenLook.PiecePivot[name] or {} do
+			(list[of].PrimaryPart :: BasePart).PivotOffset = cf
+		end
 		split[name] = list
 	end
 	local m = split[name][bone]:Clone()
@@ -78,6 +81,15 @@ function Pieces.strip(m: Model, bone: string)
 	for _, b in m:GetChildren() do
 		if b:IsA("BasePart") and boneOf(b) == bone then
 			b:Destroy()
+		end
+	end
+end
+
+--- Hide (or show again) `bone` of a model the server built, on this client.
+function Pieces.hide(m: Model, bone: string, on: boolean)
+	for _, b in m:GetChildren() do
+		if b:IsA("BasePart") and boneOf(b) == bone then
+			b.LocalTransparencyModifier = if on then 1 else 0
 		end
 	end
 end
@@ -125,8 +137,11 @@ function Pieces.paint(m: Model, from: { [string]: string }?, to: { [string]: str
 	for _, b in m:GetChildren() do
 		local raw = b:GetAttribute("Raw")
 		if b:IsA("BasePart") and raw then
-			local a = if from and from[b.Name] then Color3.fromHex(from[b.Name]) else raw
-			local c = if to and to[b.Name] then Color3.fromHex(to[b.Name]) else raw
+			local code = string.sub(b.Name, 1, -2) -- PrawnRaw's part names end in a side letter
+			local old = from and (from[b.Name] or from[code])
+			local new = to and (to[b.Name] or to[code])
+			local a = if old then Color3.fromHex(old) else raw
+			local c = if new then Color3.fromHex(new) else raw
 			b.Color = (a :: Color3):Lerp(c :: Color3, t)
 		end
 	end

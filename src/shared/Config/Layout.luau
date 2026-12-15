@@ -143,6 +143,7 @@ return {
 			Table = { 12, 12 },
 			Grill = { 6, 4 }, -- the Grill model, 5.45 x 3.47
 			Wok = { 4, 4 }, -- the WokStove model, 3.91 x 3.2
+			Pot = { 4, 4 }, -- the same stove with the soup pot on it
 			Trash = { 3, 3 },
 			Fridge = { 5, 5 }, -- the two-door Fridge model, 4.14 x 4.81
 			LuckyCat = { 3, 3 }, -- the waving cat on its stand (approved design/refs/greet/luckycat-A.jpg)
@@ -150,17 +151,20 @@ return {
 			Board = { 7, 4 }, -- skewer the prawns
 			PlateStation = { 7, 4 }, -- the cooked skewer goes onto a plate
 			RiceCooker = { 7, 4 }, -- steamed rice onto its own plate
+			SpiceRack = { 7, 4 }, -- the condiments, on their own counter
 		},
 		ZoneOf = {
 			Table = "Dining",
 			Grill = "Kitchen",
 			Wok = "Kitchen",
+			Pot = "Kitchen",
 			Trash = "Kitchen",
 			Fridge = "Kitchen",
 			LuckyCat = "Kitchen", -- it tells the cook guests have come in, so it stands where the cook looks
 			Board = "Kitchen",
 			PlateStation = "Kitchen",
 			RiceCooker = "Kitchen",
+			SpiceRack = "Kitchen",
 		},
 		-- warm PointLight in every lantern panel (LT boxes wider than MinSize): the roof keeps the sky out
 		Lamp = { Range = 18, Brightness = 1.8, MinSize = 0.4, Color = { 255, 205, 130 } },
@@ -180,25 +184,31 @@ return {
 			-- kitchen, layout A (design/kitchen-steps.md): back row = prep (fridge, board), front row by the hatch = fire and
 			-- plates; only a starting point, the player moves everything
 			Fridge = { -61, -23.5, 2 }, -- doors to the room
-			Board = { -44, -24.8, 2 }, -- the counter's front to the room (user 2026-12-15 "โต๊ะหันกลับด้าน")
+			Board = { -48, -24.8, 2 }, -- the counter's front to the room (user 2026-12-15 "โต๊ะหันกลับด้าน")
 			PlateStation = { -29, -8.8, 0 }, -- right of the hatch
-			RiceCooker = { -53, -24.8, 2 }, -- between the fridge and the board
+			RiceCooker = { -55, -24.8, 2 }, -- between the fridge and the board
 			Grill1 = { -22, -8.8, 0 },
 			Grill2 = { -19.1, -14, 1 }, -- along the right wall
 			Grill3 = { -19.1, -20.5, 1 },
 			Grill4 = { -61.5, -8.8, 0 }, -- left of the kitchen door
-			Wok = { -36, -24.7, 2 }, -- knobs to the room, like the board beside it
+			Wok = { -42.4, -24.7, 2 }, -- knobs to the room, like the board beside it
+			SpiceRack = { -36.8, -24.8, 2 }, -- right of the wok, in its reach
+			Pot = { -31.2, -24.7, 2 }, -- right of the rack; the back door stays clear
 			Trash = { -48.3, -8.4, 0 }, -- between the kitchen door and the hatch
 			-- in front of the back door, where the cook sees it from the grills
 			LuckyCat = { -28, -21, 1 },
 		},
 		Lab = { -41, 2.7, -16 }, -- Studio only: where the kitchen lab puts the cook (middle of the room)
+		-- the condiment rack (Core.Rack): how far it slides along its counter from the middle, how far back it stands; from the
+		-- stove it is reached this far sideways and front to back (middle to middle)
+		Rack = { Slide = 1.8, Back = 1.1, Reach = 5, Deep = 1.5 },
 		CounterTop = 3.72, -- the Counter model's top above the floor (Board, PlateStation stand on it)
 		-- stations drawn with their real model: an invisible box of the model's size carries the prompt and collides,
 		-- the model stands on the floor at the item's spot (sizes measured from the built models, studs)
 		Bodies = {
 			CharcoalGrill = { Model = "Grill", Size = { 5.4, 3.6, 3.4 } }, -- the skewer lies on its top
 			Wok = { Model = "WokStove", Size = { 3.9, 4.5, 3.2 } },
+			Pot = { Model = "WokStove", Size = { 3.9, 4.5, 3.2 } }, -- its wok taken off (KitchenService:_newSlot)
 			Trash = { Model = "TrashBin", Size = { 2, 3.3, 1.8 } },
 			Fridge = { Model = "Fridge", Size = { 4.1, 6.8, 4.8 } }, -- opens -Z (model front)
 		} :: { [string]: { Model: string, Size: { number } } },

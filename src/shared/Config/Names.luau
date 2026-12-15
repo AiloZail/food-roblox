@@ -17,6 +17,7 @@ return {
 	RiceCooker = "หม้อหุงข้าว",
 	CharcoalGrill = "เตาถ่าน",
 	Wok = "เตาผัด",
+	Pot = "หม้อต้ม",
 	WokBurner = "เตาผัด",
 	CharcoalGrillExtra = "เตาถ่านช่องเพิ่ม",
 	RiceCookerBig = "หม้อหุงข้าวใหญ่",

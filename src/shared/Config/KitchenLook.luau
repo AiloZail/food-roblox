@@ -2,6 +2,8 @@
 -- How the grilled prawn skewer looks in the real kitchen (design/kitchen-port.md), taken from the kitchen lab
 -- (design/mock/skewer_play_lab.client.luau, prawn_cook_lab.luau).
 
+local GRIP = CFrame.Angles(math.pi / 2, 0, 0) -- a hand pointing ahead, palm inward
+
 local KitchenLook = {
 	-- cooked / burnt colour per part code (the prawn's part name without its side letter P/N), picked from
 	-- design/refs/food/states-2-prawn-fish.jpg; raw is the model's own colour
@@ -31,6 +33,11 @@ local KitchenLook = {
 		AN = "3c271d",
 		AD = "201510",
 	} :: { [string]: string },
+	-- where a bone's loose piece turns and lies (Ui/Pieces.piece), from the bone's own head: the prawn's head by its
+	-- underside, nose to +X
+	PiecePivot = {
+		PrawnRaw = { body = CFrame.new(0, -0.25, -0.25) * CFrame.Angles(0, math.pi / 2, 0) },
+	} :: { [string]: { [string]: CFrame } },
 	Curl = { abd1 = 16, abd2 = 22, abd3 = 26, fan = 14 } :: { [string]: number }, -- degrees, a prawn bent for the skewer
 	PrawnX = { -1.0, -0.2, 0.6 }, -- along the skewer from its pivot (tip end -1.30, handle end 1.37)
 	BoardTop = 0.62, -- the Board model's cutting surface above the counter top
@@ -50,6 +57,56 @@ local KitchenLook = {
 		Step = 0.85,
 		Room = Vector3.new(0.95, 0.8, 0.95), -- each is scaled down to fit this
 	},
+	-- finished dishes in the hands (Ui/HeldView), camera space: one alone, or two and three in a row on the steel tray
+	HandDishes = {
+		At = CFrame.new(0.95, -1.15, -2.3) * CFrame.Angles(0.45, 0, 0),
+		Scale = 0.5,
+		TrayAt = CFrame.new(0.3, -1.6, -3) * CFrame.Angles(0.45, 0, 0),
+		TrayDish = 0.36,
+		TrayStep = 0.95,
+		TrayLift = 0.2,
+	},
+	-- what others see a player carry (✅ design/prompts/42-carry-pose.md: the tray as B, the rest as A): each thing in the
+	-- root part's space of a body of normal size, and where the hands hold it: R, L, or on both sides of it, Half its
+	-- width away (Ui/HeldView works out the width of what varies). Scale: next to the same thing in your own view, so
+	-- that all of them are 1.2 to 1.6 times the real thing beside a body (user 2026-12-16)
+	Others = {
+		Items = { At = CFrame.new(0, -0.05, -1.2), Half = 0.35, Palm = 0, Lift = -0.35 }, -- the hands under the outer ones
+		Dish = { At = CFrame.new(0, -0.35, -1.2), Scale = 1.15 },
+		Prep = { At = CFrame.new(0, -0.2, -1.2), Scale = 0.88 },
+		Fish = { At = CFrame.new(0, -0.1, -1.1), Scale = 0.57, Half = 0.45 },
+		Skewer = {
+			Scale = 0.61,
+			At = CFrame.fromMatrix(
+				Vector3.new(-0.11, 0.34, -1.2),
+				Vector3.new(0.45, -0.88, 0.15).Unit,
+				Vector3.new(0, 0.168, 0.986).Unit
+			), -- leaning away from the face
+			R = CFrame.new(0.5, -0.25, -1.05) * GRIP,
+			L = CFrame.new(-0.15, -0.25, -1.05) * GRIP,
+		},
+		BasilPan = { -- the handle to the right and back
+			Scale = 0.89,
+			At = CFrame.new(-0.15, -0.35, -1.4) * CFrame.Angles(0, math.pi / 2 - 0.4, 0),
+			R = CFrame.new(0.95, 0, -0.93) * GRIP,
+			L = CFrame.new(-1.15, -0.1, -1.2) * GRIP,
+		},
+		Tray = { -- on one flat hand beside the head
+			Scale = 0.8,
+			At = CFrame.new(1.8, 1.25, -0.35) * CFrame.Angles(0, math.pi / 2, 0),
+			R = CFrame.new(1.8, 1.08, -0.35) * CFrame.Angles(math.pi, 0, 0),
+		},
+		Bottle = { -- standing on the left hand
+			Scale = 0.85,
+			At = CFrame.new(-1.3, 0, -1.2) * CFrame.Angles(0, math.pi, 0),
+			L = CFrame.new(-1.3, -0.3, -1.1) * GRIP,
+		},
+		Grip = GRIP,
+		Palm = 0.3, -- from the edge of a thing to the middle of the hand
+		Lift = 0.1, -- the hands this far above the bottom of it
+		Pole = Vector3.new(3, -2, 0.5), -- the elbows bend toward this (right arm)
+		ArmSeconds = 0.15, -- for the arms to come up or go down
+	} :: any,
 	-- Fridge model space (studs, front = -Z): four levels top to bottom, two items each
 	FridgeEye = Vector3.new(0, 6.1, -6.2), -- above the top shelf: flat items on the high rows show their tops
 	FridgeLook = Vector3.new(0, 3.5, 0),
@@ -304,6 +361,7 @@ local KitchenLook = {
 			ZoomUp = 3.5, -- the close-up camera from that floor: up, back, and where it looks
 			ZoomBack = 4.2,
 			ZoomLook = Vector3.new(-0.5, 0.2, 0.5),
+			RackLook = 0.9, -- with the condiment rack beside the stove: the camera this much to its side
 			PlateAt = CFrame.new(-2.2, -1.15, -4.5) * CFrame.Angles(0.75, 0, 0), -- the prep plate, camera space
 			HandleHigh = 0.6,
 			Grab = 0.12, -- screen heights
@@ -318,11 +376,14 @@ local KitchenLook = {
 			PullSide = 4,
 			PullTilt = 1.6, -- radians per screen height
 			GuessSeconds = 0.8, -- trust our own toss this long before the server's word
-			-- the sauce bottle on the stove's front corner, its way over the wok
+			-- the sauce bottle: off the rack beside the stove, or fetched (in the hand, camera space, then on the stove's
+			-- front corner); its way over the wok (to the right; mirrored from the right), out past the rack's rail
 			SauceAt = Vector3.new(-1.3, -0.42, 1.05),
+			SauceHand = CFrame.new(-1.3, -1.55, -2.8) * CFrame.Angles(0, math.pi, 0),
+			SauceOut = 1.1,
 			SaucePour = Vector3.new(-0.9, 1.6, -0.3),
 			SauceTip = 2.2,
-			PourTime = 0.8,
+			PourTime = 1,
 			Flame = 6, -- the burst when the food is tossed
 			FlameHeat = 14,
 			FlameDown = -0.3,
@@ -354,6 +415,255 @@ local KitchenLook = {
 		},
 	},
 	-- scooping rice (Ui/RiceGame): studs from the cooker's foot, z toward the cook
+	-- tom yum goong (models/tomyumbits.py, tomyumpot.py, tomyumdish.py)
+	TomYum = {
+		-- cooked colours by part code (COOK in models/tomyumkit.py)
+		Cook = {
+			prawn = { P1 = "ec6038", P2 = "f0764e", PW = "f8e4d2", PT = "d8341f" },
+			ruined = { P1 = "d9a898", P2 = "c99484", PW = "e6ccc0", PT = "b06a58" },
+			head = { -- the shells, then PrawnRaw's own codes (without their side letter)
+				H1 = "e04a24",
+				H2 = "ee6c3c",
+				B1 = "e04a24",
+				B2 = "ee6c3c",
+				B3 = "c23c1c",
+				BK = "8a2a14",
+				SP = "b83418",
+				LG = "ee6c3c",
+				LJ = "e04a24",
+				AN = "ee6c3c",
+				AD = "b83418",
+			},
+		} :: { [string]: { [string]: string } },
+		-- on the board, board space: the prawns lie across it in rows, heads to -X; then the lemongrass, a stalk per row
+		Board = {
+			Rows = { -0.55, 0, 0.55 },
+			PrawnX = 0.1,
+			HeadX = -0.5,
+			HeadHigh = 0.2,
+			BodyX = 0.35,
+			BodyTurn = 0.4,
+			Pull = 0.7, -- a head dragged this far comes off
+			Give = 0.25, -- until then the prawn follows this much
+			Lift = 0.45,
+			HeadPile = Vector2.new(-2.1, 0.5),
+			BodyPile = Vector2.new(1.75, 0.45),
+			PileStep = 0.6,
+			PileHigh = -0.6, -- on the counter beside the board
+			StalkScale = 0.6,
+			Beat = { Period = 0.75, Window = 0.15 }, -- Core.Beat, seconds
+			PoundTime = 0.16,
+			PestleHigh = 0.5,
+			PestleFloor = 0.05,
+			Grab = 0.14, -- screen heights
+			TakeHalf = Vector2.new(1.5, 0.9),
+			-- ready beside the board (no bone: the whole model; y above the counter)
+			Rest = {
+				{ model = "TomYumBits", bone = "jar", x = -2.6, z = -0.9 },
+				{ model = "TomYumBits", bone = "spoon", x = -2.6, z = -0.9, y = 0.5 },
+				{ model = "TomYumBits", bone = "can", x = -1.75, z = -1.1 },
+				{ model = "TomYumBits", bone = "half1", x = 2.1, z = -0.75, turn = 0.3, y = 0.03 },
+				{ model = "TomYumBits", bone = "half2", x = 2.6, z = -0.6, turn = -0.4, y = 0.03 },
+				{ model = "TomYumBits", bone = "slice1", x = 1.7, z = -1.2 },
+				{ model = "TomYumBits", bone = "slice2", x = 2.1, z = -1.3 },
+				{ model = "TomYumBits", bone = "leaf", x = 2.75, z = -1.2, turn = 0.5, y = 0.03 },
+				{ model = "Limes", bone = "half", x = 2.75, z = 0.4, scale = 0.8 },
+				{ model = "ChiliPile", x = 2.8, z = 1.15, scale = 0.6 },
+			} :: {
+				{
+					model: string,
+					bone: string?,
+					x: number,
+					z: number,
+					y: number?,
+					turn: number?,
+					scale: number?,
+				}
+			},
+		},
+		-- the prep plate: each step's pieces {bone, x, y, z, turn, scale, model when not TomYumBits} on it
+		Prep = {
+			Scale = 2,
+			Model = "TomYumBits",
+			HandAt = CFrame.new(0.95, -1.02, -2) * CFrame.Angles(0.55, 0, 0), -- camera space
+			Lay = {
+				Heads = {
+					{ "body", -0.3, 0.3, 0.9, 0.2, 0.8, "PrawnRaw" },
+					{ "body", -0.4, 0.3, 0.58, 0.1, 0.8, "PrawnRaw" },
+					{ "shell1", 0.15, 0.3, 1.1, 0.5, 0.75 },
+				},
+				Herbs = {
+					{ "piece1", -1.0, 0.3, -0.1, 0.2, 0.8 },
+					{ "piece2", -0.75, 0.34, -0.1, 0, 0.8 },
+					{ "slice1", -0.95, 0.4, -0.35, 0, 0.8 },
+					{ "leaf", -0.7, 0.42, 0, 0.6, 0.8 },
+				},
+				Paste = {
+					{ "jar", -0.35, 0.3, -0.75, 0, 0.8 },
+					{ "spoon", -0.35, 0.7, -0.75, 0, 0.8 },
+					{ "bit1", 0, 0.32, -0.55, 0, 1, "BasilFood" }, -- bruised fresh chilli
+					{ "bit3", 0.08, 0.32, -0.8, 1, 1, "BasilFood" },
+				},
+				Mushroom = {
+					{ "half1", 0.05, 0.3, -0.15, 0.4, 0.8 },
+					{ "half2", 0.4, 0.3, 0, -0.4, 0.8 },
+				},
+				Prawn = {
+					{ "body", 0.35, 0.3, 0.75, 0, 0.8 },
+					{ "body", 0.85, 0.3, 0.6, 1, 0.8 },
+					{ "body", 0.6, 0.45, 0.45, 2.4, 0.8 },
+				},
+				Milk = { { "can", 0.45, 0.3, -0.8, 0, 0.8 } },
+				Lime = { { "half", 1.05, 0.3, -0.1, 0.3, 0.7, "Limes" } },
+			} :: { [string]: { { any } } },
+		},
+		-- on the stove, the pot's frame: its floor on the burner, z toward the cook
+		Pot = {
+			Floor = -0.54, -- below the top of the stove's box
+			ZoomUp = 4.4,
+			ZoomBack = 4.2,
+			ZoomLook = Vector3.new(0, 0.35, 0.55),
+			PlateScale = 0.7, -- small and near: it would sink into the counter
+			PlateAt = CFrame.new(-1.72, -0.95, -4) * CFrame.Angles(0.75, 0, 0), -- the prep plate, camera space
+			SideAt = CFrame.new(2.45, -1.3, -4.8) * CFrame.Angles(0.75, 0, 0), -- what the ladle fills
+			Water = {
+				Clear = Color3.fromRGB(143, 196, 212),
+				Stock = Color3.fromRGB(224, 154, 82),
+				Red = Color3.fromRGB(200, 64, 28),
+				Cream = Color3.fromRGB(232, 100, 42),
+				Ruin = Color3.fromRGB(168, 116, 60),
+			},
+			WaterSpeed = 2.5,
+			Swirl = 0.25, -- the surface's light streaks, share of white
+			SoupHigh = 0.7, -- the surface pieces' pivot, as built
+			Top = 0.74,
+			-- what floats in it, from the step it goes in at to the step that takes it out; set: its cooked colours
+			Floats = {
+				{
+					bone = "body",
+					model = "PrawnRaw",
+					x = -0.4,
+					z = -0.5,
+					turn = 0.3,
+					from = "Heads",
+					to = "Scoop",
+					set = "head",
+				},
+				{
+					bone = "body",
+					model = "PrawnRaw",
+					x = 0.45,
+					z = 0.45,
+					turn = 3.5,
+					from = "Heads",
+					to = "Scoop",
+					set = "head",
+				},
+				{
+					bone = "body",
+					model = "PrawnRaw",
+					x = -0.35,
+					z = 0.3,
+					turn = 0,
+					from = "Heads",
+					to = "Scoop",
+					set = "head",
+				},
+				{
+					bone = "shell1",
+					x = 0.55,
+					z = -0.3,
+					turn = 0.4,
+					from = "Heads",
+					to = "Scoop",
+					set = "head",
+				},
+				{
+					bone = "shell2",
+					x = 0.15,
+					z = -0.8,
+					turn = 1.2,
+					from = "Heads",
+					to = "Scoop",
+					set = "head",
+				},
+				{
+					bone = "shell1",
+					x = 0.1,
+					z = 0.85,
+					turn = 2,
+					from = "Heads",
+					to = "Scoop",
+					set = "head",
+				},
+				{ bone = "piece1", x = -0.85, z = 0.1, turn = 0.3, from = "Herbs" },
+				{ bone = "slice1", x = 0.1, z = -0.35, turn = 0, from = "Herbs" },
+				{ bone = "leaf", x = 0.75, z = -0.75, turn = 0.9, from = "Herbs" },
+				{ bone = "piece2", x = -0.05, z = 0.95, turn = 1.7, from = "Herbs" },
+				{ bone = "slice2", x = 0.95, z = 0.1, turn = 0, from = "Herbs" },
+				{ bone = "torn1", x = -0.6, z = -0.75, turn = 2.2, from = "Herbs" },
+				{ bone = "half1", x = -0.2, z = -0.8, turn = 0.3, from = "Mushroom" },
+				{ bone = "half2", x = 0.3, z = -0.85, turn = -0.3, from = "Mushroom" },
+				{ bone = "half1", x = -0.45, z = -0.3, turn = 1.2, from = "Mushroom" },
+				{ bone = "body", x = -0.45, z = 0.45, turn = 0.5, from = "Prawn", set = "prawn" },
+				{ bone = "body", x = 0.5, z = 0.5, turn = 2.6, from = "Prawn", set = "prawn" },
+				{ bone = "body", x = 0.5, z = -0.25, turn = 4.4, from = "Prawn", set = "prawn" },
+			} :: {
+				{
+					bone: string,
+					model: string?, -- TomYumBits when nil
+					x: number,
+					z: number,
+					turn: number,
+					from: string,
+					to: string?,
+					set: string?,
+				}
+			},
+			FoodScale = 0.75,
+			RuinScale = 0.65, -- shrunken prawns
+			DropHigh = 1.2,
+			DropSeconds = 0.35,
+			Bob = 0.04,
+			BobSpeed = 5,
+			Froth = 0.4, -- the heads' froth, share of full foam
+			FoamFrom = 0.8,
+			FoamRise = 0.3,
+			Flame = 3,
+			FlameColor = Color3.fromRGB(70, 130, 255),
+			FlameTip = Color3.fromRGB(150, 200, 255),
+			FlameDown = -0.25,
+			SteamHigh = 1.2,
+			SteamOpacity = 0.06,
+			KnobAt = Vector3.new(0.95, -0.9, 1.62), -- over the stove's own right knob
+			KnobOn = math.pi / 2,
+			Grab = 0.12, -- screen heights, as the next two
+			GrabPot = 0.26,
+			SideReach = 0.24,
+			CarryHigh = 1.5,
+			DropReach = 1.5, -- let go this near the middle: it goes in
+			GuessSeconds = 0.8, -- trust our own step this long before the server's word
+			BottleAt = Vector3.new(1.35, 0.05, 1.3), -- the fish sauce, right front of the stove
+			PourAt = Vector3.new(0.9, 2.1, 0),
+			PourTip = 2.2,
+			PourTime = 1,
+			Ladles = 3, -- ladlefuls to lift the heads out, and to serve
+			LadleRest = Vector3.new(0.7, 0.95, 0.1),
+			LadleTurn = CFrame.Angles(0, math.pi * 0.85, 0) * CFrame.Angles(0, 0, -0.5),
+			LadleScale = 0.7,
+			LoadAt = Vector3.new(0, 0.28, 0),
+			LoadScale = 0.6,
+			BinScale = 1.4,
+			BinnedAt = {
+				Vector3.new(-0.2, 0.25, -0.3),
+				Vector3.new(0.15, 0.3, 0.3),
+				Vector3.new(0.1, 0.5, 0),
+			},
+			BrothHigh = 0.7, -- the served soup's pivot, as built
+			BrothLow = 0.1, -- lower by this before it is full
+			ShowSeconds = 0.6,
+		},
+	},
 	Rice = {
 		Pot = Vector3.new(0, 1, 0.25), -- the paddle in the open cooker
 		Grab = 0.25, -- screen heights

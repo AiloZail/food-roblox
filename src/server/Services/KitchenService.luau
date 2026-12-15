@@ -12,6 +12,8 @@ local L = require(ReplicatedStorage.Shared.Config.Layout)
 local Names = require(ReplicatedStorage.Shared.Config.Names)
 local Grill = require(ReplicatedStorage.Shared.Core.Grill)
 local Recipes = require(ReplicatedStorage.Shared.Core.Recipes)
+local Rack = require(ReplicatedStorage.Shared.Core.Rack)
+local Pot = require(ReplicatedStorage.Shared.Core.Pot)
 local Wok = require(ReplicatedStorage.Shared.Core.Wok)
 local Net = require(ReplicatedStorage.Shared.Net)
 local World = require(script.Parent.Parent.Lib.World)
@@ -34,6 +36,7 @@ type Slot = {
 	enabled: boolean,
 	skewer: Skewer?, -- the food on this grill slot (design/kitchen-port.md)
 	pan: Wok.Pan?, -- the wok: what is in it (nil = empty), and since when it was last tossed (os.clock)
+	pot: Pot.Pot?, -- the soup pot: how far it is (nil = clean water); `at` = its last step
 	at: number?,
 	away: Player?, -- the wok is off the stove, in this player's hands
 }
@@ -107,16 +110,28 @@ local function place(part: BasePart, model: Model?, cf: CFrame?)
 end
 -- foods prepared on the board: what goes on it (the first is its picture), how it cooks on the grill (nil: in the wok),
 -- what it is on a plate
-local KINDS: { [string]: { needs: { string }, dish: string, cfg: Grill.Cfg? } } = {
-	Skewer = { needs = { "Shrimp" }, dish = "GrilledShrimp", cfg = C.Grill },
-	Fish = { needs = { "SeaBass", "Salt" }, dish = "SaltCrustedSeaBass", cfg = C.GrillFish },
-	Basil = { needs = { "Squid", "HolyBasil", "Chili" }, dish = "BasilSquid" },
-}
+-- `prep`: what the board puts on its plate for the stove (C.Wok.Steps, C.Pot.Steps names)
+local KINDS: {
+	[string]: { needs: { string }, dish: string, cfg: Grill.Cfg?, prep: { string }? },
+} =
+	{
+		Skewer = { needs = { "Shrimp" }, dish = "GrilledShrimp", cfg = C.Grill },
+		Fish = { needs = { "SeaBass", "Salt" }, dish = "SaltCrustedSeaBass", cfg = C.GrillFish },
+		Basil = {
+			needs = { "Squid", "HolyBasil", "Chili" },
+			dish = "BasilSquid",
+			prep = { "Paste", "Squid", "Basil" },
+		},
+		TomYum = {
+			needs = { "Shrimp", "Lime", "Chili" },
+			dish = "TomYumGoong",
+			prep = { "Heads", "Herbs", "Paste", "Mushroom", "Prawn", "Milk", "Lime" },
+		},
+	}
 local NEEDS: { [string]: { string } } = {}
 for kind, k in KINDS do
 	NEEDS[kind] = k.needs
 end
-local PREP = { "Paste", "Squid", "Basil" } -- what the board puts on the stir-fry's prep plate (C.Wok.Steps names)
 local RICE = "SteamedRice"
 local PLATE_PICTURE = KINDS.Skewer.dish -- what the plate counter's prompt shows
 local SIGN = Icons.Sign
@@ -149,7 +164,7 @@ function KitchenService:KnitInit()
 	self.Slots = {} :: { Slot }
 	self.Pass = {} :: { Pass }
 	self.Skewers = {} :: { [Player]: Skewer } -- what is being cooked, in the hands
-	self.DishModels = {} :: { [string]: Model } -- built once, cloned onto the hatch
+	self.DishModels = {} :: { [string]: Model } -- built once, cloned onto the hatch and the tables
 	self.Counters = {} :: { [string]: Counter }
 	Players.PlayerRemoving:Connect(function(p)
 		self:_drop(p)
@@ -168,7 +183,7 @@ function KitchenService:KnitStart()
 	Net.server("Kitchen").OnServerEvent
 		:Connect(function(p: Player, action: unknown, part: unknown, speed: unknown)
 			local c = self.Counters
-			local wok = self:_wokSlot()
+			local wok, pot = self:_slotOf("Wok"), self:_slotOf("Pot")
 			if action == "Take" and part == c.Board.part then -- the board close-up: prepared
 				self:_boardTake(p)
 			elseif action == "Take" and part == c.PlateStation.part then -- the wok emptied onto a plate
@@ -177,6 +192,8 @@ function KitchenService:KnitStart()
 				self:_riceTake(p)
 			elseif wok and part == wok.part and type(action) == "string" then
 				self:_wokAction(p, wok, action, speed)
+			elseif pot and part == pot.part and type(action) == "string" then
+				self:_potAction(p, pot, action)
 			elseif (action == "Flip" or action == "Take") and typeof(part) == "Instance" then
 				self:_grillAction(p, action, part)
 			elseif type(action) == "string" and part == self.FridgePart then -- in the fridge close-up: an item's name
@@ -222,6 +239,7 @@ end
 --- Throw away what is being cooked in the hands; the wok goes back on its stove, empty.
 function KitchenService:_drop(p: Player)
 	self.Skewers[p] = nil
+	p:SetAttribute("Bottle", nil)
 	for _, s in self.Slots do
 		if s.away == p then
 			s.away, s.pan, s.at = nil, nil, nil
@@ -264,6 +282,7 @@ function KitchenService:_publishHeld(p: Player)
 	p:SetAttribute("SkewerB", if held then held.sides[2] else nil)
 	p:SetAttribute("HandCount", if #hand > 0 then #hand else nil) -- the fridge close-up closes when the hands are full
 	p:SetAttribute("Hand", if #hand > 0 then table.concat(hand, ",") else nil)
+	p:SetAttribute("Plates", if #plates > 0 then table.concat(dishes(plates), ",") else nil)
 	if #plates == 0 then
 		p:SetAttribute("Fresh", nil)
 	end
@@ -321,6 +340,8 @@ function KitchenService:ReadyDishes(): { string }
 		table.insert(skewers, s.skewer)
 		if s.pan and Wok.state(s.pan, C.Wok) == "done" then
 			table.insert(out, KINDS.Basil.dish)
+		elseif s.pot and Pot.state(s.pot, C.Pot) == "done" then
+			table.insert(out, KINDS.TomYum.dish)
 		end
 	end
 	for _, sk in self.Skewers do
@@ -346,7 +367,7 @@ function KitchenService:ClearAll()
 		self:_publishHeld(p)
 	end
 	for _, s in self.Slots do
-		s.skewer, s.pan, s.at, s.away = nil, nil, nil, nil
+		s.skewer, s.pan, s.pot, s.at, s.away = nil, nil, nil, nil, nil
 		self:_publishSlot(s)
 	end
 	for _, c in self.Counters do
@@ -430,7 +451,7 @@ function KitchenService:_newSlot(station: string, id: string, color: Color3, idx
 	mark(part, id)
 	local model = dress(part, station, id)
 	-- the wok's knobs face the room (Layout rot 2), so its far side is +Z
-	local back = if station == "Wok" then 1 else -1
+	local back = if station == "CharcoalGrill" then -1 else 1
 	local slot: Slot = {
 		station = station,
 		id = id,
@@ -450,8 +471,9 @@ function KitchenService:_newSlot(station: string, id: string, color: Color3, idx
 	if station == "CharcoalGrill" then
 		CollectionService:AddTag(part, "GrillSlot") -- KitchenController draws the food on it
 	else
-		CollectionService:AddTag(part, "WokSlot") -- and the wok with what is in it (Ui/WokGame)
-		part:SetAttribute("Zoom", "Wok")
+		-- and the wok (Ui/WokGame) or the pot (Ui/PotGame) with what is in it: tags WokSlot, PotSlot
+		CollectionService:AddTag(part, station .. "Slot")
+		part:SetAttribute("Zoom", station)
 		for _, b in if model then model:GetChildren() else {} do -- that wok, not the one the stove was drawn with
 			local w = b:FindFirstChildOfClass("Weld")
 			if w and w.Part0 and w.Part0.Name == "B_wok" then
@@ -467,6 +489,7 @@ function KitchenService:_buildStations()
 		self:_newSlot("CharcoalGrill", `Grill{i}`, Color3.fromRGB(90, 50, 30), i)
 	end
 	self:_newSlot("Wok", "Wok", Color3.fromRGB(200, 60, 40), 1)
+	self:_newSlot("Pot", "Pot", Color3.fromRGB(200, 60, 40), 1)
 	self:RefreshStations()
 end
 
@@ -496,6 +519,8 @@ function KitchenService:_publishSlot(s: Slot)
 	)
 	self:_publishPan(s.part, s.pan)
 	s.part:SetAttribute("Away", if s.away then true else nil)
+	s.part:SetAttribute("PotStep", if s.pot then s.pot.step else nil)
+	s.part:SetAttribute("PotRuined", if s.pot and s.pot.ruined then true else nil)
 end
 
 function KitchenService:_buildCounters()
@@ -505,6 +530,7 @@ function KitchenService:_buildCounters()
 			{ "Board", "BoardData" },
 			{ "PlateStation", "PlateRoundData" },
 			{ "RiceCooker", "RiceCookerData" },
+			{ "SpiceRack", "SpiceRackData" },
 		}
 	do
 		local id = spec[1]
@@ -518,7 +544,7 @@ function KitchenService:_buildCounters()
 			part:SetAttribute("Zoom", "Board") -- an empty-handed click opens the close-up
 		elseif id == "RiceCooker" then
 			part:SetAttribute("Zoom", "Rice")
-		else
+		elseif id == "PlateStation" then
 			part:SetAttribute("Zoom", "Plate")
 		end
 		local model =
@@ -529,6 +555,15 @@ function KitchenService:_buildCounters()
 			id
 		) :: Model
 		top.Parent = model
+		if id == "SpiceRack" then -- the client draws the sauce bottle: it leaves the shelf (Ui/WokGame)
+			CollectionService:AddTag(top, "SpiceRack")
+			for _, b in top:GetChildren() do
+				local weld = b:FindFirstChildOfClass("Weld")
+				if weld and weld.Part0 and weld.Part0.Name == "B_oyster" then
+					b:Destroy()
+				end
+			end
+		end
 		model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 		model:SetAttribute("ArrangeId", id) -- the arrange preview copies everything with this id
 		model.Parent = World.root()
@@ -547,6 +582,8 @@ function KitchenService:_buildCounters()
 				self:_useBoard(p, c)
 			elseif id == "RiceCooker" then
 				self:_useRice(p, c)
+			elseif id == "SpiceRack" then
+				self:_useRack(p, c)
 			else
 				self:_usePlate(p, c)
 			end
@@ -574,6 +611,9 @@ function KitchenService:_refreshCounters()
 	if rice then
 		World.setPrompt(rice.prompt, "Take", RICE)
 	end
+	if self.Counters.SpiceRack then
+		World.setPrompt(self.Counters.SpiceRack.prompt, "Take", "Sauce")
+	end
 end
 
 --- One shrimp from the fridge is one skewer's worth of prawns (C.Grill.SkewerPrawns), a fish goes down with its salt; an
@@ -589,7 +629,12 @@ function KitchenService:_useBoard(p: Player, c: Counter)
 		return
 	end
 	local hand = self:Hand_(p)
-	local kind, missing = Recipes.nearest(hand, NEEDS)
+	local needs = table.clone(NEEDS)
+	local pot = self:_slotOf("Pot")
+	if not (pot and pot.enabled) then
+		needs.TomYum = nil -- no pot in this kitchen yet
+	end
+	local kind, missing = Recipes.nearest(hand, needs)
 	if not kind or missing then -- nothing for any dish in the hands: show the fridge
 		World.toast(p, "No", missing or "FridgeByStove")
 		return
@@ -613,7 +658,9 @@ function KitchenService:_boardTake(p: Player)
 		kind = c.food :: string,
 		sides = { 0, 0 },
 		down = 1,
-		items = if KINDS[c.food :: string].cfg then nil else table.clone(PREP),
+		items = if KINDS[c.food :: string].prep
+			then table.clone(KINDS[c.food :: string].prep :: { string })
+			else nil,
 	}
 	c.food = nil
 	self:_publishHeld(p)
@@ -692,9 +739,9 @@ end
 
 -- the stir-fry wok (Core.Wok) -----------------------------------------------------------------------------------------
 
-function KitchenService:_wokSlot(): Slot?
+function KitchenService:_slotOf(station: string): Slot?
 	for _, s in self.Slots do
-		if s.station == "Wok" then
+		if s.station == station then
 			return s
 		end
 	end
@@ -710,13 +757,25 @@ function KitchenService:_useWok(p: Player, s: Slot)
 		self:_publishHeld(p)
 		self:_publishSlot(s)
 		self:_tick()
-	elseif s.away or (held and not held.items) then
+	elseif s.away or (held and (not held.items or held.kind ~= "Basil")) then
 		World.toast(p, "No", "Wok")
 	elseif held or (s.pan and self:_freeHands(p)) then
 		self.Zoom:FireClient(p, s.part)
 	else
 		World.toast(p, "No", KINDS.Basil.needs[1])
 	end
+end
+
+--- A click takes the bottle along (also with full hands), another puts it back: fish sauce ("Fish") with the soup's plate in
+--- the hands, else the oyster sauce (true) when the rack stands away from the wok.
+function KitchenService:_useRack(p: Player, c: Counter)
+	local held = self.Skewers[p]
+	local want: any = if held and held.kind == "TomYum" then "Fish" else true
+	local wok = self:_slotOf("Wok")
+	if not near(p, c.part) or (want == true and wok and wok.part:GetAttribute("Rack")) then
+		return -- the oyster sauce is poured straight off the rack when it stands by the wok
+	end
+	p:SetAttribute("Bottle", if p:GetAttribute("Bottle") == want then nil else want)
 end
 
 --- In the wok close-up: an ingredient's name puts it in (Sauce from the bottle, the rest off the prep plate), "Toss" with
@@ -726,6 +785,9 @@ function KitchenService:_wokAction(p: Player, s: Slot, action: string, speed: un
 		return
 	end
 	local held = self.Skewers[p]
+	if held and held.kind ~= "Basil" then
+		return
+	end
 	local pan = s.pan or Wok.empty()
 	if action == "Take" then
 		if not s.pan or Wok.next(pan, C.Wok) ~= nil then
@@ -755,7 +817,12 @@ function KitchenService:_wokAction(p: Player, s: Slot, action: string, speed: un
 		s.pan, s.at = after, os.clock()
 	else
 		local i = held and held.items and table.find(held.items, action)
-		if action ~= "Sauce" and not i then
+		local reach = s.part:GetAttribute("Rack") ~= nil
+		if action == "Sauce" then
+			if not (reach or p:GetAttribute("Bottle") == true) then
+				return
+			end
+		elseif not i then
 			return
 		end
 		local after = Wok.add(pan, action, C.Wok)
@@ -763,9 +830,80 @@ function KitchenService:_wokAction(p: Player, s: Slot, action: string, speed: un
 			return
 		end
 		s.pan, s.at = after, os.clock()
+		if action == "Sauce" then
+			p:SetAttribute("Bottle", nil)
+		end
 		if held and held.items and i then
 			table.remove(held.items, i)
 			if #held.items == 0 then
+				self.Skewers[p] = nil
+			end
+			self:_publishHeld(p)
+		end
+	end
+	self:_publishSlot(s)
+	self:_tick()
+end
+
+-- the soup pot (Core.Pot) ----------------------------------------------------------------------------------------------
+
+--- Its prep plate, or a pot with something in it, opens the close-up (Ui/PotGame).
+function KitchenService:_usePot(p: Player, s: Slot)
+	local held = self.Skewers[p]
+	if (held and held.kind == "TomYum") or (not held and s.pot and self:_freeHands(p)) then
+		self.Zoom:FireClient(p, s.part)
+	else
+		World.toast(p, "No", KINDS.TomYum.needs[1])
+	end
+end
+
+--- In the pot close-up: a step of C.Pot.Steps (off the prep plate, the fish sauce bottle, the ladle or the gas knob), "Take"
+--- = ladled into its hot pot, "Dump" = a pot that boiled over is poured away, with the rest of its prep.
+function KitchenService:_potAction(p: Player, s: Slot, action: string)
+	if not s.enabled or not near(p, s.part) then
+		return
+	end
+	local held = self.Skewers[p]
+	local pot = s.pot or { step = 0, ruined = false }
+	if action == "Dump" then
+		if not pot.ruined then
+			return
+		end
+		s.pot, s.at = nil, nil
+		if held and held.kind == "TomYum" then
+			self.Skewers[p] = nil
+			p:SetAttribute("Bottle", nil)
+			self:_publishHeld(p)
+		end
+	elseif action == "Take" then
+		if Pot.state(pot, C.Pot) ~= "done" or self:Busy(p) then
+			return
+		end
+		s.pot, s.at = nil, nil
+		table.insert(self:Plates_(p), { dish = KINDS.TomYum.dish, lost = 0 })
+		p:SetAttribute("Fresh", true)
+		self:_publishHeld(p)
+	else
+		local items = if held and held.kind == "TomYum" then held.items else nil
+		local i = items and table.find(items, action)
+		if action == "Fish" then
+			if p:GetAttribute("Bottle") ~= "Fish" then
+				return
+			end
+		elseif action ~= "Scoop" and action ~= "Off" and not i then
+			return
+		end
+		local after = Pot.add(pot, action, if s.at then os.clock() - s.at else 0, C.Pot)
+		if not after then
+			return
+		end
+		s.pot, s.at = after, os.clock()
+		if action == "Fish" then
+			p:SetAttribute("Bottle", nil)
+		end
+		if items and i then
+			table.remove(items, i)
+			if #items == 0 then
 				self.Skewers[p] = nil
 			end
 			self:_publishHeld(p)
@@ -855,8 +993,9 @@ function KitchenService:_lab(p: Player)
 end
 
 --- Studio-only test hook (MCP scripts cannot reach Knit): ServerStorage.DevKitchen:Invoke(cmd, a, b), first player.
---- "stock" item n · "use" Fridge:item | Board | PlateStation | RiceCooker | Wok | Grill<i> | Pass<i> | Trash (what a click
+--- "stock" item n · "use" Fridge:item | Board | PlateStation | RiceCooker | SpiceRack | Wok | Pot | Grill<i> | Pass<i> | Trash (what a click
 --- there does) · "wok" action speed (the wok close-up: Paste, Squid, Sauce, Basil, Toss, Take) · "pour" · "rice"
+--- · "pot" action (the pot close-up: a C.Pot.Steps name, Take, Dump)
 --- · "stab" (the board close-up done: its food into the hand) · "flip" / "take" Grill<i> (a tap / a drag in the grill close-up) · "age" seconds (every skewer on a grill cooked
 --- that much longer) · "lab" (the kitchen lab, _lab) · "state" -> a line describing hands and stations
 function KitchenService:_devHook()
@@ -894,9 +1033,13 @@ function KitchenService:_devHook()
 			elseif a == "Trash" then
 				self:_useTrash(p)
 			elseif a == "Wok" then
-				self:_useWok(p, self:_wokSlot() :: Slot)
+				self:_useWok(p, self:_slotOf("Wok") :: Slot)
+			elseif a == "Pot" then
+				self:_usePot(p, self:_slotOf("Pot") :: Slot)
 			elseif a == "RiceCooker" then
 				self:_useRice(p, self.Counters.RiceCooker)
+			elseif a == "SpiceRack" then
+				self:_useRack(p, self.Counters.SpiceRack)
 			elseif a == "Board" then
 				self:_useBoard(p, self.Counters.Board)
 			elseif a == "PlateStation" then
@@ -910,7 +1053,9 @@ function KitchenService:_devHook()
 				self:_grillAction(p, if cmd == "flip" then "Flip" else "Take", slot.part)
 			end
 		elseif cmd == "wok" and p then
-			self:_wokAction(p, self:_wokSlot() :: Slot, a, b)
+			self:_wokAction(p, self:_slotOf("Wok") :: Slot, a, b)
+		elseif cmd == "pot" and p then
+			self:_potAction(p, self:_slotOf("Pot") :: Slot, a)
 		elseif cmd == "pour" and p then
 			self:_pour(p)
 		elseif cmd == "rice" and p then
@@ -942,7 +1087,15 @@ function KitchenService:_devHook()
 					else "-"} items={p:GetAttribute("Items")} toast={p:GetAttribute("Toast")}`
 			)
 		end
-		local wok = self:_wokSlot()
+		local soup = self:_slotOf("Pot")
+		if soup and soup.pot then
+			local t = os.clock() - soup.at
+			table.insert(
+				out,
+				`pot={soup.pot.step} {Pot.state(soup.pot, C.Pot)} next={Pot.next(soup.pot, t, C.Pot)}`
+			)
+		end
+		local wok = self:_slotOf("Wok")
 		local held = p and self.Skewers[p]
 		local pan = (wok and wok.pan) or (held and held.pan)
 		if pan then
@@ -1037,6 +1190,19 @@ function KitchenService:_usePass(p: Player, slot: Pass)
 	self:_refreshPass()
 end
 
+--- A fresh copy of a dish's model (nil: it has none).
+function KitchenService:DishModel(dish: string): Model?
+	local name = Icons.DishModel[dish]
+	local data = if name then Models:FindFirstChild(name .. "Data") else nil
+	if not (name and data) then
+		return nil
+	end
+	if not self.DishModels[name] then
+		self.DishModels[name] = ModelBuild(require(data) :: any, CFrame.new(), name)
+	end
+	return self.DishModels[name]:Clone()
+end
+
 function KitchenService:_refreshPass()
 	for _, s in self.Pass do
 		local d = if s.plate then s.plate.dish else nil
@@ -1050,13 +1216,8 @@ function KitchenService:_refreshPass()
 				s.model:Destroy()
 				s.model = nil
 			end
-			local name = if d then Icons.DishModel[d] else nil
-			local data = if name then Models:FindFirstChild(name .. "Data") else nil
-			if name and data then
-				if not self.DishModels[name] then
-					self.DishModels[name] = ModelBuild(require(data) :: any, CFrame.new(), name)
-				end
-				local m: Model = self.DishModels[name]:Clone()
+			local m = if d then self:DishModel(d) else nil
+			if m then
 				m:PivotTo(s.part.CFrame * CFrame.new(0, -s.part.Size.Y / 2, 0))
 				m.Parent = s.part
 				s.model = m
@@ -1079,6 +1240,7 @@ function KitchenService:RefreshStations()
 	place(self.FridgePart, self.FridgeModel, self.Arrange:CFrameOf("Fridge"))
 	self:_refreshFridge()
 	place(self.TrashPart, self.TrashModel, self.Arrange:CFrameOf("Trash"))
+	local inReach = false
 	for id, c in self.Counters do
 		local cf = self.Arrange:CFrameOf(id)
 		if id == "Board" then -- the sharp knife upgrade: an easier cut (Ui/SquidGame)
@@ -1087,17 +1249,33 @@ function KitchenService:RefreshStations()
 				C.UpgradeEffects.SharpKnifeCookFasterPerTier * self.Run:Tier("SharpKnife")
 			)
 		end
+		local slide, back = 0, 0
+		if id == "SpiceRack" then
+			local lay = self.Run.Run.layout
+			local side: number? = nil
+			if cf then
+				slide, side = Rack.place(lay.SpiceRack, lay.Wok, L.Shop.Rack)
+				back = L.Shop.Rack.Back
+			end
+			local stove = self:_slotOf("Wok")
+			if stove then
+				stove.part:SetAttribute("Rack", side) -- in reach from the wok, and on which side of the cook
+			end
+			inReach = side ~= nil
+		end
 		if cf then
 			c.part.CFrame = cf * CFrame.new(0, L.Shop.CounterTop / 2, 0)
 			c.model:PivotTo(cf)
 			local top = c.model:FindFirstChild(id) :: Model?
 			if top then
-				top:PivotTo(cf * CFrame.new(0, L.Shop.CounterTop, 0))
+				top:PivotTo(cf * CFrame.new(slide, L.Shop.CounterTop, back))
 			end
 		end
 		c.part.Transparency, c.part.CanCollide = 1, cf ~= nil
 		c.model.Parent = if cf then World.root() else nil
-		c.prompt.Enabled = cf ~= nil
+		-- in the wok's reach there is nothing to fetch, but the fish sauce for the pot
+		local idle = id == "SpiceRack" and inReach and not self.Arrange:CFrameOf("Pot")
+		c.prompt.Enabled = cf ~= nil and not idle
 	end
 end
 
@@ -1107,6 +1285,8 @@ function KitchenService:_use(p: Player, s: Slot)
 	end
 	if s.station == "Wok" then
 		self:_useWok(p, s)
+	elseif s.station == "Pot" then
+		self:_usePot(p, s)
 	else
 		self:_useGrill(p, s)
 	end
@@ -1129,6 +1309,15 @@ function KitchenService:_tick()
 			act, item =
 				if st == "cooking" then "Wait" elseif st == "done" then "Take" else "Trash",
 				KINDS.Basil.dish
+		elseif s.pot then
+			if not s.pot.ruined and Pot.foam(s.pot, os.clock() - s.at :: number, C.Pot) >= 1 then
+				s.pot = { step = s.pot.step, ruined = true }
+				self:_publishSlot(s)
+			end
+			local st = Pot.state(s.pot, C.Pot)
+			act, item =
+				if st == "cooking" then "Wait" elseif st == "done" then "Take" else "Trash",
+				KINDS.TomYum.dish
 		end
 		World.setLabel(s.label, act, item)
 		World.setPrompt(s.prompt, act, item)

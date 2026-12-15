@@ -41,6 +41,7 @@ type Group = {
 	dishLabels: { [string]: Configuration }, -- each guest's own menu pictures while waiting for food, by "guest:nth"
 	ticket: Configuration?, -- the table's order ticket in the kitchen (prompt 33), from ordering until all served
 	ticketDishes: { string },
+	food: { Model }, -- what has been served, standing on the table
 	greet: ProximityPrompt?,
 	model: Model?,
 	guests: { BasePart },
@@ -362,6 +363,7 @@ function CustomerService:_spawn(spec: any, index: number)
 		orders = table.clone(spec.orders),
 		wants = wants, -- guest i still waits for wants[i]: a dish, perhaps with rice (Forecast)
 		dishLabels = {},
+		food = {},
 		critic = spec.critic == true,
 		infinite = index <= self.Run:CardSum("InfinitePatienceGroups"),
 		leadUntil = 0,
@@ -491,6 +493,9 @@ function CustomerService:_leave(g: Group, mood: string?)
 		d:Destroy()
 	end
 	table.clear(g.dishLabels)
+	for _, m in g.food do
+		m:Destroy()
+	end
 	if g.greet then
 		g.greet.Enabled = false
 	end
@@ -748,6 +753,27 @@ function CustomerService:_seatAt(p: Player, i: number, t: Table)
 	self:_markTables()
 end
 
+--- Guest k's dish onto the cloth in front of them, for everyone to see; it stays until the group leaves.
+function CustomerService:_setDown(g: Group, t: Table, k: number, dish: string)
+	local F = Look.TableFood
+	local corner = F.Corner[k]
+	local m: Model? = if corner then self.Kitchen:DishModel(dish) else nil
+	if not m then
+		return
+	end
+	m:ScaleTo(F.Scale[dish] or 1)
+	local x = if C.Recipes[dish].Side then F.RiceX else F.X
+	m:PivotTo(
+		t.model:GetPivot()
+			* CFrame.new(corner[1] * x, F.Y, corner[2] * F.Z)
+			* CFrame.Angles(0, math.rad(F.Turn[dish] or 0), 0)
+	)
+	m:SetAttribute("Size", m:GetExtentsSize())
+	CollectionService:AddTag(m, "TableFood") -- TableCueController takes the empty setting under it away
+	m.Parent = World.root()
+	table.insert(g.food, m)
+end
+
 function CustomerService:_useTable(p: Player, t: Table)
 	local g = t.group
 	if not g then
@@ -779,10 +805,11 @@ function CustomerService:_useTable(p: Player, t: Table)
 			return
 		end
 		table.remove(g.orders, table.find(g.orders, dish) :: number)
-		for _, want in g.wants do
+		for k, want in g.wants do
 			local i = table.find(want, dish)
 			if i then
 				table.remove(want, i)
+				self:_setDown(g, t, k, dish)
 				break
 			end
 		end

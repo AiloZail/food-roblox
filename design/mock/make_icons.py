@@ -25,6 +25,7 @@ ITEMS = {
     "RiceCookerBig": "BigRiceCooker", "Tray": "Trays", "DoorBell": "CounterBell", "SharpKnife": "ChefKnife",
     "FridgeByStove": "SideFridge", "OxygenTank": "ScubaTank", "Bag": "CatchBag", "BoatHold": "LongtailBoat",
     "Fins": "Fins", "ShopLevel": "Shop5FullK",
+    "Pot": "AluPot", "TomYumGoong": "TomYumDish",
     "Table": "ShopTable", "Boat": "LongtailBoat", "Buoy": "Buoy", "Guest": "CustTourist",
 }
 

@@ -134,6 +134,17 @@ local GameConfig = {
 			RiceChance = 0.8,
 			RequiresAppliance = "WokBurner",
 		},
+		-- GDD's lemongrass has no garden crop yet: it lies ready on the board with the other herbs, like the garlic
+		TomYumGoong = {
+			Ingredients = {
+				"Shrimp",
+				"Lime",
+				"Chili",
+			},
+			Station = "Pot",
+			Price = 70, -- draft (GDD: "แพง"), the owner has not set it
+			RiceChance = 0.8, -- draft, as the basil squid
+		},
 		-- a side: nobody orders it alone, it comes with another dish (RiceChance)
 		SteamedRice = {
 			Ingredients = {
@@ -173,6 +184,23 @@ local GameConfig = {
 		TossSeconds = 0.45, -- shortest time between two tosses
 		BurnStart = 12, -- seconds without a toss: the food starts to darken
 		BurnSeconds = 20, -- and here it is burnt
+	},
+	-- tom yum goong (Core.Pot, design/prompts/41-tom-yum.md ✅ steps B): what is done, in order; Boil = seconds before the next
+	Pot = {
+		Steps = {
+			{ Add = "Heads", Boil = 5 }, -- heads and shells, until the water is orange
+			{ Add = "Scoop" }, -- and out again
+			{ Add = "Herbs", Boil = 4 },
+			{ Add = "Paste" }, -- roasted chilli paste and bruised fresh chillies
+			{ Add = "Mushroom" },
+			{ Add = "Prawn", Boil = 5 },
+			{ Add = "Milk" },
+			{ Add = "Off" }, -- the gas
+			{ Add = "Fish" }, -- fish sauce, from the condiment rack
+			{ Add = "Lime" },
+		},
+		FoamStart = 8, -- seconds it boils on before it foams up
+		RuinSeconds = 18, -- and here it has boiled over
 	},
 	-- grilled prawns, ported from the kitchen lab (design/kitchen-port.md): doneness per side, 1 = cooked
 	Grill = {

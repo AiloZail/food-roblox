@@ -78,7 +78,7 @@ function Recipes.menu(
 end
 
 --- The dish the hands are closest to (most of its ingredients held, then fewest missing), and its first missing
---- ingredient (nil = complete). nil when the hands hold nothing for any dish.
+--- ingredient (nil = complete); a tie goes by name. nil when the hands hold nothing for any dish.
 function Recipes.nearest(hand: { string }, needs: { [string]: { string } }): (string?, string?)
 	local best: string?, lack: string? = nil, nil
 	local most, fewest = 0, math.huge
@@ -92,7 +92,11 @@ function Recipes.nearest(hand: { string }, needs: { [string]: { string } }): (st
 			end
 		end
 		local out = #list - held
-		if held > most or (held == most and held > 0 and out < fewest) then
+		local even = held == most and held > 0
+		if
+			held > most
+			or (even and (out < fewest or (out == fewest and best ~= nil and name < best)))
+		then
 			best, lack, most, fewest = name, first, held, out
 		end
 	end

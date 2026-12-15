@@ -7,7 +7,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local C = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Grill = require(ReplicatedStorage.Shared.Core.Grill)
+local Pot = require(ReplicatedStorage.Shared.Core.Pot)
 local Recipes = require(ReplicatedStorage.Shared.Core.Recipes)
+local Wok = require(ReplicatedStorage.Shared.Core.Wok)
+local PotGame = require(script.Parent.PotGame)
+local WokFood = require(script.Parent.WokFood)
 local player = game:GetService("Players").LocalPlayer
 
 local NextStop = {}
@@ -28,9 +32,9 @@ local function station(id: string): BasePart?
 	return nil
 end
 
-local function first(tag: string, busy: string): BasePart?
+local function first(tag: string, busy: string?): BasePart?
 	for _, p in CollectionService:GetTagged(tag) do
-		if p:IsA("BasePart") and p.CanQuery and not p:GetAttribute(busy) then
+		if p:IsA("BasePart") and p.CanQuery and not (busy and p:GetAttribute(busy)) then
 			return p
 		end
 	end
@@ -43,14 +47,31 @@ function NextStop.missing(): string?
 	if type(hand) ~= "string" then
 		return nil
 	end
-	local _, lack = Recipes.nearest(string.split(hand, ","), NEEDS)
+	local needs = NEEDS
+	if not first("PotSlot") then -- no pot in this kitchen yet
+		needs = table.clone(NEEDS)
+		needs.TomYumGoong = nil
+	end
+	local _, lack = Recipes.nearest(string.split(hand, ","), needs)
 	return lack
 end
 
 function NextStop.find(): BasePart?
 	local carry = player:GetAttribute("Carry")
 	if carry == "Basil" then
-		return first("WokSlot", "Away")
+		local stove = first("WokSlot", "Away")
+		if stove and not stove:GetAttribute("Rack") and player:GetAttribute("Bottle") ~= true then
+			return station("SpiceRack") -- out of the wok's reach: fetch the sauce first
+		end
+		return stove
+	elseif carry == "TomYum" then
+		local stove = first("PotSlot")
+		if stove and player:GetAttribute("Bottle") ~= "Fish" then
+			if Pot.next(PotGame.read(stove), math.huge, C.Pot) == "Fish" then
+				return station("SpiceRack")
+			end
+		end
+		return stove
 	elseif carry == "BasilPan" then
 		local spoilt = player:GetAttribute("PanBurnt")
 			or ((player:GetAttribute("PanLost") or 0) :: number) >= C.Wok.RedoAt
@@ -72,6 +93,16 @@ function NextStop.find(): BasePart?
 	end
 	for _, p in CollectionService:GetTagged("WokSlot") do -- left half done on the stove
 		if p:IsA("BasePart") and p:GetAttribute("PanStep") then
+			local pan = WokFood.read(p)
+			local dry = pan and Wok.next(pan, C.Wok) == "Sauce"
+			if dry and not p:GetAttribute("Rack") and player:GetAttribute("Bottle") ~= true then
+				return station("SpiceRack")
+			end
+			return p
+		end
+	end
+	for _, p in CollectionService:GetTagged("PotSlot") do
+		if p:IsA("BasePart") and p:GetAttribute("PotStep") then
 			return p
 		end
 	end

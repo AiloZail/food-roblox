@@ -1,7 +1,7 @@
 --!strict
 -- KitchenController - draws the prawn skewers and salted fish (design/kitchen-port.md, FOODS): on each grill slot
--- (GrillSlot tag, KitchenService publishes Food/SideA/SideB/Down/Since), and in the local player's hand (Carry = the
--- kind, SkewerA/SkewerB) held diagonally, tip up and left, like the kitchen lab.
+-- (GrillSlot tag, KitchenService publishes Food/SideA/SideB/Down/Since). What every player holds in their hands:
+-- Ui/HeldView.
 -- Colour runs on from the server's numbers through Core.Grill, so cooking needs no packets.
 -- Grill close-up (Net KitchenZoom, kitchen-steps ✅): the camera looks down at the slot, the mouse is free, prompts
 -- are off; a tap on the food flips it, a drag takes it into the hand (Net Kitchen), walking leaves.
@@ -34,13 +34,14 @@ local Guide = require(script.Parent.Parent.Ui.Guide)
 local NextStop = require(script.Parent.Parent.Ui.NextStop)
 local BoardGame = require(script.Parent.Parent.Ui.BoardGame)
 local HandItems = require(script.Parent.Parent.Ui.HandItems)
+local HeldView = require(script.Parent.Parent.Ui.HeldView)
 local FishModel = require(script.Parent.Parent.Ui.FishModel)
 local FishGame = require(script.Parent.Parent.Ui.FishGame)
+local PotGame = require(script.Parent.Parent.Ui.PotGame)
 local PourGame = require(script.Parent.Parent.Ui.PourGame)
-local PrepPlate = require(script.Parent.Parent.Ui.PrepPlate)
+local PrawnGame = require(script.Parent.Parent.Ui.PrawnGame)
 local RiceGame = require(script.Parent.Parent.Ui.RiceGame)
 local SquidGame = require(script.Parent.Parent.Ui.SquidGame)
-local WokFood = require(script.Parent.Parent.Ui.WokFood)
 local WokGame = require(script.Parent.Parent.Ui.WokGame)
 
 local KitchenController = Knit.CreateController({ Name = "KitchenController" })
@@ -53,34 +54,27 @@ type Shown = { kind: string, model: Model, roll: number, paintAt: number }
 -- (STATIONS), nil on the board
 type Play = { kind: string, mod: any, game: any, look: any? }
 
--- hand frame in camera space: +X runs from the tip to the handle, the prawns' flat side faces the camera
-local HAND_X = -Look.HandTipDir.Unit
-local HAND_Y = (Vector3.zAxis - HAND_X * HAND_X.Z).Unit
-local FISH_X = Look.Fish.HandHead.Unit
-local FISH_Y = (FISH_X * FISH_X.Z - Vector3.zAxis).Unit -- side 1 to the eye
-
--- what the kitchen service names in Food / Carry: its model, how it cooks, its height above a grill, its
--- frame in the hand
+-- what the kitchen service names in Food: its model, how it cooks, its height above a grill
 local FOODS: { [string]: any } = {
 	Skewer = {
 		model = SkewerModel,
 		cfg = GameConfig.Grill,
 		above = Look.AxisAbove,
-		hand = CFrame.fromMatrix(Look.HandAt, HAND_X, HAND_Y),
 	},
 	Fish = {
 		model = FishModel,
 		cfg = GameConfig.GrillFish,
 		above = Look.Fish.Thick / 2,
-		hand = CFrame.fromMatrix(Look.Fish.HandAt, FISH_X, FISH_Y),
 	},
 }
 
 -- what a board can hold beyond those: prepared there, cooked elsewhere
-local BOARD: { [string]: any } = { Skewer = BoardGame, Fish = FishGame, Basil = SquidGame }
--- the other stations' close-ups, by the part's Zoom: the game, its camera
+local BOARD: { [string]: any } =
+	{ Skewer = BoardGame, Fish = FishGame, Basil = SquidGame, TomYum = PrawnGame }
+-- the other stations' close-ups, by the part's Zoom: the game, its camera; `tag`: always drawn on its stove, for everyone
 local STATIONS: { [string]: any } = {
-	Wok = { mod = WokGame, look = Look.Basil.Wok },
+	Wok = { mod = WokGame, look = Look.Basil.Wok, tag = "WokSlot" },
+	Pot = { mod = PotGame, look = Look.TomYum.Pot, tag = "PotSlot" },
 	Plate = { mod = PourGame, look = Look.Basil.Pour },
 	Rice = { mod = RiceGame, look = Look.Rice },
 }
@@ -129,9 +123,14 @@ function KitchenController:KnitStart()
 	end
 	HandItems.load()
 	local shown: { [Instance]: Shown } = {}
-	local hand: Shown? = nil
-	local prep: PrepPlate.Plate? = nil
-	local pan: WokFood.View? = nil
+	local held: { [Player]: HeldView.View } = {}
+	local function letGo(p: Player)
+		if held[p] then
+			HeldView.destroy(held[p])
+			held[p] = nil
+		end
+	end
+	Players.PlayerRemoving:Connect(letGo)
 	local holding: any = nil -- what was in the hands when a close-up opened
 
 	local function drop(key: Instance)
@@ -180,6 +179,7 @@ function KitchenController:KnitStart()
 	end
 	CollectionService:GetInstanceRemovedSignal("SkewerBoard"):Connect(dropBoard)
 	CollectionService:GetInstanceRemovedSignal("WokSlot"):Connect(dropBoard)
+	CollectionService:GetInstanceRemovedSignal("PotSlot"):Connect(dropBoard)
 
 	-- the grill close-up ----------------------------------------------------------------------------------------
 	local zoom: BasePart? = nil
@@ -225,7 +225,7 @@ function KitchenController:KnitStart()
 			board.mod.focus(board.game, false)
 			board.mod.up(board.game)
 		end
-		if board and board.look and board.kind ~= "Wok" then -- the wok stays drawn on its stove
+		if board and board.look and not STATIONS[board.kind].tag then
 			board.mod.destroy(board.game)
 		end
 		local zoomed = zoom
@@ -332,7 +332,7 @@ function KitchenController:KnitStart()
 		local station = STATIONS[slot:GetAttribute("Zoom") :: string]
 		if station then
 			local kind = slot:GetAttribute("Zoom") :: string
-			board = if kind == "Wok"
+			board = if station.tag
 				then boards[slot]
 				else {
 					kind = kind,
@@ -343,6 +343,10 @@ function KitchenController:KnitStart()
 				board.look = station.look
 				local look = station.look
 				local frame = board.game.frame :: CFrame
+				if kind == "Wok" then -- the condiment rack beside the stove comes into the picture
+					local side = slot:GetAttribute("Rack") :: number?
+					frame *= CFrame.new((side or 0) * look.RackLook, 0, 0)
+				end
 				zoomCF = CFrame.lookAt(
 					frame * Vector3.new(look.ZoomLook.X, look.ZoomUp, look.ZoomBack),
 					frame * look.ZoomLook
@@ -477,14 +481,17 @@ function KitchenController:KnitStart()
 			local c = player.Character
 			local hum = c and c:FindFirstChildOfClass("Humanoid")
 			-- walk to leave; the food gone (taken, by us or anyone) ends it too
-			local held = player:GetAttribute("HandCount")
+			local full = player:GetAttribute("HandCount")
 			local carry = player:GetAttribute("Carry")
 			local done = if board and board.look
 				then (board.kind == "Wok" and carry == "BasilPan") -- lifted off
+					-- served, or poured away
+					or (board.kind == "Pot" and carry == nil and not zoom:GetAttribute("PotStep"))
+					or (board.kind == "Pot" and PotGame.fetch(board.game))
 					or (board.kind == "Plate" and carry ~= "BasilPan") -- poured
 					or (board.kind == "Rice" and player:GetAttribute("Holding") ~= holding) -- scooped
-				elseif shelves then type(held) == "number"
-					and held >= GameConfig.Tuning.HandCapacity
+				elseif shelves then type(full) == "number"
+					and full >= GameConfig.Tuning.HandCapacity
 				elseif board then zoom:GetAttribute("Food") ~= board.kind
 				else zoom:GetAttribute("SideA") == nil
 			if
@@ -496,7 +503,7 @@ function KitchenController:KnitStart()
 			elseif board then
 				holdCamera()
 				board.mod.move(board.game, UserInputService:GetMouseLocation())
-				if board.look and board.kind ~= "Wok" then
+				if board.look and not STATIONS[board.kind].tag then
 					board.mod.step(board.game, dt)
 				end
 			elseif shelves then
@@ -552,68 +559,31 @@ function KitchenController:KnitStart()
 			end
 			g.mod.step(g.game, dt)
 		end
-		for _, part in CollectionService:GetTagged("WokSlot") do
-			if not boards[part] and part:IsA("BasePart") then
-				boards[part] =
-					{ kind = "Wok", mod = WokGame, game = WokGame.new(part, nil, sender(part)) }
+		for kind, st in STATIONS do
+			for _, part in if st.tag then CollectionService:GetTagged(st.tag) else {} do
+				if not boards[part] then
+					local game_ = st.mod.new(part, nil, sender(part :: BasePart))
+					boards[part] = { kind = kind, mod = st.mod, game = game_ }
+				end
+				st.mod.step(boards[part].game, dt)
 			end
-			WokGame.step(boards[part].game, dt)
 		end
-		-- in the hand
-		HandItems.step(player:GetAttribute("Hand") :: string?)
-		local a, b = player:GetAttribute("SkewerA"), player:GetAttribute("SkewerB")
-		local carry = player:GetAttribute("Carry")
-		-- the stir-fry: its prep plate, then the wok itself; the close-up draws them where it wants them
+		-- in the hands, everyone's
 		local inGame = board ~= nil and board.look ~= nil
-		if carry == "Basil" and not inGame then
-			prep = prep or PrepPlate.new(Look.Basil.HandScale)
-			local items = string.split((player:GetAttribute("Items") or "") :: string, ",")
-			PrepPlate.step(
-				prep :: PrepPlate.Plate,
-				workspace.CurrentCamera.CFrame * Look.Basil.Prep.HandAt,
-				items
-			)
-		elseif prep then
-			PrepPlate.destroy(prep)
-			prep = nil
-		end
-		if carry == "BasilPan" and not inGame then
-			if not pan then
-				pan = WokFood.new(Look.Basil.HandScale)
+		for _, p in Players:GetPlayers() do
+			local c = p.Character
+			local root = c and c:FindFirstChild("HumanoidRootPart")
+			local v = held[p]
+			if p == player or (root and root:IsA("BasePart")) then
+				if not v then
+					v = HeldView.new()
+					held[p] = v
+				end
+				local other = if p == player then nil else root :: BasePart
+				HeldView.step(v, p, other, p == player and inGame, dt)
+			elseif v then
+				letGo(p)
 			end
-			local v = pan :: WokFood.View
-			WokFood.set(v, WokFood.read(player))
-			v.air = nil
-			WokFood.step(
-				v,
-				workspace.CurrentCamera.CFrame * Look.Basil.PanHand,
-				if player:GetAttribute("PanBurnt") then 1 else 0,
-				dt
-			)
-		elseif pan then
-			WokFood.destroy(pan)
-			pan = nil
-		end
-		local food = FOODS[carry :: string]
-		if food and type(a) == "number" and type(b) == "number" then
-			if hand and hand.kind ~= carry then
-				hand.model:Destroy()
-				hand = nil
-			end
-			if not hand then
-				local m = food.model.new()
-				m.Parent = workspace.CurrentCamera
-				hand = { kind = carry :: string, model = m, roll = 0, paintAt = 0 }
-			end
-			local h = hand :: Shown
-			h.model:PivotTo(workspace.CurrentCamera.CFrame * food.hand)
-			if now >= h.paintAt then
-				h.paintAt = now + PAINT_EVERY
-				food.model.paint(h.model, { a, b })
-			end
-		elseif hand then
-			hand.model:Destroy()
-			hand = nil
 		end
 		guide()
 	end)

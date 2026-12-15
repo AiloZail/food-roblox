@@ -23,7 +23,15 @@ local TableCueController = Knit.CreateController({ Name = "TableCueController" }
 local T = Look.TableCue
 local player = Players.LocalPlayer
 
-type Item = { model: Model, base: CFrame, at: number, shown: boolean, last: number? }
+type Item = {
+	model: Model,
+	base: CFrame,
+	lo: Vector3,
+	hi: Vector3,
+	at: number,
+	shown: boolean,
+	last: number?,
+}
 type Pull = { part: BasePart, base: CFrame, dir: Vector3, sign: number, at: number }
 type Cue = {
 	part: BasePart,
@@ -207,6 +215,8 @@ local function setTable(part: BasePart, model: Model, size: number, now: number)
 			table.insert(items, {
 				model = m,
 				base = where,
+				lo = a0,
+				hi = a1,
 				at = now + (k - 1) * T.SeatStagger + (j - 1) * T.ItemStagger,
 				shown = false,
 			})
@@ -354,6 +364,24 @@ function TableCueController:KnitStart()
 	f.Name = "TableCue"
 	f.Parent = workspace
 	folder = f
+	-- a served dish stands where the empty setting was: whatever it would stand in goes
+	CollectionService:GetInstanceAddedSignal("TableFood"):Connect(function(food)
+		local size = food:GetAttribute("Size")
+		if not (food:IsA("Model") and typeof(size) == "Vector3") then
+			return
+		end
+		local half = Vector3.new(size.X / 2, size.Y, size.Z / 2)
+		local lo, hi = placedBox(food:GetPivot(), -half, half)
+		for _, c in cues do
+			local items = c.items or {}
+			for i = #items, 1, -1 do
+				if depth(items[i].lo, items[i].hi, lo, hi) > 0 then
+					items[i].model:Destroy()
+					table.remove(items, i)
+				end
+			end
+		end
+	end)
 	CollectionService:GetInstanceRemovedSignal("DiningTable"):Connect(function(part)
 		local c = cues[part :: BasePart]
 		if c then

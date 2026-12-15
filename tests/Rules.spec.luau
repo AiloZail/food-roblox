@@ -108,6 +108,10 @@ return {
 		is({ "Chili", "HolyBasil", "Squid" }, "Basil", nil)
 		is({ "Salt" }, "Fish", "SeaBass")
 		is({ "Shrimp", "Shrimp" }, "Skewer", nil)
+		needs.TomYum = { "Shrimp", "Lime", "Chili" }
+		is({ "Shrimp" }, "Skewer", nil)
+		is({ "Shrimp", "Lime" }, "TomYum", "Chili")
+		is({ "Chili" }, "Basil", "Squid") -- even: by name, the same on server and client
 	end,
 	["basil squid is off the menu until the wok burner is owned"] = function()
 		local menu = Recipes.menu(all, {}, C.Recipes)

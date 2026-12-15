@@ -376,6 +376,24 @@ return {
 			},
 		},
 	},
+	-- served dishes on the table, until the group leaves (CustomerService:_setDown). Table frame: x along the table, z out
+	-- to seat 1's side. Spot k is guest k's corner, the nearest to their stool; the rice goes outside of it at the end
+	-- of the table. Four of any dish and four rice fit the cloth without touching.
+	TableFood = {
+		Y = 3.97, -- studs above the table pivot: just over the cloth
+		X = 0.87,
+		RiceX = 2.1,
+		Z = 0.78,
+		Corner = { { -1, 1 }, { 1, 1 }, { 1, -1 }, { -1, -1 } },
+		Scale = {
+			GrilledShrimp = 0.75,
+			SaltCrustedSeaBass = 0.6,
+			BasilSquid = 0.8,
+			TomYumGoong = 0.65,
+			SteamedRice = 0.48,
+		},
+		Turn = { SaltCrustedSeaBass = 90 }, -- degrees: the long plate lies along the table
+	},
 	-- a new group joins the queue (night-greet step 2, user 2026-12-13 "เอานี่แหละ"): the counter bell on the host
 	-- stand rings and the lucky cat in the kitchen waves with star eyes and a warm glow, so the cook knows
 	Arrival = {
