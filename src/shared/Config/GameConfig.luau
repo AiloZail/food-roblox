@@ -29,6 +29,7 @@ local GameConfig = {
 		CriticServed = 1,
 		Walkout = -0.5,
 		WrongDish = -0.25,
+		Spilled = -0.25, -- a plate that lost food out of the wok, when the guest minds (Core.Wok.upset)
 		MissedQuota = -1,
 		CriticMissed = -1,
 		GameOverBelow = 0,
@@ -111,7 +112,6 @@ local GameConfig = {
 				"Shrimp",
 			},
 			Station = "CharcoalGrill",
-			CookSeconds = 8,
 			Price = 20,
 		},
 		SaltCrustedSeaBass = {
@@ -120,21 +120,59 @@ local GameConfig = {
 				"Salt",
 			},
 			Station = "CharcoalGrill",
-			CookSeconds = 12,
 			Price = 45,
+			RiceChance = 0.4, -- a guest who orders this also orders steamed rice this often (kitchen-steps ✅ "ใช้ตามนี้")
 		},
-		BasilSquidRice = {
+		BasilSquid = {
 			Ingredients = {
 				"Squid",
 				"HolyBasil",
 				"Chili",
-				"Rice",
 			},
 			Station = "Wok",
-			CookSeconds = 10,
 			Price = 50,
+			RiceChance = 0.8,
 			RequiresAppliance = "WokBurner",
 		},
+		-- a side: nobody orders it alone, it comes with another dish (RiceChance)
+		SteamedRice = {
+			Ingredients = {
+				"Rice",
+			},
+			Station = "RiceCooker",
+			Price = 10, -- draft, the owner has not set it
+			Side = true,
+		},
+	},
+	-- the stir-fry wok (Core.Wok, kitchen-steps ผัดกะเพราหมึก ✅): what goes in, in order, and how many tosses each needs
+	Wok = {
+		Steps = {
+			{
+				Add = "Paste",
+				Toss = 1,
+			},
+			{
+				Add = "Squid",
+				Toss = 2,
+			},
+			{
+				Add = "Sauce",
+				Toss = 1,
+			},
+			{
+				Add = "Basil",
+				Toss = 1,
+			},
+		},
+		-- how fast the handle is flicked up, screen heights per second
+		FlickMin = 0.8, -- slower: the food only slides, no toss
+		FlickMax = 2.8, -- faster: some of it flies out of the wok
+		FlickWild = 6, -- from here a toss loses SpillMost
+		SpillMost = 0.3, -- share of the food one wild toss loses
+		RedoAt = 0.4, -- lost this much: it goes to the trash and is cooked again
+		TossSeconds = 0.45, -- shortest time between two tosses
+		BurnStart = 12, -- seconds without a toss: the food starts to darken
+		BurnSeconds = 20, -- and here it is burnt
 	},
 	-- grilled prawns, ported from the kitchen lab (design/kitchen-port.md): doneness per side, 1 = cooked
 	Grill = {
@@ -148,6 +186,16 @@ local GameConfig = {
 		-- depth across the stick line; all prawns must go on in one stab
 		HitFrac = 0.9, -- under this it sticks
 		GoodFrac = 0.4, -- under this, and lying across the stick, it is a clean stab
+	},
+	-- salt-crusted fish on the same grill (kitchen-steps ปลาเผาเกลือ ✅ "นานกว่ากุ้งเท่าครึ่ง"): the prawn's rates / 1.5,
+	-- so a side is cooked ~7.5 s, starts browning ~11 s, black ~16.5 s; flipped once
+	GrillFish = {
+		DownPerSecond = 0.1333,
+		UpPerSecond = 0.0027,
+		Cooked = 1,
+		BurnStart = 1.5,
+		Burnt = 2.2,
+		RubStuds = 2, -- salting on the board: mouse travel that covers one of the fish's six stretches
 	},
 	Customers = {
 		-- seconds a greeted group will follow the player before giving up and walking out (no pay, stars down)
@@ -274,7 +322,7 @@ local GameConfig = {
 				Tiers = {
 					80,
 				},
-				Effect = "unlocks BasilSquidRice",
+				Effect = "unlocks BasilSquid",
 			},
 			CharcoalGrillExtra = {
 				Tiers = {

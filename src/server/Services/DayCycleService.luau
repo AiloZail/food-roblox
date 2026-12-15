@@ -123,10 +123,10 @@ function DayCycleService:_setPhase(phase: string, seconds: number?)
 	print(`[Day] day {self.Run.Run.day} -> {phase}`)
 end
 
---- Wait for `seconds`, or until `done()` is true, or a debug skip.
+--- Wait for `seconds`, or until `done()` is true, or a debug skip. The kitchen lab (Studio, KitchenService:_lab) stops it.
 function DayCycleService:_wait(seconds: number, done: (() -> boolean)?)
 	local t0 = os.clock()
-	while os.clock() - t0 < seconds do
+	while os.clock() - t0 < seconds or self.State:GetAttribute("Lab") do
 		task.wait(C.Tuning.TickSeconds)
 		if self.State:GetAttribute("DebugSkip") or (done and done()) then
 			break

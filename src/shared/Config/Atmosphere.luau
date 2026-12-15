@@ -11,14 +11,16 @@
 return {
 	BlendSeconds = 6, -- day to night (and back) fades over this long; the clock always runs forward
 	NightPhases = { Service = true, Close = true }, -- the shop opens in the evening; everything else is day
-	Day = { -- what the place had all day before this: kept as the morning and dive look
+	-- user 2026-12-15 "แสงแบบนี้มันปวดตาไป": the lanterns at full power by day washed the white kitchen out yellow. By day
+	-- the room is lit by soft white ambient and the lanterns only tint it
+	Day = {
 		ClockTime = 14.5,
-		Brightness = 3,
-		Ambient = { 70, 70, 70 },
-		OutdoorAmbient = { 70, 70, 70 },
+		Brightness = 2.5,
+		Ambient = { 140, 138, 135 },
+		OutdoorAmbient = { 100, 102, 106 },
 		Exposure = 0,
-		Bloom = { 1, 2 },
-		Lamp = 1, -- range: Layout.Shop.Lamp.Range
+		Bloom = { 0.4, 2 },
+		Lamp = 0.1, -- range: Layout.Shop.Lamp.Range
 	},
 	Night = { -- option B
 		ClockTime = 20.5,

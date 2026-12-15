@@ -9,9 +9,8 @@ export type Cfg = {
 	Cooked: number,
 	BurnStart: number,
 	Burnt: number,
-	HitFrac: number,
-	GoodFrac: number,
 }
+export type StabCfg = { HitFrac: number, GoodFrac: number }
 
 local Grill = {}
 
@@ -39,12 +38,32 @@ end
 
 --- A stab along the stick line on the board: `dz` is how far the line passes off the prawn's middle, `along` and
 --- `across` its half extents along and across the line. "good" (centred and lying across), "ok" (sticks), or nil (missed).
-function Grill.stab(dz: number, along: number, across: number, cfg: Cfg): string?
+function Grill.stab(dz: number, along: number, across: number, cfg: StabCfg): string?
 	dz = math.abs(dz)
 	if dz > across * cfg.HitFrac then
 		return nil
 	end
 	return if across > along and dz < across * cfg.GoodFrac then "good" else "ok"
+end
+
+--- Salt packing on the board (kitchen-steps ปลาเผาเกลือ ✅ ถูวน): rubbing over one stretch of the fish (`bin`, head to
+--- tail) by `amount` (mouse travel, studs) fills it, a stretch is covered at `need`. Returns a new list and whether
+--- every stretch is covered.
+function Grill.rub(
+	cover: { number },
+	bin: number,
+	amount: number,
+	need: number
+): ({ number }, boolean)
+	local out = table.clone(cover)
+	if out[bin] then
+		out[bin] = math.min(out[bin] + math.max(amount, 0), need)
+	end
+	local done = true
+	for _, c in out do
+		done = done and c >= need
+	end
+	return out, done
 end
 
 --- 0 raw .. 1 cooked .. 2 black, for the colour of one side.

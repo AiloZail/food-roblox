@@ -45,8 +45,8 @@ local function box(m: Model): (Vector3, Vector3)
 	return lo, hi
 end
 
--- an item model standing in its spot: long side across, scaled down to fit, bottom on the shelf
-local function put(item: string, at: CFrame, room: Vector3): Model?
+--- An item model standing in its spot: long side across, scaled down to fit `room`, bottom at `at`. Not parented.
+function FridgeShelves.put(item: string, at: CFrame, room: Vector3): Model?
 	local kind = Icons.ItemModel[item]
 	local data = kind and Models:FindFirstChild(kind .. "Data")
 	if not data then
@@ -110,7 +110,11 @@ function FridgeShelves.open(part: BasePart, fridge: Model): Shelves
 					Look.FridgeZ + rng:NextNumber(-mess.Shift, mess.Shift)
 				)
 				* CFrame.Angles(0, math.rad(rng:NextNumber(-mess.Turn, mess.Turn)), 0)
-			local m = put(item, at, Vector3.new(Look.FridgeSlot.X, row[2], Look.FridgeSlot.Z))
+			local m = FridgeShelves.put(
+				item,
+				at,
+				Vector3.new(Look.FridgeSlot.X, row[2], Look.FridgeSlot.Z)
+			)
 			if m then
 				m.Parent = workspace.CurrentCamera
 				s.items[item] = m

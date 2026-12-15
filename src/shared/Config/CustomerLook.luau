@@ -251,6 +251,7 @@ return {
 	},
 	CornerRadius = 1.5, -- studs: a waypoint on the way counts as passed this close (the last one must be reached)
 	LabelHeight = 7.2, -- order/patience card above the feet
+	LabelStack = 2.1, -- a guest's second card (rice) stands this much above the first
 	TableLabelHeight = 4.5, -- a seated group's card, above the middle of the table (studs over the table box centre)
 	LeaveSeconds = 14, -- server keeps a leaving guest this long so they can walk out
 	-- patience fraction -> mood clip

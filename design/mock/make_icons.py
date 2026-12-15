@@ -20,7 +20,7 @@ OUT = R("assets", "icons")
 ITEMS = {
     "Shrimp": "Prawn", "SeaBass": "Snapper", "Squid": "Squid",
     "HolyBasil": "BasilBunch", "Chili": "ChiliPile", "Lime": "Limes", "Rice": "RiceSack", "Salt": "SaltJar",
-    "GrilledShrimp": "GrilledPrawns", "SaltCrustedSeaBass": "SaltFish", "BasilSquidRice": "BasilSquid",
+    "GrilledShrimp": "GrilledPrawns", "SaltCrustedSeaBass": "SaltFish", "BasilSquid": "BasilDish", "SteamedRice": "RicePlate", "RiceCooker": "RiceCooker",
     "CharcoalGrill": "Grill", "Wok": "WokStove", "WokBurner": "WokStove", "CharcoalGrillExtra": "LongGrill",
     "RiceCookerBig": "BigRiceCooker", "Tray": "Trays", "DoorBell": "CounterBell", "SharpKnife": "ChefKnife",
     "FridgeByStove": "SideFridge", "OxygenTank": "ScubaTank", "Bag": "CatchBag", "BoatHold": "LongtailBoat",

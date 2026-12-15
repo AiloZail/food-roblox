@@ -57,7 +57,7 @@ function Recipes.isPrefix(
 	return false
 end
 
---- Dishes customers may order tonight: known recipes whose appliance is owned.
+--- Dishes customers may order tonight: known recipes whose appliance is owned, without the sides (rice comes with a dish).
 function Recipes.menu(
 	known: { [string]: boolean },
 	owned: { [string]: number },
@@ -66,13 +66,37 @@ function Recipes.menu(
 	local out = {}
 	for name, r in recipes do
 		if
-			known[name] and (r.RequiresAppliance == nil or (owned[r.RequiresAppliance] or 0) > 0)
+			known[name]
+			and not r.Side
+			and (r.RequiresAppliance == nil or (owned[r.RequiresAppliance] or 0) > 0)
 		then
 			table.insert(out, name)
 		end
 	end
 	table.sort(out)
 	return out
+end
+
+--- The dish the hands are closest to (most of its ingredients held, then fewest missing), and its first missing
+--- ingredient (nil = complete). nil when the hands hold nothing for any dish.
+function Recipes.nearest(hand: { string }, needs: { [string]: { string } }): (string?, string?)
+	local best: string?, lack: string? = nil, nil
+	local most, fewest = 0, math.huge
+	for name, list in needs do
+		local held, first = 0, nil
+		for _, item in list do
+			if table.find(hand, item) then
+				held += 1
+			else
+				first = first or item
+			end
+		end
+		local out = #list - held
+		if held > most or (held == most and held > 0 and out < fewest) then
+			best, lack, most, fewest = name, first, held, out
+		end
+	end
+	return best, lack
 end
 
 return Recipes

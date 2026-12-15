@@ -1,0 +1,135 @@
+--!strict
+-- Stud models for the kitchen close-ups: a whole one (`prop`), or one bone of it as a loose piece that moves, tosses and
+-- falls alone (`piece`). Each model is built once (ModelBuild is slow), then cloned under the camera, on this client only.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Icons = require(ReplicatedStorage.Shared.Config.Icons)
+local KitchenLook = require(ReplicatedStorage.Shared.Config.KitchenLook)
+local Models = ReplicatedStorage.Shared.Models
+local ModelBuild = require(Models.ModelBuild) :: any
+local BoardGame = require(script.Parent.BoardGame)
+
+local Pieces = {}
+
+local whole: { [string]: Model } = {}
+local split: { [string]: { [string]: Model } } = {}
+
+local function build(name: string): Model
+	if not whole[name] then
+		local data = require(Models:FindFirstChild(name .. "Data") :: ModuleScript)
+		whole[name] = ModelBuild(data, CFrame.new(), name)
+	end
+	return whole[name]
+end
+
+local function boneOf(b: Instance): string?
+	local w = b:FindFirstChildOfClass("Weld")
+	return if w and w.Part0 then string.sub(w.Part0.Name, 3) else nil -- "B_ring1" -> "ring1"
+end
+
+--- A whole model, under the camera.
+function Pieces.prop(name: string): Model
+	local m = build(name):Clone()
+	m.Parent = workspace.CurrentCamera
+	return m
+end
+
+--- One bone of a model as its own model; its pivot is the bone's head, upright as built. Under the camera.
+function Pieces.piece(name: string, bone: string): Model
+	if not split[name] then
+		local list: { [string]: Model } = {}
+		local source = build(name):Clone()
+		for _, b in source:GetChildren() do
+			local of = b:IsA("BasePart") and boneOf(b)
+			if not of then
+				continue
+			end
+			local weld = b:FindFirstChildOfClass("Weld") :: Weld
+			local m = list[of]
+			if not m then
+				m = Instance.new("Model")
+				m.Name = of
+				local root = Instance.new("Part")
+				root.Name = "Root"
+				root.Size = Vector3.one * 0.2
+				root.Transparency = 1
+				root.Anchored = true
+				root.CanCollide, root.CanQuery, root.CanTouch = false, false, false
+				root.CFrame = (weld.Part0 :: BasePart).CFrame
+				root.Parent = m
+				m.PrimaryPart = root
+				list[of] = m
+			end
+			weld.Part0 = m.PrimaryPart
+			b:SetAttribute("Raw", b.Color)
+			b.CastShadow = false
+			b.Parent = m
+		end
+		split[name] = list
+	end
+	local m = split[name][bone]:Clone()
+	m.Parent = workspace.CurrentCamera
+	return m
+end
+
+--- Take `bone` out of a whole model made by `prop` (its place is then filled by a `piece`).
+function Pieces.strip(m: Model, bone: string)
+	for _, b in m:GetChildren() do
+		if b:IsA("BasePart") and boneOf(b) == bone then
+			b:Destroy()
+		end
+	end
+end
+
+--- Let a piece go: it falls and bounces by itself (past `through`), then is gone.
+function Pieces.fling(m: Model, velocity: Vector3, through: BasePart?)
+	local root = m.PrimaryPart :: BasePart
+	if through then
+		local pass = Instance.new("NoCollisionConstraint")
+		pass.Part0, pass.Part1 = root, through
+		pass.Parent = root
+	end
+	root.Anchored, root.CanCollide = false, true
+	root.AssemblyLinearVelocity = velocity
+	root.AssemblyAngularVelocity =
+		Vector3.new(math.random(-12, 12), math.random(-12, 12), math.random(-12, 12))
+	game:GetService("Debris"):AddItem(m, KitchenLook.Basil.FallSeconds)
+end
+
+--- The highlight on what to touch next; off until the close-up opens.
+function Pieces.glow(): Highlight
+	local glow = Instance.new("Highlight")
+	glow.FillColor, glow.OutlineColor = Icons.Glow.Color, Icons.Glow.Color
+	glow.FillTransparency, glow.OutlineTransparency = Icons.Glow.Fill, Icons.Glow.Outline
+	glow.DepthMode = Enum.HighlightDepthMode.Occluded
+	glow.Enabled = false
+	glow.Parent = workspace.CurrentCamera
+	return glow
+end
+
+--- A station's frame, `y` above its part's top: x right and z toward the cook (Ui/BoardGame.frameOf).
+function Pieces.frame(part: BasePart, toward: Vector3?, y: number): CFrame
+	return BoardGame.frameOf(part, toward) * CFrame.new(0, y - KitchenLook.BoardTop, 0)
+end
+
+--- How far a point in the world is from the pointer, in screen heights.
+function Pieces.reach(at: Vector3, screen: Vector2): number
+	local cam = workspace.CurrentCamera
+	local p = cam:WorldToViewportPoint(at)
+	return (Vector2.new(p.X, p.Y) - screen).Magnitude / cam.ViewportSize.Y
+end
+
+--- Colour a piece part of the way (`t`) from one look to another: tables of part code -> hex, nil = its raw colours.
+function Pieces.paint(m: Model, from: { [string]: string }?, to: { [string]: string }?, t: number)
+	for _, b in m:GetChildren() do
+		local raw = b:GetAttribute("Raw")
+		if b:IsA("BasePart") and raw then
+			local a = if from and from[b.Name] then Color3.fromHex(from[b.Name]) else raw
+			local c = if to and to[b.Name] then Color3.fromHex(to[b.Name]) else raw
+			b.Color = (a :: Color3):Lerp(c :: Color3, t)
+		end
+	end
+end
+
+return Pieces

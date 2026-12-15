@@ -50,4 +50,32 @@ return {
 		assert(Grill.stab(0.48, 0.2, 0.5, CFG) == nil)
 		assert(Grill.stab(-0.48, 0.2, 0.5, CFG) == nil)
 	end,
+	["salt fish takes half as long again as the prawns: raw at 5 s a side, cooked at 7.5"] = function()
+		local fish = {
+			DownPerSecond = 0.1333,
+			UpPerSecond = 0.0027,
+			Cooked = 1,
+			BurnStart = 1.5,
+			Burnt = 2.2,
+		}
+		assert(
+			Grill.state(Grill.advance(Grill.advance({ 0, 0 }, 1, 5, fish), 2, 5, fish), fish)
+				== "raw"
+		)
+		assert(
+			Grill.state(Grill.advance(Grill.advance({ 0, 0 }, 1, 7.6, fish), 2, 7.6, fish), fish)
+				== "cooked"
+		)
+	end,
+	["salt packing: covered only once every stretch head to tail is rubbed enough"] = function()
+		local c, done = Grill.rub({ 0, 0, 0 }, 1, 5, 2)
+		assert(c[1] == 2 and not done)
+		c, done = Grill.rub(c, 2, 2, 2)
+		assert(not done)
+		c, done = Grill.rub(c, 3, 1.5, 2)
+		assert(not done and c[3] == 1.5)
+		c, done = Grill.rub(c, 3, 0.5, 2)
+		assert(done)
+		assert(select(2, Grill.rub(c, 9, 1, 2)) == true) -- off the fish: nothing changes
+	end,
 }

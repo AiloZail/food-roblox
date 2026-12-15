@@ -1,0 +1,77 @@
+--!strict
+-- Which station the food in the player's hands goes to next, for the arrow over it (Ui/Guide). Nil with nothing to do.
+-- Reads what the server publishes on the player and the stations (KitchenService); changes nothing.
+
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local C = require(ReplicatedStorage.Shared.Config.GameConfig)
+local Grill = require(ReplicatedStorage.Shared.Core.Grill)
+local Recipes = require(ReplicatedStorage.Shared.Core.Recipes)
+local player = game:GetService("Players").LocalPlayer
+
+local NextStop = {}
+
+local NEEDS: { [string]: { string } } = {} -- the dishes prepared on the board
+for dish, r in C.Recipes :: any do
+	if not r.Side then
+		NEEDS[dish] = r.Ingredients
+	end
+end
+
+local function station(id: string): BasePart?
+	for _, p in CollectionService:GetTagged("Arrangeable") do
+		if p:IsA("BasePart") and p:GetAttribute("ArrangeId") == id then
+			return p
+		end
+	end
+	return nil
+end
+
+local function first(tag: string, busy: string): BasePart?
+	for _, p in CollectionService:GetTagged(tag) do
+		if p:IsA("BasePart") and p.CanQuery and not p:GetAttribute(busy) then
+			return p
+		end
+	end
+	return nil
+end
+
+--- The ingredient still missing for the dish the hands are closest to.
+function NextStop.missing(): string?
+	local hand = player:GetAttribute("Hand")
+	if type(hand) ~= "string" then
+		return nil
+	end
+	local _, lack = Recipes.nearest(string.split(hand, ","), NEEDS)
+	return lack
+end
+
+function NextStop.find(): BasePart?
+	local carry = player:GetAttribute("Carry")
+	if carry == "Basil" then
+		return first("WokSlot", "Away")
+	elseif carry == "BasilPan" then
+		local spoilt = player:GetAttribute("PanBurnt")
+			or ((player:GetAttribute("PanLost") or 0) :: number) >= C.Wok.RedoAt
+		return station(if spoilt then "Trash" else "PlateStation")
+	elseif carry then
+		local sides = { player:GetAttribute("SkewerA"), player:GetAttribute("SkewerB") } :: { any }
+		if #sides < 2 then
+			return nil
+		end
+		local st = Grill.state(sides, if carry == "Fish" then C.GrillFish else C.Grill)
+		if st == "raw" then
+			return first("GrillSlot", "Food")
+		end
+		return station(if st == "burnt" then "Trash" else "PlateStation")
+	elseif player:GetAttribute("Fresh") then -- a dish just plated
+		return first("PassSlot", "Full")
+	elseif player:GetAttribute("Hand") then
+		return station(if NextStop.missing() then "Fridge" else "Board")
+	end
+	local board = station("Board")
+	return if board and board:GetAttribute("Food") then board else nil
+end
+
+return NextStop

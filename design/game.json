@@ -125,6 +125,7 @@
       "CriticServed": 1,
       "Walkout": -0.5,
       "WrongDish": -0.25,
+      "Spilled": -0.25,
       "MissedQuota": -1,
       "CriticMissed": -1,
       "GameOverBelow": 0,
@@ -207,7 +208,6 @@
           "Shrimp"
         ],
         "Station": "CharcoalGrill",
-        "CookSeconds": 8,
         "Price": 20
       },
       "SaltCrustedSeaBass": {
@@ -216,21 +216,56 @@
           "Salt"
         ],
         "Station": "CharcoalGrill",
-        "CookSeconds": 12,
-        "Price": 45
+        "Price": 45,
+        "RiceChance": 0.4
       },
-      "BasilSquidRice": {
+      "BasilSquid": {
         "Ingredients": [
           "Squid",
           "HolyBasil",
-          "Chili",
-          "Rice"
+          "Chili"
         ],
         "Station": "Wok",
-        "CookSeconds": 10,
         "Price": 50,
+        "RiceChance": 0.8,
         "RequiresAppliance": "WokBurner"
+      },
+      "SteamedRice": {
+        "Ingredients": [
+          "Rice"
+        ],
+        "Station": "RiceCooker",
+        "Price": 10,
+        "Side": true
       }
+    },
+    "Wok": {
+      "Steps": [
+        {
+          "Add": "Paste",
+          "Toss": 1
+        },
+        {
+          "Add": "Squid",
+          "Toss": 2
+        },
+        {
+          "Add": "Sauce",
+          "Toss": 1
+        },
+        {
+          "Add": "Basil",
+          "Toss": 1
+        }
+      ],
+      "FlickMin": 0.8,
+      "FlickMax": 2.8,
+      "FlickWild": 6,
+      "SpillMost": 0.3,
+      "RedoAt": 0.4,
+      "TossSeconds": 0.45,
+      "BurnStart": 12,
+      "BurnSeconds": 20
     },
     "Grill": {
       "SkewerPrawns": 3,
@@ -241,6 +276,14 @@
       "Burnt": 2.2,
       "HitFrac": 0.9,
       "GoodFrac": 0.4
+    },
+    "GrillFish": {
+      "DownPerSecond": 0.1333,
+      "UpPerSecond": 0.0027,
+      "Cooked": 1,
+      "BurnStart": 1.5,
+      "Burnt": 2.2,
+      "RubStuds": 2
     },
     "Customers": {
       "PatienceSecondsPerStage": [
@@ -359,7 +402,7 @@
           "Tiers": [
             80
           ],
-          "Effect": "unlocks BasilSquidRice"
+          "Effect": "unlocks BasilSquid"
         },
         "CharcoalGrillExtra": {
           "Tiers": [
@@ -689,8 +732,8 @@
         },
         {
           "stage": "meshes",
-          "name": "BasilSquidRice",
-          "why": "BasilSquidRice is carried on a plate and served"
+          "name": "BasilSquid",
+          "why": "BasilSquid is carried on a plate and served"
         }
       ]
     },

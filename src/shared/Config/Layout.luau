@@ -149,6 +149,7 @@ return {
 			-- grilled prawns (design/kitchen-port.md): each comes on its own counter until counter tops can be arranged
 			Board = { 7, 4 }, -- skewer the prawns
 			PlateStation = { 7, 4 }, -- the cooked skewer goes onto a plate
+			RiceCooker = { 7, 4 }, -- steamed rice onto its own plate
 		},
 		ZoneOf = {
 			Table = "Dining",
@@ -159,6 +160,7 @@ return {
 			LuckyCat = "Kitchen", -- it tells the cook guests have come in, so it stands where the cook looks
 			Board = "Kitchen",
 			PlateStation = "Kitchen",
+			RiceCooker = "Kitchen",
 		},
 		-- warm PointLight in every lantern panel (LT boxes wider than MinSize): the roof keeps the sky out
 		Lamp = { Range = 18, Brightness = 1.8, MinSize = 0.4, Color = { 255, 205, 130 } },
@@ -178,17 +180,19 @@ return {
 			-- kitchen, layout A (design/kitchen-steps.md): back row = prep (fridge, board), front row by the hatch = fire and
 			-- plates; only a starting point, the player moves everything
 			Fridge = { -61, -23.5, 2 }, -- doors to the room
-			Board = { -44, -24.8, 0 },
+			Board = { -44, -24.8, 2 }, -- the counter's front to the room (user 2026-12-15 "โต๊ะหันกลับด้าน")
 			PlateStation = { -29, -8.8, 0 }, -- right of the hatch
+			RiceCooker = { -53, -24.8, 2 }, -- between the fridge and the board
 			Grill1 = { -22, -8.8, 0 },
 			Grill2 = { -19.1, -14, 1 }, -- along the right wall
 			Grill3 = { -19.1, -20.5, 1 },
 			Grill4 = { -61.5, -8.8, 0 }, -- left of the kitchen door
-			Wok = { -36, -24.7, 0 },
+			Wok = { -36, -24.7, 2 }, -- knobs to the room, like the board beside it
 			Trash = { -48.3, -8.4, 0 }, -- between the kitchen door and the hatch
 			-- in front of the back door, where the cook sees it from the grills
 			LuckyCat = { -28, -21, 1 },
 		},
+		Lab = { -41, 2.7, -16 }, -- Studio only: where the kitchen lab puts the cook (middle of the room)
 		CounterTop = 3.72, -- the Counter model's top above the floor (Board, PlateStation stand on it)
 		-- stations drawn with their real model: an invisible box of the model's size carries the prompt and collides,
 		-- the model stands on the floor at the item's spot (sizes measured from the built models, studs)

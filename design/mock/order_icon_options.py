@@ -12,7 +12,7 @@ from icon_options import INK, R
 
 ICONS = R("assets", "icons")
 OUT = R("design", "refs", "ui", "order-icon")
-DISHES = ["GrilledShrimp", "SaltCrustedSeaBass", "BasilSquidRice"]
+DISHES = ["GrilledShrimp", "SaltCrustedSeaBass", "BasilSquid"]
 
 
 def dish(key: str, size: int) -> Image.Image:

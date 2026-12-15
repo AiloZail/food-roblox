@@ -115,8 +115,9 @@ return {
 	} :: { [string]: string },
 	DishModel = {
 		GrilledShrimp = "GrilledPrawns",
-		SaltCrustedSeaBass = "SaltFish",
-		BasilSquidRice = "BasilSquid",
+		SaltCrustedSeaBass = "SaltFishPlate", -- the cooked SaltSnapper on the LeafPlate + seafood dip (models/saltfishplate.py)
+		BasilSquid = "BasilDish", -- a side dish, no rice on it (models/basildish.py)
+		SteamedRice = "RicePlate",
 	} :: { [string]: string },
 	Glow = {
 		Color = rgb(255, 255, 255),

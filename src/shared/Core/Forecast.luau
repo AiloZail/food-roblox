@@ -4,7 +4,8 @@
 
 local Forecast = {}
 
-export type Group = { size: number, orders: { string } }
+-- orders: everything the group ordered; wants: the same, guest by guest
+export type Group = { size: number, orders: { string }, wants: { { string } } }
 
 local function playerIndex(players: number, list: { any }): any
 	return list[math.clamp(players, 1, #list)]
@@ -52,12 +53,14 @@ function Forecast.patience(
 	return p
 end
 
---- Build tonight's groups. Every member orders one dish from `menu`.
+--- Build tonight's groups. Every member orders one dish from `menu`, and steamed rice with it as often as that dish's
+--- `RiceChance` says (kitchen-steps ✅: rice goes with some dishes, and nobody orders it alone).
 function Forecast.groups(
 	count: number,
 	maxSize: number,
 	sizeBonus: number,
 	menu: { string },
+	recipes: any,
 	rng: (number, number) -> number
 ): { Group }
 	local out = {}
@@ -66,11 +69,17 @@ function Forecast.groups(
 	end
 	for _ = 1, count do
 		local size = math.min(rng(1, maxSize) + sizeBonus, 4)
-		local orders = {}
-		for _ = 1, size do
-			table.insert(orders, menu[rng(1, #menu)])
+		local orders, wants = {}, {}
+		for i = 1, size do
+			local dish = menu[rng(1, #menu)]
+			wants[i] = { dish }
+			local chance = recipes[dish].RiceChance
+			if chance and rng(1, 100) <= chance * 100 then
+				table.insert(wants[i], "SteamedRice")
+			end
+			table.move(wants[i], 1, #wants[i], #orders + 1, orders)
 		end
-		table.insert(out, { size = size, orders = orders })
+		table.insert(out, { size = size, orders = orders, wants = wants })
 	end
 	return out
 end

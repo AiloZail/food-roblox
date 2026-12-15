@@ -16,6 +16,7 @@ local Forecast = require(ReplicatedStorage.Shared.Core.Forecast)
 local Huddle = require(ReplicatedStorage.Shared.Core.Huddle)
 local Recipes = require(ReplicatedStorage.Shared.Core.Recipes)
 local Tickets = require(ReplicatedStorage.Shared.Core.Tickets)
+local Wok = require(ReplicatedStorage.Shared.Core.Wok)
 local Net = require(ReplicatedStorage.Shared.Net)
 local World = require(script.Parent.Parent.Lib.World)
 
@@ -36,8 +37,8 @@ type Group = {
 	leader: Player?, -- the player walking this group to a table (stage WaitTable)
 	leadUntil: number, -- os.clock() when a led group gives up and walks out (C.Customers.LeadSeconds)
 	trail: { Vector3 }, -- the leader's footsteps, newest first; the group walks single file along it
-	wants: { [number]: string }, -- guest index -> the dish that guest ordered and has not been served yet
-	dishLabels: { [number]: Configuration }, -- each guest's own menu picture while waiting for food
+	wants: { { string } }, -- guest index -> what that guest ordered and has not been served yet
+	dishLabels: { [string]: Configuration }, -- each guest's own menu pictures while waiting for food, by "guest:nth"
 	ticket: Configuration?, -- the table's order ticket in the kitchen (prompt 33), from ordering until all served
 	ticketDishes: { string },
 	greet: ProximityPrompt?,
@@ -95,11 +96,11 @@ function CustomerService:KnitStart()
 	self.Run = Knit.GetService("RunStateService")
 	if game:GetService("RunService"):IsStudio() then
 		-- Studio-only test hook (in-game captures through the Studio MCP, whose scripts cannot reach Knit):
-		-- ServerStorage.DevCustomers:Invoke(size, patienceFraction, orders) spawns a waiting group
+		-- ServerStorage.DevCustomers:Invoke(size, patienceFraction, orders, wants?) spawns a waiting group
 		local dev = Instance.new("BindableFunction")
 		dev.Name = "DevCustomers"
-		dev.OnInvoke = function(size: number, frac: number, orders: { string })
-			self:_spawn({ size = size, orders = orders }, math.huge)
+		dev.OnInvoke = function(size: number, frac: number, orders: { string }, wants: any)
+			self:_spawn({ size = size, orders = orders, wants = wants }, math.huge)
 			local g = self.Active[#self.Active]
 			g.patience = g.patienceMax * frac
 			self:_refreshLabel(g)
@@ -133,18 +134,18 @@ function CustomerService:KnitStart()
 			return g.tableIndex == i
 		end
 		seat.Parent = game:GetService("ServerStorage")
-		-- ServerStorage.DevUseTable:Invoke(tableIndex, dish?): the first player presses E at that table (take the
+		-- ServerStorage.DevUseTable:Invoke(tableIndex, dish?, lost?): the first player presses E at that table (take the
 		-- order, or serve); with dish, a cooked plate of it goes into their hands first (MCP key presses do not reach
 		-- prompts); tableIndex 0 only hands over the plate
 		local use = Instance.new("BindableFunction")
 		use.Name = "DevUseTable"
-		use.OnInvoke = function(i: number, dish: string?)
+		use.OnInvoke = function(i: number, dish: string?, lost: number?)
 			local p = Players:GetPlayers()[1]
 			if not (p and (i == 0 or self.Tables[i])) then
 				return false
 			end
 			if dish then
-				table.insert(self.Kitchen:Plates_(p), dish)
+				table.insert(self.Kitchen:Plates_(p), { dish = dish, lost = lost or 0 })
 			end
 			if i ~= 0 then
 				self:_useTable(p, self.Tables[i])
@@ -282,8 +283,14 @@ function CustomerService:MakeForecast()
 	local count = Forecast.groupCount(day, self.Players, C.Customers, C.Endless, C.Run.DaysPerRun)
 	count = math.max(1, math.floor(count * self.Run:CardMul("CustomerMul") + 0.5))
 	local maxSize = Forecast.maxGroupSize(day, C.Customers.GroupSizeMaxByDay)
-	local groups =
-		Forecast.groups(count, maxSize, self.Run:CardSum("GroupSizeBonus"), menu, rng) :: any
+	local groups = Forecast.groups(
+		count,
+		maxSize,
+		self.Run:CardSum("GroupSizeBonus"),
+		menu,
+		C.Recipes,
+		rng
+	) :: any
 	if day == C.Critic.Day then
 		local best, bestPrice = menu[1], -1
 		for _, dish in menu do
@@ -343,10 +350,17 @@ function CustomerService:_setStage(g: Group, stage: Stage)
 end
 
 function CustomerService:_spawn(spec: any, index: number)
+	local wants = {}
+	for i, dish in spec.orders do -- the critic and the test hook order one dish each
+		wants[i] = { dish }
+	end
+	for i, list in spec.wants or {} do
+		wants[i] = table.clone(list)
+	end
 	local g: Group = {
 		size = spec.size,
 		orders = table.clone(spec.orders),
-		wants = table.clone(spec.orders), -- every member orders one dish (Forecast), guest i wants orders[i]
+		wants = wants, -- guest i still waits for wants[i]: a dish, perhaps with rice (Forecast)
 		dishLabels = {},
 		critic = spec.critic == true,
 		infinite = index <= self.Run:CardSum("InfinitePatienceGroups"),
@@ -754,7 +768,7 @@ function CustomerService:_useTable(p: Player, t: Table)
 		tk.Parent = self.TicketFolder
 	elseif g.stage == "WaitFood" then
 		local left = g.patience / g.patienceMax
-		local dish, wanted = self.Kitchen:TakePlateFor(p, g.orders)
+		local dish, wanted, lost = self.Kitchen:TakePlateFor(p, g.orders)
 		if not dish then
 			World.toast(p, "No", "Tray")
 			return
@@ -765,17 +779,25 @@ function CustomerService:_useTable(p: Player, t: Table)
 			return
 		end
 		table.remove(g.orders, table.find(g.orders, dish) :: number)
-		for k, want in g.wants do
-			if want == dish then
-				g.wants[k] = nil
+		for _, want in g.wants do
+			local i = table.find(want, dish)
+			if i then
+				table.remove(want, i)
 				break
 			end
 		end
-		local price = C.Recipes[dish].Price
+		-- food lost out of the wok (kitchen-steps ✅): paid less, and the guest may mind
+		local price = Wok.pay(C.Recipes[dish].Price, lost)
+		if Wok.upset(lost, math.random()) then
+			self.Run:AddStars(C.Stars.Spilled, "short plate")
+			World.toast(p, "No", dish)
+		end
 		g.bill += price + Forecast.tip(price, left, C.Customers.MaxTipFraction) * self.Run:CardMul(
 			"TipMul"
 		)
-		self.Run.Run.served += 1
+		if not C.Recipes[dish].Side then -- the quota counts guests, not their rice
+			self.Run.Run.served += 1
+		end
 		local reviewer = self.Run:CardSum("FastServeStars")
 		if reviewer ~= 0 then
 			if left >= C.Tuning.FastServePatienceFraction then
@@ -862,17 +884,20 @@ function CustomerService:_refreshLabel(g: Group)
 	-- once they have ordered, each guest shows their own dish over their head ("พอบอกเมนูจะให้ขึ้นแบบเป็นรายบุคคล");
 	-- the table keeps only the patience bar
 	for k, a in g.guests do
-		local want = if g.stage == "WaitFood" then g.wants[k] else nil
-		local d = g.dishLabels[k]
-		if want and not d then
-			d = World.label(a, Look.LabelHeight)
-			g.dishLabels[k] = d
-		elseif not want and d then
-			d:Destroy()
-			g.dishLabels[k] = nil
-		end
-		if want and d then
-			World.setLabel(d, nil, want, nil)
+		for n = 1, 2 do -- a dish, and the rice that goes with it on a card above
+			local want = if g.stage == "WaitFood" and g.wants[k] then g.wants[k][n] else nil
+			local key = `{k}:{n}`
+			local d = g.dishLabels[key]
+			if want and not d then
+				d = World.label(a, Look.LabelHeight + (n - 1) * Look.LabelStack)
+				g.dishLabels[key] = d
+			elseif not want and d then
+				d:Destroy()
+				g.dishLabels[key] = nil
+			end
+			if want and d then
+				World.setLabel(d, nil, want, nil)
+			end
 		end
 	end
 	World.setLabel(label, act, item, num)

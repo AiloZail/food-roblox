@@ -13,7 +13,7 @@ local function fixed(v: number): (number, number) -> number
 	end
 end
 
-local all = { GrilledShrimp = true, SaltCrustedSeaBass = true, BasilSquidRice = true }
+local all = { GrilledShrimp = true, SaltCrustedSeaBass = true, BasilSquid = true }
 
 return {
 	-- Stars ---------------------------------------------------------------
@@ -91,11 +91,29 @@ return {
 	["partial wok contents are a prefix"] = function()
 		assert(Recipes.isPrefix({ "Squid", "Chili" }, "Wok", all, C.Recipes))
 	end,
+	["the board asks for what the hands are closest to"] = function()
+		local needs = {
+			Skewer = { "Shrimp" },
+			Fish = { "SeaBass", "Salt" },
+			Basil = { "Squid", "HolyBasil", "Chili" },
+		}
+		local function is(hand: { string }, kind: string?, lack: string?)
+			local k, l = Recipes.nearest(hand, needs)
+			assert(k == kind and l == lack, `{table.concat(hand, "+")}: {k} {l}`)
+		end
+		is({}, nil, nil)
+		is({ "Lime" }, nil, nil)
+		is({ "Squid" }, "Basil", "HolyBasil")
+		is({ "Squid", "Chili", "Shrimp" }, "Basil", "HolyBasil")
+		is({ "Chili", "HolyBasil", "Squid" }, "Basil", nil)
+		is({ "Salt" }, "Fish", "SeaBass")
+		is({ "Shrimp", "Shrimp" }, "Skewer", nil)
+	end,
 	["basil squid is off the menu until the wok burner is owned"] = function()
 		local menu = Recipes.menu(all, {}, C.Recipes)
-		assert(not table.find(menu, "BasilSquidRice"))
+		assert(not table.find(menu, "BasilSquid"))
 		menu = Recipes.menu(all, { WokBurner = 1 }, C.Recipes)
-		assert(table.find(menu, "BasilSquidRice"))
+		assert(table.find(menu, "BasilSquid"))
 	end,
 
 	-- Forecast ------------------------------------------------------------
@@ -112,11 +130,11 @@ return {
 		assert(Forecast.patience(1, 16, C.Customers, C.Endless, 15) < 60)
 	end,
 	["group size capped at 4 even with a bonus"] = function()
-		local gs = Forecast.groups(1, 4, 1, { "GrilledShrimp" }, fixed(4))
+		local gs = Forecast.groups(1, 4, 1, { "GrilledShrimp" }, C.Recipes, fixed(4))
 		assert(gs[1].size == 4 and #gs[1].orders == 4)
 	end,
 	["board never shows a negative dish count"] = function()
-		local gs = Forecast.groups(1, 1, 0, { "GrilledShrimp" }, fixed(1))
+		local gs = Forecast.groups(1, 1, 0, { "GrilledShrimp" }, C.Recipes, fixed(1))
 		local b = Forecast.board(gs, 1, fixed(-5))
 		assert(b.GrilledShrimp == 0)
 	end,
