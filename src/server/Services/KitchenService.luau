@@ -264,6 +264,9 @@ function KitchenService:_publishHeld(p: Player)
 	p:SetAttribute("SkewerB", if held then held.sides[2] else nil)
 	p:SetAttribute("HandCount", if #hand > 0 then #hand else nil) -- the fridge close-up closes when the hands are full
 	p:SetAttribute("Hand", if #hand > 0 then table.concat(hand, ",") else nil)
+	if #plates == 0 then
+		p:SetAttribute("Fresh", nil)
+	end
 	if held then
 		text = "ทำอยู่: " .. Names[KINDS[held.kind].dish]
 	elseif #plates > 0 then
@@ -641,6 +644,7 @@ function KitchenService:_usePlate(p: Player, c: Counter)
 	end
 	self.Skewers[p] = nil
 	table.insert(self:Plates_(p), { dish = kind.dish, lost = 0 })
+	p:SetAttribute("Fresh", true) -- plated by this player: the client shows the way to the hatch (Ui/NextStop)
 	self:_publishHeld(p)
 end
 
@@ -655,6 +659,7 @@ function KitchenService:_pour(p: Player)
 	local plate = { dish = KINDS[sk.kind].dish, lost = sk.pan.lost }
 	self:_drop(p)
 	table.insert(self:Plates_(p), plate)
+	p:SetAttribute("Fresh", true)
 	self:_publishHeld(p)
 	self:_tick()
 end
@@ -681,6 +686,7 @@ function KitchenService:_riceTake(p: Player)
 		self.Run:FridgeAdd("Rice", 1)
 	end
 	table.insert(self:Plates_(p), { dish = RICE, lost = 0 })
+	p:SetAttribute("Fresh", true)
 	self:_publishHeld(p)
 end
 
@@ -990,6 +996,7 @@ function KitchenService:_buildPass()
 		local part =
 			World.part(`Pass_{i}`, pos, Vector3.new(2.6, 0.4, 2), Color3.fromRGB(245, 245, 240))
 		part:SetAttribute("NoTag", true) -- the plate model shows what waits here (GDD 4)
+		CollectionService:AddTag(part, "PassSlot")
 		local slot: Pass = { part = part } :: any
 		slot.prompt = World.prompt(part, "Put", "Tray", function(p)
 			self:_usePass(p, slot)
@@ -1037,6 +1044,7 @@ function KitchenService:_refreshPass()
 		-- the plate itself sits on the hatch, no tag (GDD 4); the slot box is only the prompt's anchor
 		s.part.Transparency = 1
 		s.part.CanCollide = false
+		s.part:SetAttribute("Full", if d then true else nil)
 		if s.shown ~= d then
 			if s.model then
 				s.model:Destroy()

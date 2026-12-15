@@ -134,6 +134,23 @@ local KitchenLook = {
 		TurnTime = 0.4,
 		TurnLift = 0.7,
 	},
+	-- the marks that show what to do (Ui/Guide); sizes are shares of the screen's height
+	Guide = {
+		Color = Color3.fromRGB(255, 200, 40),
+		Good = Color3.fromRGB(80, 230, 110),
+		No = Color3.fromRGB(230, 60, 50),
+		Edge = Color3.fromRGB(30, 22, 18),
+		Ring = 0.11,
+		Open = 1.4, -- a closing ring starts this much wider
+		Line = 0.007,
+		Arrow = 0.045,
+		Arrows = 4,
+		RunSeconds = 1,
+		BreathSeconds = 1,
+		Flick = 0.25,
+		Above = 1.2, -- studs over a station to walk to
+		Off = 1.8, -- studs the arrows run from the grill toward the cook
+	},
 	-- skewering on the board (Ui/BoardGame, kitchen-steps ✅ "ผู้เล่นลงมือเอง", numbers from the lab
 	-- design/mock/skewer_play_lab.client.luau). Board space, studs: origin the board's top centre, +Z toward the cook,
 	-- the stick lies along X with its tip toward -X
@@ -141,6 +158,7 @@ local KitchenLook = {
 		R = 1.05, -- usable radius of the round board
 		WaitX = -2.55, -- the raw prawns wait on the counter left of the board, in a column
 		WaitZ = { -1.45, -0.3, 0.85 },
+		LaneX = { -0.7, 0, 0.7 }, -- where the marks say to put each prawn on the board
 		RestTip = Vector3.new(0.95, 0, 0.8), -- the stick at rest on the counter (front right): its tip
 		AimTipX = 1.45, -- tip x before the stab
 		ThrustTipX = -1.35, -- and after
@@ -226,9 +244,8 @@ local KitchenLook = {
 			Gap = 0.06, -- a cut opens this much
 			Line = Vector3.new(0.03, 0.03, 0.75),
 			LineHigh = 0.56,
-			Speed = 0.55, -- the knife, studs per second
-			Reach = 0.07, -- a tap this near a line cuts
-			Over = 0.25, -- how far past the ends it slides
+			Beat = { Period = 0.75, Window = 0.15 }, -- Core.Beat, seconds: each cut and each pound
+			WindowMost = 0.3, -- the sharp knife widens the window, at most to this
 			ChopTime = 0.2,
 			KnifeHigh = 0.75, -- its edge above the board
 			Edge = 0.6, -- the model's edge above its pivot
@@ -296,7 +313,6 @@ local KitchenLook = {
 			-- flicking the handle
 			SmoothSeconds = 0.03,
 			FlickEnd = 0.6, -- the flick is over when the hand slows to this share of its fastest
-			LiftAt = 0.1, -- screen heights a finished wok is dragged before it comes off
 			PullUp = 4,
 			PullBack = 1.5,
 			PullSide = 4,

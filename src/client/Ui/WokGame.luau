@@ -1,7 +1,7 @@
 --!strict
 -- Stir-frying (kitchen-steps ผัดกะเพราหมึก ✅): drag what glows off the prep plate into the wok, tap the sauce bottle once,
 -- and between them grab the handle and flick it up: the food flies up and turns over. Too soft and it only slides, too
--- hard and some flies out. When it is done (or spoilt) drag the wok off the stove.
+-- hard and some flies out. When it is done (or spoilt) a tap takes the wok off the stove.
 -- One per stove, drawn for everyone; the plate, bottle and glow only in this player's close-up (`focus`).
 -- The server keeps the pan (Core.Wok, KitchenService:_wokAction); what we do shows at once and its answer follows.
 
@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local C = require(ReplicatedStorage.Shared.Config.GameConfig)
 local KitchenLook = require(ReplicatedStorage.Shared.Config.KitchenLook)
 local Wok = require(ReplicatedStorage.Shared.Core.Wok)
+local Guide = require(script.Parent.Guide)
 local Pieces = require(script.Parent.Pieces)
 local PrepPlate = require(script.Parent.PrepPlate)
 local WokFood = require(script.Parent.WokFood)
@@ -155,6 +156,12 @@ function WokGame.down(g: Game, screen: Vector2): string?
 			end
 		end
 	end
+	if kind == "pan" and want == nil then -- done or spoilt: off the stove, once the food has landed
+		if g.view.air == nil then
+			g.send("Take")
+		end
+		return nil
+	end
 	if kind then
 		g.press = { kind = kind, start = screen, at = screen, last = screen, lastT = os.clock() }
 		g.speed, g.peak = 0, 0
@@ -192,13 +199,6 @@ function WokGame.move(g: Game, screen: Vector2)
 	local up = (press.last.Y - screen.Y) / high / dt
 	press.last, press.lastT = screen, now
 	g.speed += (up - g.speed) * math.min(1, dt / W.SmoothSeconds)
-	if Wok.next(current(g), C.Wok) == nil then -- done or spoilt: a drag lifts it off
-		if (screen - press.start).Magnitude / high > W.LiftAt then
-			g.press = nil
-			g.send("Take")
-		end
-		return
-	end
 	g.peak = math.max(g.peak, g.speed)
 	if g.peak >= C.Wok.FlickMin and g.speed < g.peak * W.FlickEnd then
 		toss(g)
@@ -299,6 +299,27 @@ function WokGame.step(g: Game, dt: number)
 			on = if table.find(list, next) then plate.heaps[next].model else nil
 		end
 		g.glow.Adornee = if press then nil else on
+	end
+end
+
+--- Show what to do now (Ui/Guide), in the close-up.
+function WokGame.guide(g: Game)
+	local pan = current(g)
+	local next = Wok.next(pan, C.Wok)
+	local handle = g.view.frame * Vector3.new(0, W.HandleHigh, 1.6)
+	local middle = g.frame * Vector3.new(0, W.HandleHigh, 0)
+	if g.view.air ~= nil or os.clock() - g.pourAt < W.PourTime then
+		return
+	elseif next == nil then
+		Guide.tap(handle)
+	elseif next == "Toss" then
+		Guide.flick(handle)
+	elseif next == "Sauce" then
+		Guide.tap(g.sauce:GetBoundingBox().Position)
+	elseif g.press and g.press.kind == next then
+		Guide.tap(middle)
+	elseif table.find(items(), next) then
+		Guide.drag(plateCF() * PrepPlate.middle(next), middle)
 	end
 end
 

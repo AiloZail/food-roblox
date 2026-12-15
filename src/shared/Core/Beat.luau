@@ -37,9 +37,10 @@ function Beat.tap(b: Beat, cfg: Cfg): string?
 	return "miss"
 end
 
---- How far the ring still has to close, 1 just after a beat .. 0 on it.
+--- How far the ring still has to close: 0 on a beat and while a late tap still counts, then wide open and closing.
 function Beat.ring(b: Beat, cfg: Cfg): number
-	return 1 - (b.t / cfg.Period) % 1
+	local past = b.t % cfg.Period
+	return if b.t >= cfg.Period and past <= cfg.Window then 0 else 1 - past / cfg.Period
 end
 
 --- Is the coming beat lost (the ring shows red)?

@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Icons = require(ReplicatedStorage.Shared.Config.Icons)
 local KitchenLook = require(ReplicatedStorage.Shared.Config.KitchenLook)
+local Guide = require(script.Parent.Guide)
 local Pieces = require(script.Parent.Pieces)
 
 local R = KitchenLook.Rice
@@ -128,6 +129,16 @@ function RiceGame.step(g: Game, dt: number)
 		then g.paddle
 		elseif g.mode == "scoop" and ready then g.scoop
 		else nil
+end
+
+--- Show what to do now (Ui/Guide), in the close-up: the ring closes while the paddle fills, green = let go.
+function RiceGame.guide(g: Game)
+	local pot = g.frame * R.Pot
+	if g.mode == "rest" then
+		Guide.tap(pot)
+	elseif g.mode == "scoop" then
+		Guide.beat(pot, math.max(1 - g.amount / R.Good[1], 0), good(g), g.amount > R.Good[2])
+	end
 end
 
 function RiceGame.focus(g: Game, on: boolean)

@@ -11,6 +11,7 @@ local Grill = require(ReplicatedStorage.Shared.Core.Grill)
 local KitchenLook = require(ReplicatedStorage.Shared.Config.KitchenLook)
 local BoardGame = require(script.Parent.BoardGame)
 local FishModel = require(script.Parent.FishModel)
+local Guide = require(script.Parent.Guide)
 local Pieces = require(script.Parent.Pieces)
 
 local F = KitchenLook.Fish
@@ -220,6 +221,33 @@ function FishGame.step(g: Game, dt: number)
 		elseif g.mode == "flip" or g.mode == "done" or (g.mode == "rub" and not g.last) then g.fish
 		else nil
 	g.glow.Adornee = next
+end
+
+--- Show what to do now (Ui/Guide), in the close-up.
+function FishGame.guide(g: Game)
+	if g.mode == "stuff" then
+		local belly = g.frame * Vector3.new(F.Belly.X, F.Thin, F.Belly.Y)
+		if g.last then
+			Guide.tap(belly)
+		else
+			Guide.drag(g.bundle:GetBoundingBox().Position, belly)
+		end
+	elseif g.mode == "rub" then -- over the stretches still bare
+		local first, last = nil, 0
+		for i, c in g.cover do
+			if c < GameConfig.GrillFish.RubStuds then
+				first, last = first or i, i
+			end
+		end
+		if first then
+			local function edge(i: number): Vector3
+				return g.frame * Vector3.new(F.HeadX - i * F.StretchLong, F.Thick, 0)
+			end
+			Guide.rub(edge(first - 1), edge(last))
+		end
+	elseif g.mode == "flip" or g.mode == "done" then
+		Guide.tap(g.frame * Vector3.new(0, F.Thick, 0))
+	end
 end
 
 --- The glow shows only in the close-up (the controller turns it on entering and off leaving).

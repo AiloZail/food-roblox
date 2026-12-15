@@ -13,6 +13,7 @@
 -- "Take" with the board), or a squid sliced and its chillies pounded (Ui/SquidGame).
 -- The stir-fry goes on from there: the wok on its stove (WokSlot tag, Ui/WokGame), the wok emptied onto a plate (Zoom =
 -- "Plate", Ui/PourGame); steamed rice at its cooker (Zoom = "Rice", Ui/RiceGame). These send their own actions.
+-- What to do next is marked all the way (Ui/Guide): each game's `guide` in its close-up, the station to walk to otherwise.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -29,6 +30,8 @@ local Icons = require(ReplicatedStorage.Shared.Config.Icons)
 local Net = require(ReplicatedStorage.Shared.Net)
 local SkewerModel = require(script.Parent.Parent.Ui.SkewerModel)
 local FridgeShelves = require(script.Parent.Parent.Ui.FridgeShelves)
+local Guide = require(script.Parent.Parent.Ui.Guide)
+local NextStop = require(script.Parent.Parent.Ui.NextStop)
 local BoardGame = require(script.Parent.Parent.Ui.BoardGame)
 local HandItems = require(script.Parent.Parent.Ui.HandItems)
 local FishModel = require(script.Parent.Parent.Ui.FishModel)
@@ -46,7 +49,7 @@ local player = Players.LocalPlayer
 local PAINT_EVERY = 0.1 -- seconds between recolours of cooking food
 
 type Shown = { kind: string, model: Model, roll: number, paintAt: number }
--- a close-up's game (`mod`: new, down, move, up, step, destroy, maybe focus) and its state. `look`: a station's camera
+-- a close-up's game (`mod`: new, down, move, up, step, guide, destroy, maybe focus) and its state. `look`: a station's camera
 -- (STATIONS), nil on the board
 type Play = { kind: string, mod: any, game: any, look: any? }
 
@@ -436,6 +439,38 @@ function KitchenController:KnitStart()
 		end
 	end)
 
+	-- the marks for what to do now, redrawn every frame
+	local function guide()
+		Guide.clear()
+		if not zoom then
+			local to = NextStop.find()
+			if to then
+				Guide.go(to.Position + Vector3.yAxis * (to.Size.Y / 2 + Look.Guide.Above))
+			end
+		elseif board then
+			board.mod.guide(board.game)
+		elseif shelves then
+			local want = NextStop.missing()
+			local hit = want and shelves.hits[want]
+			if hit then
+				Guide.tap(hit.cf.Position)
+			end
+		else
+			local s, sides = shown[zoom], sidesOf(zoom)
+			if not (s and sides) then
+				return
+			end
+			local cfg = FOODS[s.kind].cfg
+			local at = s.model:GetBoundingBox().Position
+			if Grill.state(sides, cfg) ~= "raw" then -- cooked, or burnt: off it comes
+				local away = (zoomCF.Position - at) * Vector3.new(1, 0, 1)
+				Guide.drag(at, at + away.Unit * Look.Guide.Off)
+			elseif sides[zoom:GetAttribute("Down") :: number] >= cfg.Cooked then
+				Guide.tap(at)
+			end
+		end
+	end
+
 	RunService.RenderStepped:Connect(function(dt: number)
 		local now = os.clock()
 		if zoom then
@@ -580,6 +615,7 @@ function KitchenController:KnitStart()
 			hand.model:Destroy()
 			hand = nil
 		end
+		guide()
 	end)
 end
 

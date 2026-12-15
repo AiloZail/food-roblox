@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local KitchenLook = require(ReplicatedStorage.Shared.Config.KitchenLook)
 local BoardGame = require(script.Parent.BoardGame)
+local Guide = require(script.Parent.Guide)
 local Pieces = require(script.Parent.Pieces)
 local WokFood = require(script.Parent.WokFood)
 
@@ -121,6 +122,18 @@ function PourGame.step(g: Game, dt: number)
 		task.delay(R.ShowSeconds, g.send, "Take")
 	end
 	g.glow.Adornee = if g.grab or g.flow >= 1 then nil else g.view.pan
+end
+
+--- Show what to do now (Ui/Guide), in the close-up.
+function PourGame.guide(g: Game)
+	local plate = g.frame * Vector3.new(0, R.PlateHigh, 0)
+	if g.flow >= 1 then
+		return
+	elseif g.grab then
+		Guide.tap(plate)
+	else
+		Guide.drag(g.view.frame.Position, plate)
+	end
 end
 
 function PourGame.focus(g: Game, on: boolean)

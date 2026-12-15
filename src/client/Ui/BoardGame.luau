@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Grill = require(ReplicatedStorage.Shared.Core.Grill)
 local KitchenLook = require(ReplicatedStorage.Shared.Config.KitchenLook)
+local Guide = require(script.Parent.Guide)
 local SkewerModel = require(script.Parent.SkewerModel)
 
 local B = KitchenLook.Board
@@ -351,6 +352,51 @@ function BoardGame.step(g: Game, dt: number)
 			pr.hl.Enabled = false
 		end
 	end
+end
+
+--- Show what to do now (Ui/Guide), in the close-up: each prawn onto the board, across the line, then the stick through.
+function BoardGame.guide(g: Game)
+	local function stick(): Vector3
+		return g.frame * (g.tip + Vector3.new(1.2, 0, 0))
+	end
+	if g.mode == "loaded" then
+		Guide.tap(stick())
+		return
+	elseif g.mode ~= "rest" and g.mode ~= "aim" then
+		return
+	end
+	local lane: number? = nil -- the line the prawns lie on: the first one put down sets it
+	for _, pr in g.prawns do
+		if not lane and not pr.held and onBoard(pr.pos) then
+			lane = pr.pos.Y
+		end
+	end
+	local z = lane or 0
+	if g.mode == "aim" then
+		Guide.tap(g.frame * Vector3.new(0, B.PierceY, z))
+		return
+	end
+	local held = if g.press and g.press.moved then g.press.pr else nil
+	for i, pr in g.prawns do
+		if held and held ~= pr then
+			continue
+		end
+		local on = onBoard(pr.pos) and not pr.held
+		local spot = g.frame * Vector3.new(if on then pr.pos.X else B.LaneX[i], B.PierceY, z)
+		if pr.held then
+			Guide.tap(spot)
+			return
+		elseif not on or not wouldHit(pr, z) then
+			Guide.drag(pr.m:GetPivot().Position, spot)
+			return
+		end
+		local along, across = halfXZ(pr)
+		if along > across then -- lengthwise: a tap turns it
+			Guide.tap(pr.m:GetPivot().Position)
+			return
+		end
+	end
+	Guide.drag(stick(), g.frame * Vector3.new(B.AimTipX, B.PierceY, z))
 end
 
 function BoardGame.destroy(g: Game)

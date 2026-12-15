@@ -1,13 +1,15 @@
 --!strict
--- The stir-fry's prep (kitchen-steps ผัดกะเพราหมึก ✅): the squid lies across the board and the knife slides to and fro over
--- it: tap when it passes a chalk line and it cuts there; a miss only costs time. Then drag the chillies and the garlic
--- into the mortar, tap the mortar until they are pounded, and tap the board to take it all on its plate.
+-- The stir-fry's prep (kitchen-steps ผัดกะเพราหมึก ✅): the squid lies across the board and the knife waits over
+-- the next chalk line: tap on the beat (Core.Beat) and it cuts there; a miss costs the next beat. Then drag the chillies and the garlic
+-- into the mortar, tap the mortar on the same beat until they are pounded, and tap the board to take it all on its plate.
 -- Same calls as Ui/BoardGame. Display only: the server holds the food (KitchenService:_boardTake).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Beat = require(ReplicatedStorage.Shared.Core.Beat)
 local KitchenLook = require(ReplicatedStorage.Shared.Config.KitchenLook)
 local BoardGame = require(script.Parent.BoardGame)
+local Guide = require(script.Parent.Guide)
 local Pieces = require(script.Parent.Pieces)
 
 local S = KitchenLook.Basil.Slice
@@ -25,7 +27,6 @@ export type Game = {
 	cut: { boolean },
 	knife: Model,
 	knifeX: number,
-	way: number,
 	chop: number, -- seconds since the last chop
 	mortar: Model,
 	pestle: Model,
@@ -36,7 +37,8 @@ export type Game = {
 	glow: Highlight,
 	mode: string, -- slice | fill | pound | done
 	hits: number,
-	beat: number, -- seconds since the last tap of the pestle
+	beat: Beat.Beat,
+	pound: number, -- seconds since the last tap of the pestle
 	held: Load?,
 	last: Vector2, -- the pointer
 	hidden: { BasePart },
@@ -91,8 +93,7 @@ function SquidGame.new(part: BasePart, toward: Vector3?): Game
 		lines = lines,
 		cut = table.create(CUTS, false),
 		knife = Pieces.prop("ChefKnife"),
-		knifeX = S.From - S.Over,
-		way = 1,
+		knifeX = S.From,
 		chop = math.huge,
 		mortar = mortar,
 		pestle = Pieces.piece("Mortar", "pestle"),
@@ -103,7 +104,8 @@ function SquidGame.new(part: BasePart, toward: Vector3?): Game
 		glow = Pieces.glow(),
 		mode = "slice",
 		hits = 0,
-		beat = math.huge,
+		beat = Beat.new(),
+		pound = math.huge,
 		held = nil,
 		last = Vector2.zero,
 		hidden = BoardGame.clear(part),
@@ -127,16 +129,16 @@ local function lineX(g: Game, i: number): number
 	return S.From + (i - 1) * S.RingLong + (apart(g, i - 1) + apart(g, i)) / 2
 end
 
--- the uncut line the knife is over, if any
-local function under(g: Game): number?
-	-- the sharp knife upgrade: an easier cut (KitchenService:RefreshStations)
-	local reach = S.Reach * (1 + ((g.part:GetAttribute("KnifeFaster") or 0) :: number))
-	for i, done in g.cut do
-		if not done and math.abs(lineX(g, i) - g.knifeX) < reach then
-			return i
-		end
+-- slicing: the sharp knife upgrade gives an easier beat (KitchenService:RefreshStations)
+local function rhythm(g: Game): Beat.Cfg
+	if g.mode ~= "slice" then
+		return S.Beat
 	end
-	return nil
+	local sharp = (g.part:GetAttribute("KnifeFaster") or 0) :: number
+	return {
+		Period = S.Beat.Period,
+		Window = math.min(S.Beat.Window * (1 + sharp), S.WindowMost),
+	}
 end
 
 local function ground(g: Game, at: Vector2, y: number): CFrame
@@ -146,12 +148,9 @@ end
 --- A press: returns "take" when it was on the board with everything ready.
 function SquidGame.down(g: Game, screen: Vector2): string?
 	if g.mode == "slice" then -- a tap anywhere: it is about the beat, not the aim
-		if g.chop < S.ChopTime then
-			return nil
-		end
-		g.chop = 0
-		local i = under(g)
-		if i then
+		local i = table.find(g.cut, false)
+		if i and Beat.tap(g.beat, rhythm(g)) == "hit" then
+			g.chop = 0
 			g.cut[i] = true
 			if not table.find(g.cut, false) then
 				g.mode = "fill"
@@ -168,9 +167,9 @@ function SquidGame.down(g: Game, screen: Vector2): string?
 	elseif g.mode == "pound" then
 		if
 			Pieces.reach(ground(g, S.MortarAt, 0.6).Position, screen) < S.GrabMortar
-			and g.beat > S.PoundTime
+			and Beat.tap(g.beat, rhythm(g)) == "hit"
 		then
-			g.beat = 0
+			g.pound = 0
 			g.hits += 1
 			g.paste:ScaleTo(S.PasteFrom + (1 - S.PasteFrom) * g.hits / S.Hits)
 			if g.hits >= S.Hits then
@@ -202,7 +201,7 @@ function SquidGame.up(g: Game)
 		l.inside = true
 		l.m:ScaleTo(l.m:GetScale() * S.InScale)
 		if g.loads[1].inside and g.loads[2].inside then
-			g.mode = "pound"
+			g.mode, g.beat = "pound", Beat.new()
 		end
 	end
 end
@@ -210,7 +209,8 @@ end
 --- Animate one frame.
 function SquidGame.step(g: Game, dt: number)
 	g.chop += dt
-	g.beat += dt
+	g.beat.t += dt
+	g.pound += dt
 	local slicing = g.mode == "slice"
 	for i, s in g.squid do
 		local y = if i == 1 or i == #g.squid then S.AxisHigh else S.RingHigh
@@ -219,22 +219,17 @@ function SquidGame.step(g: Game, dt: number)
 	g.arms:PivotTo(
 		g.frame * CFrame.new(S.From - S.ArmsBack + apart(g, 0), S.ArmsHigh, 0) * HEADWISE
 	)
-	local at = under(g)
+	local at = table.find(g.cut, false)
+	local now = Beat.open(g.beat, rhythm(g))
 	for i, d in g.lines do
 		d.CFrame = g.frame * CFrame.new(lineX(g, i), S.LineHigh, 0)
 		d.Transparency = if slicing and not g.cut[i] then 0 else 1
-		d.Color = if i == at then LINE.Good else LINE.Dash
+		d.Color = if i == at and now then LINE.Good else LINE.Dash
 	end
-	-- the knife: sliding over the squid, down and up on a tap, then laid by
+	-- the knife: over the next line, down and up on a cut, then laid by
 	if slicing then
-		if g.chop > S.ChopTime then
-			g.knifeX += g.way * S.Speed * dt
-			local left, right = S.From - S.Over, S.From + S.Rings * S.RingLong + S.Over
-			if g.knifeX > right then
-				g.knifeX, g.way = right, -1
-			elseif g.knifeX < left then
-				g.knifeX, g.way = left, 1
-			end
+		if at and g.chop > S.ChopTime then
+			g.knifeX += (lineX(g, at) - g.knifeX) * math.min(1, dt * 14)
 		end
 		local u = math.clamp(g.chop / S.ChopTime, 0, 1)
 		local y = S.KnifeHigh * (1 - math.sin(u * math.pi))
@@ -251,7 +246,7 @@ function SquidGame.step(g: Game, dt: number)
 	-- the mortar, what is in it, the pestle
 	local mortar = ground(g, S.MortarAt, 0)
 	g.mortar:PivotTo(mortar)
-	local u = math.clamp(g.beat / S.PoundTime, 0, 1)
+	local u = math.clamp(g.pound / S.PoundTime, 0, 1)
 	local up = if g.mode == "pound" or u < 1
 		then S.PestleHigh * math.abs(math.cos(u * math.pi))
 		else 0
@@ -291,6 +286,30 @@ function SquidGame.step(g: Game, dt: number)
 		next = g.squid[4].m
 	end
 	g.glow.Adornee = next
+end
+
+--- Show what to do now (Ui/Guide), in the close-up.
+function SquidGame.guide(g: Game)
+	local bowl = ground(g, S.MortarAt, 0.9).Position
+	local cfg = rhythm(g)
+	local left, open, lost = Beat.ring(g.beat, cfg), Beat.open(g.beat, cfg), Beat.lost(g.beat, cfg)
+	if g.mode == "slice" then
+		local i = table.find(g.cut, false)
+		if i then
+			Guide.beat(g.frame * Vector3.new(lineX(g, i), S.LineHigh, 0), left, open, lost)
+		end
+	elseif g.mode == "fill" then
+		local l = if g.loads[1].inside then g.loads[2] else g.loads[1]
+		if g.held then
+			Guide.tap(bowl)
+		else
+			Guide.drag(l.m:GetBoundingBox().Position, bowl)
+		end
+	elseif g.mode == "pound" then
+		Guide.beat(bowl, left, open, lost)
+	else
+		Guide.tap(g.frame * Vector3.new(0, S.RingHigh, 0))
+	end
 end
 
 --- The glow shows only in the close-up.

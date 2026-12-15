@@ -70,6 +70,11 @@ function NextStop.find(): BasePart?
 	elseif player:GetAttribute("Hand") then
 		return station(if NextStop.missing() then "Fridge" else "Board")
 	end
+	for _, p in CollectionService:GetTagged("WokSlot") do -- left half done on the stove
+		if p:IsA("BasePart") and p:GetAttribute("PanStep") then
+			return p
+		end
+	end
 	local board = station("Board")
 	return if board and board:GetAttribute("Food") then board else nil
 end
