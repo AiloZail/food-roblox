@@ -20,8 +20,13 @@ export type Shelves = {
 	gui: { [string]: BillboardGui }, -- each item's count, hidden until it is pointed at (user: "เอาไปชี้ค่อยโชว์เลขสิ")
 }
 
--- top left first: low things on the short top rows, tall ones at the bottom
-local ORDER = { "Shrimp", "Chili", "Squid", "Lime", "SeaBass", "HolyBasil", "Salt", "Rice" }
+-- top row first, from the left: low things on the short top rows, tall ones at the bottom
+local ROWS = {
+	{ "Shrimp", "Squid", "SeaBass" },
+	{ "Garlic", "Mushroom", "Chili", "Lime" },
+	{ "Lemongrass", "HolyBasil", "Salt" },
+	{ "Paste", "Milk", "Rice" },
+}
 
 local function box(m: Model): (Vector3, Vector3)
 	local lo, hi = Vector3.one * math.huge, -Vector3.one * math.huge
@@ -47,12 +52,36 @@ end
 
 --- An item model standing in its spot: long side across, scaled down to fit `room`, bottom at `at`. Not parented.
 function FridgeShelves.put(item: string, at: CFrame, room: Vector3): Model?
-	local kind = Icons.ItemModel[item]
+	local kind, bone = string.match(Icons.ItemModel[item] or "", "^([^/]+)/?(.*)$")
 	local data = kind and Models:FindFirstChild(kind .. "Data")
 	if not data then
 		return nil
 	end
 	local m = ModelBuild(require(data :: ModuleScript) :: any, CFrame.new(), item) :: Model
+	if bone ~= "" then -- "TomYumBits/can": only that bone of it
+		local head = m:FindFirstChild("B_" .. bone) :: BasePart
+		for _, b in m:GetChildren() do
+			local w = b:FindFirstChildOfClass("Weld")
+			if w and w.Part0 ~= head then
+				b:Destroy()
+			end
+		end
+		m.PrimaryPart = head
+		-- more of them, fanned out (a lone lemongrass stalk is too thin to see)
+		local fan = Look.FridgeFan[item] or {}
+		local one = m:GetChildren()
+		for _, deg in fan do
+			local turn = head.CFrame * CFrame.Angles(0, math.rad(deg), 0) * head.CFrame:Inverse()
+			for _, b in one do
+				if b:IsA("BasePart") and b.Transparency < 1 then
+					local c = b:Clone()
+					c:ClearAllChildren()
+					c.Anchored, c.CFrame = true, turn * b.CFrame
+					c.Parent = m
+				end
+			end
+		end
+	end
 	for _, b in m:GetDescendants() do
 		if b:IsA("BasePart") then
 			b.CanCollide, b.CanQuery, b.CanTouch, b.CastShadow = false, false, false, false
@@ -97,11 +126,16 @@ end
 function FridgeShelves.open(part: BasePart, fridge: Model): Shelves
 	local s: Shelves = { items = {}, hits = {}, doors = {}, gui = {} }
 	local frame = fridge:GetPivot()
-	for i, item in ORDER do
-		local n = part:GetAttribute(item)
-		if type(n) == "number" and n > 0 then
-			local row = Look.FridgeRows[(i - 1) // 2 + 1]
-			local col = Look.FridgeCols[(i - 1) % 2 + 1]
+	local i = 0
+	for r, names in ROWS do
+		local row, wide = Look.FridgeRows[r], Look.FridgeWide / #names
+		for c, item in names do
+			i += 1
+			local n = part:GetAttribute(item)
+			if type(n) ~= "number" or n <= 0 then
+				continue
+			end
+			local col = Look.FridgeWide / 2 - (c - 0.5) * wide -- +X is on the left as seen from the front
 			local mess, rng = Look.FridgeMess, Random.new(i) -- seeded by spot: the same mess every time
 			local at = frame
 				* CFrame.new(
@@ -113,7 +147,7 @@ function FridgeShelves.open(part: BasePart, fridge: Model): Shelves
 			local m = FridgeShelves.put(
 				item,
 				at,
-				Vector3.new(Look.FridgeSlot.X, row[2], Look.FridgeSlot.Z)
+				Vector3.new(wide - Look.FridgeGap, row[2], Look.FridgeDeep)
 			)
 			if m then
 				m.Parent = workspace.CurrentCamera

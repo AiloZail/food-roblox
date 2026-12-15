@@ -22,7 +22,8 @@ export type Run = {
 	owned: { [string]: number }, -- appliance or dive upgrade -> tier bought
 	known: { [string]: boolean }, -- recipes
 	cards: { string },
-	fridge: { [string]: number },
+	fridge: { [string]: number }, -- in the kitchen
+	store: { [string]: number }, -- in the storeroom (StoreService)
 	franchises: number,
 	layout: { [string]: { number } }, -- shop item id -> {x, z, quarter turns} (ArrangeService)
 	-- today only
@@ -52,6 +53,7 @@ local function fresh(keepCards: { string }?, franchises: number?): Run
 		known = known,
 		cards = keepCards or {},
 		fridge = {},
+		store = {},
 		franchises = franchises or 0,
 		layout = {},
 		served = 0,
@@ -72,6 +74,7 @@ end
 function RunStateService:KnitInit()
 	self.Changed = Signal.new()
 	self.FridgeChanged = Signal.new()
+	self.StoreChanged = Signal.new()
 	local gs = Instance.new("Folder")
 	gs.Name = "GameState"
 	gs.Parent = ReplicatedStorage
@@ -86,6 +89,7 @@ end
 function RunStateService:Reset(keepCards: { string }?, franchises: number?)
 	self.Run = fresh(keepCards, franchises)
 	self.FridgeChanged:Fire()
+	self.StoreChanged:Fire()
 	self.Changed:Fire()
 	self:Publish()
 end
@@ -104,6 +108,7 @@ function RunStateService:Restore(run: any)
 	end
 	self.Run = base
 	self.FridgeChanged:Fire()
+	self.StoreChanged:Fire()
 	self.Changed:Fire()
 	self:Publish()
 end
@@ -144,6 +149,11 @@ end
 function RunStateService:FridgeAdd(item: string, n: number)
 	self.Run.fridge[item] = (self.Run.fridge[item] or 0) + n
 	self.FridgeChanged:Fire()
+end
+
+function RunStateService:StoreAdd(item: string, n: number)
+	self.Run.store[item] = (self.Run.store[item] or 0) + n
+	self.StoreChanged:Fire()
 end
 
 function RunStateService:FridgeTake(item: string): boolean

@@ -37,6 +37,7 @@ return {
 	Tag = {
 		Studs = Vector2.new(2.6, 1.95), -- a paper tag in the world (user 2026-12-11: 1.8 was too small to read)
 		MinPixels = 40, -- added on top of the stud size, so a far tag never shrinks below this many pixels tall
+		ShelfOut = 2.6, -- studs toward the eye for the storeroom, where a shelf hangs over the thing
 		Pixels = Vector2.new(84, 63), -- a toast with no thing to sit on, top edge of the screen
 		MaxDistance = 60,
 		-- a waiting queue shows only a slim patience bar, no paper tag (user 2026-12-13, mock queue-loose-B.jpg)
@@ -112,6 +113,12 @@ return {
 		Lime = "Limes",
 		Rice = "RiceSack",
 		Salt = "SaltJar",
+		Garlic = "GarlicPile",
+		-- one bone of a model
+		Lemongrass = "TomYumBits/stalk",
+		Mushroom = "TomYumBits/whole1",
+		Paste = "TomYumBits/jar",
+		Milk = "TomYumBits/can",
 	} :: { [string]: string },
 	DishModel = {
 		GrilledShrimp = "GrilledPrawns",

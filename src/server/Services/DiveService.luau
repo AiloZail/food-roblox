@@ -43,6 +43,9 @@ function DiveService:KnitInit()
 end
 
 function DiveService:KnitStart()
+	if C.Phases.DiveSeconds <= 0 then
+		return -- paused
+	end
 	self.Run = Knit.GetService("RunStateService")
 	self.Progress = Knit.GetService("ProgressService")
 	self:_buildBoatAndBuoy()

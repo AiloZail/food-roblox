@@ -14,6 +14,7 @@ local Grill = require(ReplicatedStorage.Shared.Core.Grill)
 local Recipes = require(ReplicatedStorage.Shared.Core.Recipes)
 local Rack = require(ReplicatedStorage.Shared.Core.Rack)
 local Pot = require(ReplicatedStorage.Shared.Core.Pot)
+local Store = require(ReplicatedStorage.Shared.Core.Store)
 local Wok = require(ReplicatedStorage.Shared.Core.Wok)
 local Net = require(ReplicatedStorage.Shared.Net)
 local World = require(script.Parent.Parent.Lib.World)
@@ -23,7 +24,16 @@ local ModelBuild = require(Models.ModelBuild) :: any
 
 local KitchenService = Knit.CreateService({ Name = "KitchenService" })
 
-local FRIDGE_ITEMS = { "Shrimp", "SeaBass", "Squid", "HolyBasil", "Chili", "Lime", "Rice", "Salt" }
+local FRIDGE_ITEMS = {}
+for item in C.Market do
+	table.insert(FRIDGE_ITEMS, item)
+end
+local EXTRAS: { [string]: boolean } = {} -- the board takes these from the kitchen stock by itself
+for _, r in C.Recipes :: any do
+	for _, item in r.Extras or {} do
+		EXTRAS[item] = true
+	end
+end
 local GRILL_MAX = 1 + #C.Shop.Appliances.CharcoalGrillExtra.Tiers
 
 type Slot = {
@@ -175,6 +185,7 @@ end
 function KitchenService:KnitStart()
 	self.Run = Knit.GetService("RunStateService")
 	self.Arrange = Knit.GetService("ArrangeService")
+	self.Store = Knit.GetService("StoreService")
 	self:_buildFridge()
 	self:_buildStations()
 	self:_buildCounters()
@@ -248,15 +259,18 @@ function KitchenService:_drop(p: Player)
 	end
 end
 
---- Anything in the hands: loose ingredients, plates, or something being cooked (they never mix).
+--- Anything in the hands: loose ingredients, plates, something being cooked, or the storeroom basket (they never mix).
 function KitchenService:Busy(p: Player): boolean
-	return #self:Hand_(p) > 0 or #self:Plates_(p) > 0 or self.Skewers[p] ~= nil
+	return #self:Hand_(p) > 0
+		or #self:Plates_(p) > 0
+		or self.Skewers[p] ~= nil
+		or self.Store:Carrying(p)
 end
 
 --- Hands for a close-up: loose ingredients picked by mistake go back into the fridge (user 2026-12-15 "ทำไม่ได้อะ": a second
 --- fish in the hands locked the board, and nothing on screen shows them). False when plates or food are held.
-function KitchenService:_freeHands(p: Player): boolean
-	if #self:Plates_(p) > 0 or self.Skewers[p] then
+function KitchenService:FreeHands(p: Player): boolean
+	if #self:Plates_(p) > 0 or self.Skewers[p] or self.Store:Carrying(p) then
 		return false
 	end
 	local hand = self:Hand_(p)
@@ -360,7 +374,13 @@ function KitchenService:ReadyDishes(): { string }
 end
 
 function KitchenService:ClearAll()
+	for _, p in Players:GetPlayers() do
+		self.Store:PutBack(p)
+	end
 	for p in self.Hand do
+		for _, item in self.Hand[p] do -- paid for: back into the fridge
+			self.Run:FridgeAdd(item, 1)
+		end
 		self.Hand[p] = {}
 		self.Plates[p] = {}
 		self.Skewers[p] = nil
@@ -391,6 +411,10 @@ function KitchenService:_buildFridge()
 	self.FridgePart = part
 	self.FridgeModel = dress(part, "Fridge", "Fridge")
 	self.FridgePrompt = World.prompt(part, "Take", nil, function(p)
+		if self.Store:Carrying(p) then
+			self.Store:Unload(p)
+			return
+		end
 		local hand = self:Hand_(p)
 		if #self:Plates_(p) > 0 or self.Skewers[p] or #hand >= C.Tuning.HandCapacity then
 			World.toast(p, "No")
@@ -410,6 +434,7 @@ end
 
 function KitchenService:_useTrash(p: Player)
 	self:_drop(p)
+	self.Store:PutBack(p) -- the basket is never thrown away
 	self.Hand[p], self.Plates[p] = {}, {}
 	self:_publishHeld(p)
 end
@@ -425,14 +450,15 @@ function KitchenService:_refreshFridge()
 end
 
 function KitchenService:_fridgeTake(p: Player, item: string)
-	if table.find(FRIDGE_ITEMS, item) and near(p, self.FridgePart) then
+	if table.find(FRIDGE_ITEMS, item) and not EXTRAS[item] and near(p, self.FridgePart) then
 		self:_pick(p, item)
 	end
 end
 
 function KitchenService:_pick(p: Player, item: string)
 	local hand = self:Hand_(p)
-	if #self:Plates_(p) > 0 or self.Skewers[p] or #hand >= C.Tuning.HandCapacity then
+	local full = #self:Plates_(p) > 0 or self.Skewers[p] or #hand >= C.Tuning.HandCapacity
+	if full or self.Store:Carrying(p) then
 		return
 	end
 	if self.Run:FridgeTake(item) then
@@ -621,7 +647,7 @@ end
 --- fish (Ui/FishGame) and the client asks for the result (_boardTake).
 function KitchenService:_useBoard(p: Player, c: Counter)
 	if c.food then
-		if self:_freeHands(p) then
+		if self:FreeHands(p) then
 			self.Zoom:FireClient(p, c.part)
 		else
 			World.toast(p, "No", KINDS[c.food].needs[1])
@@ -638,6 +664,15 @@ function KitchenService:_useBoard(p: Player, c: Counter)
 	if not kind or missing then -- nothing for any dish in the hands: show the fridge
 		World.toast(p, "No", missing or "FridgeByStove")
 		return
+	end
+	local extras = (C.Recipes :: any)[KINDS[kind].dish].Extras
+	local lacking = Store.lacking(extras, self.Run.Run.fridge)
+	if lacking then
+		World.toast(p, "No", lacking)
+		return
+	end
+	for _, item in if self.Run.State:GetAttribute("Lab") then {} else extras or {} do
+		self.Run:FridgeTake(item)
 	end
 	for _, item in KINDS[kind].needs do
 		table.remove(hand, table.find(hand, item))
@@ -714,19 +749,24 @@ end
 -- steamed rice: scooped at the cooker onto its own plate (kitchen-steps ✅ ข้าวสวย), one portion of the rice in stock ------
 
 function KitchenService:_useRice(p: Player, c: Counter)
-	if #self:Plates_(p) >= self:PlateCapacity() or self.Skewers[p] then
+	if #self:Plates_(p) >= self:PlateCapacity() or self.Skewers[p] or self.Store:Carrying(p) then
 		World.toast(p, "No", "Tray")
 	elseif (self.Run.Run.fridge.Rice or 0) <= 0 then
 		World.toast(p, "No", "Rice")
 	else
-		self:_freeHands(p) -- loose ingredients go back; plates stay, the rice goes on the tray with them
+		self:FreeHands(p) -- loose ingredients go back; plates stay, the rice goes on the tray with them
 		self.Zoom:FireClient(p, c.part)
 	end
 end
 
 function KitchenService:_riceTake(p: Player)
 	local full = #self:Plates_(p) >= self:PlateCapacity() or #self:Hand_(p) > 0 or self.Skewers[p]
-	if full or not near(p, self.Counters.RiceCooker.part) or not self.Run:FridgeTake("Rice") then
+	if
+		full
+		or self.Store:Carrying(p)
+		or not near(p, self.Counters.RiceCooker.part)
+		or not self.Run:FridgeTake("Rice")
+	then
 		return
 	end
 	if self.Run.State:GetAttribute("Lab") then
@@ -759,7 +799,7 @@ function KitchenService:_useWok(p: Player, s: Slot)
 		self:_tick()
 	elseif s.away or (held and (not held.items or held.kind ~= "Basil")) then
 		World.toast(p, "No", "Wok")
-	elseif held or (s.pan and self:_freeHands(p)) then
+	elseif held or (s.pan and self:FreeHands(p)) then
 		self.Zoom:FireClient(p, s.part)
 	else
 		World.toast(p, "No", KINDS.Basil.needs[1])
@@ -850,7 +890,7 @@ end
 --- Its prep plate, or a pot with something in it, opens the close-up (Ui/PotGame).
 function KitchenService:_usePot(p: Player, s: Slot)
 	local held = self.Skewers[p]
-	if (held and held.kind == "TomYum") or (not held and s.pot and self:_freeHands(p)) then
+	if (held and held.kind == "TomYum") or (not held and s.pot and self:FreeHands(p)) then
 		self.Zoom:FireClient(p, s.part)
 	else
 		World.toast(p, "No", KINDS.TomYum.needs[1])
@@ -954,7 +994,7 @@ function KitchenService:_useGrill(p: Player, s: Slot)
 		self:_publishHeld(p)
 		self:_tick()
 	elseif s.skewer then
-		if self:_freeHands(p) then
+		if self:FreeHands(p) then
 			self.Zoom:FireClient(p, s.part)
 		else
 			World.toast(p, "No", s.station)
@@ -964,10 +1004,11 @@ function KitchenService:_useGrill(p: Player, s: Slot)
 	end
 end
 
---- `n` more of everything in the fridge (tests).
+--- `n` more of everything in the fridge and the storeroom (tests).
 function KitchenService:_stock(n: number)
 	for _, item in FRIDGE_ITEMS do
 		self.Run:FridgeAdd(item, n)
+		self.Run:StoreAdd(item, n)
 	end
 end
 
@@ -993,7 +1034,7 @@ function KitchenService:_lab(p: Player)
 end
 
 --- Studio-only test hook (MCP scripts cannot reach Knit): ServerStorage.DevKitchen:Invoke(cmd, a, b), first player.
---- "stock" item n · "use" Fridge:item | Board | PlateStation | RiceCooker | SpiceRack | Wok | Pot | Grill<i> | Pass<i> | Trash (what a click
+--- "stock" item n · "use" Fridge:item | Store:item | Fridge (the basket) | Board | PlateStation | RiceCooker | SpiceRack | Wok | Pot | Grill<i> | Pass<i> | Trash (what a click
 --- there does) · "wok" action speed (the wok close-up: Paste, Squid, Sauce, Basil, Toss, Take) · "pour" · "rice"
 --- · "pot" action (the pot close-up: a C.Pot.Steps name, Take, Dump)
 --- · "stab" (the board close-up done: its food into the hand) · "flip" / "take" Grill<i> (a tap / a drag in the grill close-up) · "age" seconds (every skewer on a grill cooked
@@ -1024,8 +1065,13 @@ function KitchenService:_devHook()
 			local item = string.match(a, "^Fridge:(.+)")
 			local slot = string.match(a, "^Grill(%d+)")
 			local pass = string.match(a, "^Pass(%d+)")
+			local stored = string.match(a, "^Store:(.+)")
 			if item then
 				self:_pick(p, item)
+			elseif stored then
+				self.Store:Use(p, stored)
+			elseif a == "Fridge" then -- a full basket into it
+				self.Store:Unload(p)
 			elseif slot then
 				self:_use(p, self.Slots[tonumber(slot) :: number])
 			elseif pass then
@@ -1166,7 +1212,7 @@ function KitchenService:_usePass(p: Player, slot: Pass)
 		return
 	end
 	if slot.plate then
-		if #self:Hand_(p) > 0 or #plates >= self:PlateCapacity() then
+		if #self:Hand_(p) > 0 or self.Store:Carrying(p) or #plates >= self:PlateCapacity() then
 			World.toast(p, "No", "Tray")
 			return
 		end

@@ -216,6 +216,9 @@ local function showPrompt(prompt: ProximityPrompt): () -> ()
 	local bb = tag(thing, T.Studs.Y, 0)
 	bb.Name = "PromptTag"
 	bb.ExtentsOffsetWorldSpace = Vector3.new(0, 1, 0) -- on top of the thing, whatever its size
+	if thing and thing:GetAttribute("Stock") then
+		bb.StudsOffset = Vector3.new(0, 0, T.ShelfOut) -- the storeroom: toward the eye, before the shelf over it
+	end
 	local card = Card.new(bb)
 	local conns = {
 		bind(prompt, card, true),

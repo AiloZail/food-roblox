@@ -10,7 +10,7 @@ local GameConfig = {
 	Phases = {
 		MorningMaxSeconds = 120,
 		MorningEndsWhenAllReady = true,
-		DiveSeconds = 240,
+		DiveSeconds = 0, -- paused (user 2026-12-16 "ซื้อทุกอย่าง พักดำน้ำ"): no dive phase, fish, oxygen or dive shop; was 240
 		ServiceSeconds = 300,
 		CloseSeconds = 30,
 	},
@@ -86,7 +86,7 @@ local GameConfig = {
 		},
 	},
 	Garden = {
-		Plots = 6,
+		Plots = 0, -- cut (user 2026-12-16): nothing is grown, everything is bought; was 6
 		Crops = {
 			HolyBasil = {
 				GrowSeconds = 60,
@@ -102,9 +102,26 @@ local GameConfig = {
 			},
 		},
 	},
+	-- every ingredient is bought, in the morning only; prices are drafts except rice and salt
 	Market = {
+		Shrimp = 7,
+		SeaBass = 15,
+		Squid = 12,
+		HolyBasil = 3,
+		Chili = 2,
+		Lime = 3,
 		Rice = 5,
 		Salt = 3,
+		Garlic = 1,
+		Lemongrass = 2,
+		Mushroom = 3,
+		Paste = 3,
+		Milk = 2,
+	},
+	-- the basket that carries things from the storeroom to the kitchen (Core.Store), pieces; drafts
+	Storeroom = {
+		PerClick = 4,
+		BasketHolds = 12,
 	},
 	Recipes = {
 		GrilledShrimp = {
@@ -129,17 +146,26 @@ local GameConfig = {
 				"HolyBasil",
 				"Chili",
 			},
+			-- Extras: not picked by hand, the board takes one of each from the kitchen stock
+			Extras = {
+				"Garlic",
+			},
 			Station = "Wok",
 			Price = 50,
 			RiceChance = 0.8,
 			RequiresAppliance = "WokBurner",
 		},
-		-- GDD's lemongrass has no garden crop yet: it lies ready on the board with the other herbs, like the garlic
 		TomYumGoong = {
 			Ingredients = {
 				"Shrimp",
 				"Lime",
 				"Chili",
+			},
+			Extras = {
+				"Lemongrass",
+				"Mushroom",
+				"Paste",
+				"Milk",
 			},
 			Station = "Pot",
 			Price = 70, -- draft (GDD: "แพง"), the owner has not set it
@@ -478,10 +504,7 @@ local GameConfig = {
 				MarketPriceMul = 0.7,
 				MorningSecondsDelta = -30,
 			},
-			HighTide = {
-				OxygenDrainMul = 1.1,
-				RareSpawnMul = 2,
-			},
+			-- HighTide { OxygenDrainMul = 1.1, RareSpawnMul = 2 } waits for the dive to come back
 			RegularGuest = {
 				InfinitePatienceGroups = 1,
 				SameOrder = true,

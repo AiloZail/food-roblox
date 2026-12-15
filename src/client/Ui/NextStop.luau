@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local C = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Grill = require(ReplicatedStorage.Shared.Core.Grill)
 local Pot = require(ReplicatedStorage.Shared.Core.Pot)
+local Store = require(ReplicatedStorage.Shared.Core.Store)
 local Recipes = require(ReplicatedStorage.Shared.Core.Recipes)
 local Wok = require(ReplicatedStorage.Shared.Core.Wok)
 local PotGame = require(script.Parent.PotGame)
@@ -52,13 +53,22 @@ function NextStop.missing(): string?
 		needs = table.clone(NEEDS)
 		needs.TomYumGoong = nil
 	end
-	local _, lack = Recipes.nearest(string.split(hand, ","), needs)
+	local dish, lack = Recipes.nearest(string.split(hand, ","), needs)
+	if dish and not lack then -- what the board takes by itself has to be in the kitchen too
+		local fridge = station("Fridge")
+		lack = Store.lacking(
+			(C.Recipes :: any)[dish].Extras,
+			if fridge then fridge:GetAttributes() :: any else {}
+		)
+	end
 	return lack
 end
 
 function NextStop.find(): BasePart?
 	local carry = player:GetAttribute("Carry")
-	if carry == "Basil" then
+	if player:GetAttribute("Load") then -- the basket from the storeroom
+		return station("Fridge")
+	elseif carry == "Basil" then
 		local stove = first("WokSlot", "Away")
 		if stove and not stove:GetAttribute("Rack") and player:GetAttribute("Bottle") ~= true then
 			return station("SpiceRack") -- out of the wok's reach: fetch the sauce first
@@ -89,7 +99,16 @@ function NextStop.find(): BasePart?
 	elseif player:GetAttribute("Fresh") then -- a dish just plated
 		return first("PassSlot", "Full")
 	elseif player:GetAttribute("Hand") then
-		return station(if NextStop.missing() then "Fridge" else "Board")
+		local lack = NextStop.missing()
+		local fridge = station("Fridge")
+		if lack and fridge and not fridge:GetAttribute(lack) then -- out of it in the kitchen: the storeroom
+			for _, p in CollectionService:GetTagged("StoreHome") do
+				if p:GetAttribute("Item") == lack and (p:GetAttribute("Stock") or 0) > 0 then
+					return p :: BasePart
+				end
+			end
+		end
+		return if lack then fridge else station("Board")
 	end
 	for _, p in CollectionService:GetTagged("WokSlot") do -- left half done on the stove
 		if p:IsA("BasePart") and p:GetAttribute("PanStep") then

@@ -103,6 +103,14 @@ local function onCharacter(char: Model)
 	end)
 end
 
+local function carrying(): boolean
+	local carry = player:GetAttribute("Carry")
+	return (carry ~= nil and carry ~= "")
+		or player:GetAttribute("Hand") ~= nil
+		or player:GetAttribute("Load") ~= nil
+		or player:GetAttribute("Plates") ~= nil
+end
+
 local function step(dt: number)
 	local cam = workspace.CurrentCamera
 	if aimDot then
@@ -162,9 +170,11 @@ local function step(dt: number)
 
 	-- the swim animation raises the arms (and any hand accessory) across the eye, so hide the whole body underwater
 	local swimming = hum:GetState() == Enum.HumanoidStateType.Swimming
+	-- what you carry hangs from the camera: looking down, your own chest would cover it
+	local gone = swimming or carrying()
 	for _, p in char:GetDescendants() do
 		if p:IsA("BasePart") then
-			p.LocalTransparencyModifier = if swimming or hidden(p, head) then 1 else 0
+			p.LocalTransparencyModifier = if gone or hidden(p, head) then 1 else 0
 		end
 	end
 end

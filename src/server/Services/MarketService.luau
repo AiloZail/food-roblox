@@ -1,5 +1,5 @@
 --!strict
--- MarketService - the market stall (rice, salt) and the morning shop catalogue
+-- MarketService - the market stall (every ingredient) and the morning shop catalogue
 -- (appliances, dive upgrades, shop level). Every purchase is checked against money
 -- and phase on the server; the prompts are only the request.
 
@@ -39,7 +39,13 @@ function MarketService:_buildMarket()
 	local i = 0
 	self.MarketPrompts = {}
 	self.MarketSigns = {} :: { [string]: Configuration }
-	for item, price in C.Market do
+	local items = {}
+	for item in C.Market do
+		table.insert(items, item)
+	end
+	table.sort(items)
+	for _, item in items do
+		local price = C.Market[item]
 		local part = World.part(
 			`Market_{item}`,
 			Vector3.new(m.x, m.y, m.z0 + i * m.dz),
@@ -49,6 +55,10 @@ function MarketService:_buildMarket()
 		local S = Icons.Sign -- the chalkboard stands in front of the box, facing +X, the road
 		self.MarketSigns[item] = World.chalk(part, Vector3.new(S.StallFront, -1.5, 0), 0, S.Stall)
 		self.MarketPrompts[item] = World.prompt(part, "Buy", item, function(p)
+			if self.Day.Phase ~= "Morning" then
+				World.toast(p, "No", item)
+				return
+			end
 			local cost = self:_price(price)
 			if not self.Run:Spend(cost) then
 				World.toast(p, "No", "Coin")
@@ -58,7 +68,7 @@ function MarketService:_buildMarket()
 			if item == "Rice" then
 				n = C.UpgradeEffects.RicePortionsByTier[self.Run:Tier("RiceCookerBig") + 1] or 1
 			end
-			self.Run:FridgeAdd(item, n)
+			self.Run:StoreAdd(item, n)
 		end)
 		i += 1
 	end
@@ -69,7 +79,7 @@ function MarketService:_buildShop()
 	for k, v in C.Shop.Appliances do
 		table.insert(keys, { k, v.Tiers })
 	end
-	for k, v in C.Shop.DiveUpgrades do
+	for k, v in if C.Phases.DiveSeconds > 0 then C.Shop.DiveUpgrades else {} do
 		table.insert(keys, { k, v.Tiers })
 	end
 	table.sort(keys, function(a, b)
@@ -141,6 +151,7 @@ function MarketService:_refresh()
 		o.prompt.Enabled = morning and cost ~= nil
 	end
 	for item, prompt in self.MarketPrompts do
+		prompt.Enabled = morning
 		World.setPrompt(prompt, "Buy", item, self:_price(C.Market[item]))
 		World.setLabel(self.MarketSigns[item], nil, item, self:_price(C.Market[item]))
 	end

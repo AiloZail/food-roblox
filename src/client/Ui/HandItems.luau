@@ -21,6 +21,15 @@ function HandItems.load()
 	end
 end
 
+--- A fresh copy of one ingredient, at hand size; its pivot stands as `stand`.
+function HandItems.copy(item: string): (Model?, CFrame)
+	local t = templates[item]
+	if not t then
+		return nil, CFrame.identity
+	end
+	return t:Clone(), t:GetPivot()
+end
+
 function HandItems.row(): Row
 	return { models = {}, list = "" }
 end

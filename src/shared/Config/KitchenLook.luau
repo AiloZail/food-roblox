@@ -66,11 +66,20 @@ local KitchenLook = {
 		TrayStep = 0.95,
 		TrayLift = 0.2,
 	},
+	-- the basket from the storeroom (Ui/HeldView), camera space; what is in it stands in a ring, one for every `Each` pieces
+	Basket = {
+		At = CFrame.new(0, -2, -2.9) * CFrame.Angles(0.5, 0, 0),
+		Each = 2,
+		Ring = 0.42,
+		Floor = 0.5,
+		Scale = 0.85,
+	},
 	-- what others see a player carry (✅ design/prompts/42-carry-pose.md: the tray as B, the rest as A): each thing in the
 	-- root part's space of a body of normal size, and where the hands hold it: R, L, or on both sides of it, Half its
 	-- width away (Ui/HeldView works out the width of what varies). Scale: next to the same thing in your own view, so
 	-- that all of them are 1.2 to 1.6 times the real thing beside a body (user 2026-12-16)
 	Others = {
+		Load = { At = CFrame.new(0, -0.5, -1.45), Scale = 0.8, Half = 0.72 },
 		Items = { At = CFrame.new(0, -0.05, -1.2), Half = 0.35, Palm = 0, Lift = -0.35 }, -- the hands under the outer ones
 		Dish = { At = CFrame.new(0, -0.35, -1.2), Scale = 1.15 },
 		Prep = { At = CFrame.new(0, -0.2, -1.2), Scale = 0.88 },
@@ -107,12 +116,14 @@ local KitchenLook = {
 		Pole = Vector3.new(3, -2, 0.5), -- the elbows bend toward this (right arm)
 		ArmSeconds = 0.15, -- for the arms to come up or go down
 	} :: any,
-	-- Fridge model space (studs, front = -Z): four levels top to bottom, two items each
+	-- Fridge model space (studs, front = -Z): four levels top to bottom (Ui/FridgeShelves ROWS)
 	FridgeEye = Vector3.new(0, 6.1, -6.2), -- above the top shelf: flat items on the high rows show their tops
 	FridgeLook = Vector3.new(0, 3.5, 0),
-	FridgeCols = { 0.72, -0.72 }, -- +X is on the left as seen from the front
+	FridgeWide = 2.88, -- of a shelf, shared by the items on it
+	FridgeGap = 0.14, -- between two items
 	FridgeRows = { { 5.18, 0.95 }, { 4.29, 0.75 }, { 2.70, 1.3 }, { 1.31, 1.3 } }, -- {bottom, room above}
-	FridgeSlot = Vector3.new(1.3, 0, 1.9), -- width and depth an item may fill
+	FridgeFan = { Lemongrass = { -26, -13, 13, 26 } }, -- more of a thin thing, turned this far (degrees)
+	FridgeDeep = 1.9, -- depth an item may fill
 	FridgeZ = -0.3, -- items sit a little toward the door
 	FridgeCountOut = 0.8, -- the stock count stands this far in front of its item
 	-- items stand a little turned and off their spot (user 2026-12-15 "การวางไม่ต้องเป็นระเบียบก็ได้"), the same

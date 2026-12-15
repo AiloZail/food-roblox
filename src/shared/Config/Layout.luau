@@ -96,13 +96,12 @@ return {
 			Rail = 2.9, -- height above the deck
 			Wall = 0.5, -- thickness
 			FrontSteps = { -64.9, -45.1 }, -- gap in the front rail (z 29.25), customers come up here
-			BackSteps = { -32.5, -20.8 }, -- gap in the back rail (z -29.25), out to the garden
 			StepRise = 0.675,
 			StepRun = 1.2,
 			Kitchen = { -65.125, -27, -16.75, -6.525 }, -- wall lines
 			Door = { -57.7, -50.5, 11.7 }, -- x0, x1, top: from the dining floor
 			Hatch = { -46, -32.5, 6.3, 10.35 }, -- x0, x1, sill, top: the pass shelf (Pass) sits on the sill
-			BackDoor = { -32.5, -20.8, 11.7 },
+			BackDoor = { -32.5, -20.8, 11.7 }, -- into the storeroom (Config.StoreroomLook)
 			LampY = 15,
 			Lamps = { -- x, z: the pavilion's lantern rows
 				{ -84.25, 17.1 },
@@ -215,7 +214,7 @@ return {
 	},
 	-- morning shop: catalogue counters along a row
 	ShopRow = { x0 = -110, y = 2, z = -50, dx = 5 },
-	Market = { x = -125, y = 2, z0 = -6, dz = 6 },
+	Market = { x = -125, y = 2, z0 = -6, dz = 4 },
 	Garden = { x0 = -160, z0 = -20, dx = 8, dz = 10, cols = 2, y = 0.5 },
 	Sign = { -40, 10, 40 },
 }

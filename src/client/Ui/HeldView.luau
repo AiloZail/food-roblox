@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Icons = require(ReplicatedStorage.Shared.Config.Icons)
 local Look = require(ReplicatedStorage.Shared.Config.KitchenLook)
+local Store = require(ReplicatedStorage.Shared.Core.Store)
 local FishModel = require(script.Parent.FishModel)
 local CarryArms = require(script.Parent.CarryArms)
 local HandItems = require(script.Parent.HandItems)
@@ -79,6 +80,34 @@ local function dishes(list: string, size: number): { Placed }
 	return out
 end
 
+-- the basket from the storeroom and what is in it
+local function basket(list: string, size: number): { Placed }
+	local B = Look.Basket
+	local m = Pieces.piece("Storeroom", "basket")
+	m:ScaleTo(size)
+	local out = { { m = m, at = CFrame.identity } }
+	local things = {}
+	for item, n in Store.unpack(list) do
+		for _ = 1, math.ceil(n / B.Each) do
+			table.insert(things, item)
+		end
+	end
+	table.sort(things)
+	for i, item in things do
+		local food, stand = HandItems.copy(item)
+		if food then
+			food:ScaleTo(food:GetScale() * size * B.Scale)
+			food.Parent = workspace.CurrentCamera
+			local ring = if #things > 1 then B.Ring * size else 0
+			local at = CFrame.Angles(0, math.pi * 2 * i / #things, 0)
+				* CFrame.new(0, B.Floor * size, ring)
+			local up = stand.Position * size * B.Scale
+			table.insert(out, { m = food, at = at * (stand.Rotation + up) })
+		end
+	end
+	return out
+end
+
 -- only others': your own is drawn by the stove close-ups
 local function bottle(which: string, size: number): { Placed }
 	local m = Pieces.piece("SpiceRack", if which == "Fish" then "fish" else "oyster")
@@ -138,6 +167,10 @@ function HeldView.step(v: View, who: Player, root: BasePart?, inGame: boolean, d
 	else
 		HandItems.step(v.row, hand, HandItems.own())
 	end
+
+	local load = who:GetAttribute("Load") :: string?
+	local basketAt = if load then at(Look.Basket.At, "Load") else eye
+	keep(v, "Load", load, basket, size("Load"), basketAt)
 
 	local plates = who:GetAttribute("Plates") :: string?
 	if plates then

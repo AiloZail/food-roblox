@@ -8,6 +8,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Knit = require(ReplicatedStorage.Packages.Knit)
 local L = require(ReplicatedStorage.Shared.Config.Layout)
 local World = require(script.Parent.Parent.Lib.World)
+local Storeroom = require(script.Parent.Parent.Lib.Storeroom)
+local StoreroomLook = require(ReplicatedStorage.Shared.Config.StoreroomLook)
 local Models = ReplicatedStorage.Shared.Models
 local ModelBuild = require(Models.ModelBuild) :: any
 local Beach = require(ReplicatedStorage.Shared.Core.Beach)
@@ -173,18 +175,20 @@ local function buildGreybox()
 	end
 	-- rails round the deck, open at the steps
 	local rail = y + G.Rail
-	local front, back = G.FrontSteps, G.BackSteps
+	local front = G.FrontSteps
+	-- the storeroom stands against the kitchen's back wall, over the deck's back edge: the rail opens for it
+	local door = (G.BackDoor[1] + G.BackDoor[2]) / 2
+	local half = StoreroomLook.Width / 2 + StoreroomLook.Wall
 	wallX("Rail", d[4], d[1], d[3], rail, { { front[1], front[2], y, rail } }, RAIL)
-	wallX("Rail", d[2], d[1], d[3], rail, { { back[1], back[2], y, rail } }, RAIL)
+	wallX("Rail", d[2], d[1], d[3], rail, { { door - half, door + half, y, rail } }, RAIL)
 	wallZ("Rail", d[1], d[2], d[4], rail, RAIL)
 	wallZ("Rail", d[3], d[2], d[4], rail, RAIL)
-	-- steps down off the front and the back
+	-- steps down off the front
 	local n = math.ceil(y / G.StepRise)
 	for i = 1, n do
 		local top, out = y - i * G.StepRise, (i - 1) * G.StepRun
 		if top > 0 then
 			box("Step", front[1], 0, d[4] + out, front[2], top, d[4] + out + G.StepRun, DECK)
-			box("Step", back[1], 0, d[2] - out, back[2], top, d[2] - out - G.StepRun, DECK)
 		end
 	end
 	-- the kitchen room
@@ -204,6 +208,7 @@ local function buildGreybox()
 	)
 	wallZ("KitchenWall", k[1], k[2], k[4], top, WALL)
 	wallZ("KitchenWall", k[3], k[2], k[4], top, WALL)
+	WorldService.StoreHomes = Storeroom.build(CFrame.new(door, y, k[2] - t / 2), folder)
 	local lamp = S.Lamp
 	for _, at in G.Lamps do
 		local p = box(

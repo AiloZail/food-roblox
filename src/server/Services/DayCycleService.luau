@@ -1,5 +1,5 @@
 --!strict
--- DayCycleService - the day: Morning -> Dive -> Service -> Close, the day counter,
+-- DayCycleService - the day: Morning -> (Dive, paused) -> Service -> Close, the day counter,
 -- the ready bell, card offers every N days, franchise after the last day, Game Over.
 --
 -- Debug: set ReplicatedStorage.GameState attribute DebugSkip = true to end the
@@ -157,11 +157,13 @@ function DayCycleService:_day()
 	end)
 
 	-- DIVE
-	self:_setPhase("Dive", C.Phases.DiveSeconds)
-	self.Dive:Begin()
-	self:_wait(C.Phases.DiveSeconds)
-	self.Dive:Finish()
-	self:_teleportAll(World.v(L.Spawn))
+	if C.Phases.DiveSeconds > 0 then
+		self:_setPhase("Dive", C.Phases.DiveSeconds)
+		self.Dive:Begin()
+		self:_wait(C.Phases.DiveSeconds)
+		self.Dive:Finish()
+		self:_teleportAll(World.v(L.Spawn))
+	end
 
 	-- SERVICE
 	self:_setPhase("Service", C.Phases.ServiceSeconds)
