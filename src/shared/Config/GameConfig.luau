@@ -569,6 +569,7 @@ local GameConfig = {
 		GrillSlotsBase = 1,
 		PassSlots = 4,
 		SummarySeconds = 8,
+		LoseSeconds = 60, -- the losing scene (17 s) waits this long for every player to press play again
 	},
 	UpgradeEffects = {
 		OxygenTankPerTier = 0.15,

@@ -489,6 +489,7 @@ function KitchenController:KnitStart()
 				else zoom:GetAttribute("SideA") == nil
 			if
 				(hum and hum.MoveDirection.Magnitude > 0.1)
+				or ReplicatedStorage.GameState:GetAttribute("Lost")
 				or done
 				or (carry ~= nil and not (board and board.look))
 			then

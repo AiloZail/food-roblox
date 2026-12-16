@@ -359,7 +359,12 @@ function SignController:KnitStart()
 			cam.FieldOfView = K.Fov
 			cam.CFrame = eye
 			local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-			if not hum or hum.Health <= 0 or hum.MoveDirection.Magnitude > 0.1 then
+			if
+				not hum
+				or hum.Health <= 0
+				or hum.MoveDirection.Magnitude > 0.1
+				or ReplicatedStorage.GameState:GetAttribute("Lost")
+			then
 				leave()
 			else
 				local at = if finger and finger.UserInputType == Enum.UserInputType.Touch

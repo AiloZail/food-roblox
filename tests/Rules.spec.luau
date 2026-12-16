@@ -27,6 +27,11 @@ return {
 		assert(not Strikes.lost(2, C.Lose))
 		assert(Strikes.lost(3, C.Lose))
 	end,
+	["what the losing scene shows: angry guests before an empty purse"] = function()
+		assert(Strikes.cause(3, true, C.Lose) == "Angry")
+		assert(Strikes.cause(2, true, C.Lose) == "Money")
+		assert(Strikes.cause(2, false, C.Lose) == nil)
+	end,
 	["the cheapest dish counts what is in stock, extras too"] = function()
 		local function price(item: string): number
 			return C.Market[item]

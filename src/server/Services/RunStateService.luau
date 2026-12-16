@@ -201,10 +201,9 @@ function RunStateService:Broke(): boolean
 end
 
 --- Close the day: report. Returns the summary and whether the run is lost.
-function RunStateService:CloseDay(): (string, boolean)
+function RunStateService:CloseDay(): (string, string?)
 	local r = self.Run
-	local broke = self:Broke()
-	local lost = broke or self:Struck()
+	local lost = Strikes.cause(r.walkouts, self:Broke(), C.Lose)
 	local lines = {
 		`วันที่ {r.day} จบแล้ว`,
 		`เสิร์ฟ {r.served} จาน`,
@@ -214,7 +213,7 @@ function RunStateService:CloseDay(): (string, boolean)
 	if lost then
 		table.insert(
 			lines,
-			if broke
+			if lost == "Money"
 				then "GAME OVER: เงินหมด ร้านปิดกิจการ"
 				else "GAME OVER: ลูกค้าเดินออกครบ ร้านปิดกิจการ"
 		)

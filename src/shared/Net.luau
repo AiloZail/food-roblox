@@ -20,6 +20,7 @@ local CLIENT_WAIT_TIMEOUT = 10
 export type EventName =
 	"Franchise" -- client -> server: (yes: boolean) open a new branch, or keep playing
 	| "ChooseCard" -- client -> server: (name: string) vote for a card on the card screen, or "Skip"
+	| "PlayAgain" -- client -> server: () the losing scene was seen, start over
 	| "ArrangeDone" -- client -> server: () leave arrange mode
 	| "Arrange" -- client -> server: (id: string, x: number, z: number, rot: number) move a shop item (morning, arranging)
 	| "GuestArrived" -- server -> all clients: () a new group joined the door queue (bell + lucky cat)

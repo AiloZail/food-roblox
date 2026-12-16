@@ -106,6 +106,10 @@ function LightController:KnitStart()
 	CollectionService:GetInstanceAddedSignal("ShopLamp"):Connect(function()
 		apply(now)
 	end)
+	-- another script borrowed the light (LoseController): put ours back
+	self.Restore = function()
+		apply(now)
+	end
 	RunService.Heartbeat:Connect(function(dt)
 		if t >= 1 then
 			return

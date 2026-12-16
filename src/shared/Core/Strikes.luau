@@ -14,4 +14,9 @@ function Strikes.lost(strikes: number, cfg: Cfg): boolean
 	return strikes >= cfg.Walkouts
 end
 
+--- Why the run ends tonight, or nil when it goes on. Guests come first: the third one closes the shop on the spot.
+function Strikes.cause(strikes: number, broke: boolean, cfg: Cfg): string?
+	return if Strikes.lost(strikes, cfg) then "Angry" elseif broke then "Money" else nil
+end
+
 return Strikes

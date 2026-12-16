@@ -24,6 +24,7 @@ function DayCycleService:KnitInit()
 	self.Phase = "Morning"
 	self.Begun = false
 	self.Ready = {} :: { [Player]: boolean }
+	self.Again = {} :: { [Player]: boolean } -- pressed play again on the losing scene
 	self.Choice = nil :: string?
 	self._franchise = Net.server("Franchise")
 	self.Vote = nil :: ((Player, string) -> ())? -- set while cards are out
@@ -52,6 +53,12 @@ function DayCycleService:KnitStart()
 	end)
 	Players.PlayerRemoving:Connect(function(p)
 		self.Ready[p] = nil
+		self.Again[p] = nil
+	end)
+	Net.server("PlayAgain").OnServerEvent:Connect(function(p: Player)
+		if self.State:GetAttribute("Lost") then
+			self.Again[p] = true
+		end
 	end)
 
 	local tokens = WoodCards.walkouts()
@@ -186,9 +193,21 @@ function DayCycleService:_day()
 	local summary, lost = self.Run:CloseDay()
 	self.State:SetAttribute("Summary", summary)
 	if lost then
-		print("[Day] GAME OVER")
-		self:_wait(C.Tuning.SummarySeconds)
-		self.Progress:ClearRunSaves()
+		print(`[Day] GAME OVER: {lost}`)
+		self.Progress:ClearRunSaves() -- before the scene: leaving during it must not bring the run back
+		self.Again = {}
+		self.State:SetAttribute("Lost", lost) -- the clients play LoseScene
+		self:_wait(C.Tuning.LoseSeconds, function()
+			for _, p in Players:GetPlayers() do
+				if not self.Again[p] then
+					return false
+				end
+			end
+			return true
+		end)
+		self.State:SetAttribute("Lost", nil)
+		self:_teleportAll(World.v(L.Spawn))
+		task.wait(C.Tuning.TickSeconds) -- the clients put their shop back before it changes
 		self.Run:Reset()
 		self.Kitchen:RefreshStations()
 		self.Customers:RefreshTables()
