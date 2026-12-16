@@ -120,7 +120,8 @@ local function step(dt: number)
 		-- the card screen and the losing scene free the mouse with a Modal button, which leaves MouseBehavior at LockCenter
 		local gs = ReplicatedStorage:FindFirstChild("GameState")
 		local free = gs ~= nil
-			and (gs:GetAttribute("CardOffer") ~= nil or gs:GetAttribute("Lost") ~= nil)
+				and (gs:GetAttribute("CardOffer") ~= nil or gs:GetAttribute("Lost") ~= nil)
+			or player.PlayerGui:FindFirstChild("InfoCard") ~= nil -- the stall's big card (Ui/InfoCard)
 		aimDot.Position = if not free
 				and UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter
 			then UDim2.fromScale(0.5, 0.5)

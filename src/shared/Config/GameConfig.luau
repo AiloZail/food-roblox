@@ -450,7 +450,49 @@ local GameConfig = {
 			900,
 			1800,
 		},
-		StallSlots = 2, -- things on the equipment stall, drawn anew every morning (draft)
+		-- the morning cart, drawn anew every morning: equipment the seller was paid to bring (cards) and any decoration
+		-- not owned yet, mixed in one row (user 2026-12-16)
+		StallSlots = 4,
+		-- the dearer a thing, the rarer on the cart: weight of the first tier its price is under (all drafts)
+		Rarity = {
+			{ Below = 50, Weight = 6 },
+			{ Below = 100, Weight = 3 },
+			{ Weight = 1 },
+		} :: { { Below: number?, Weight: number } },
+	},
+	-- shop decorations (GDD 12, user 2026-12-16 A): bought with run money on the morning stall, one of each, gone with the
+	-- shop at Game Over; every piece owned adds a little to the tip. Footprints in Layout.Shop.Sizes, pictures prompt 52
+	Decor = {
+		TipPerPiece = 0.02, -- draft
+		TipMax = 0.2, -- draft
+		-- Mount: Floor stands on the floor, Hang hangs under the beams (Wall, Table, Sand stand on the floor for now)
+		Items = { -- Price drafts
+			DecorCoconutPalm = { Price = 60, Mount = "Floor" },
+			DecorGlassFloats = { Price = 50, Mount = "Hang" },
+			DecorOarNet = { Price = 50, Mount = "Wall" },
+			DecorShellJar = { Price = 30, Mount = "Table" },
+			DecorRopeLantern = { Price = 70, Mount = "Floor" },
+			DecorLongtail = { Price = 90, Mount = "Sand" },
+			DecorFrangipani = { Price = 60, Mount = "Floor" },
+			DecorFishMobile = { Price = 50, Mount = "Hang" },
+			DecorTeakPanel = { Price = 50, Mount = "Wall" },
+			DecorOrchidVase = { Price = 30, Mount = "Table" },
+			DecorWaterJar = { Price = 70, Mount = "Floor" },
+			DecorBench = { Price = 90, Mount = "Sand" },
+			DecorBirdOfParadise = { Price = 60, Mount = "Floor" },
+			DecorOrchidBasket = { Price = 50, Mount = "Hang" },
+			DecorFernWall = { Price = 50, Mount = "Wall" },
+			DecorCactus = { Price = 30, Mount = "Table" },
+			DecorLotusBowl = { Price = 70, Mount = "Floor" },
+			DecorArch = { Price = 90, Mount = "Sand" },
+		} :: { [string]: { Price: number, Mount: string } },
+	},
+	-- deals on the morning stall, one roll per offer each morning (user 2026-12-16): a real sale, buy one and get a
+	-- decoration free, or a sale tag whose price is not lower at all. Clients only ever see "Sale" or "Gift" (all drafts)
+	Promo = {
+		Weights = { None = 80, Sale = 7, Gift = 10, Fake = 3 }, -- sale tags rare (user 2026-12-16: "โอกาสให้น้อยๆ")
+		SaleMul = 0.7,
+		FakeMuls = { 1, 1.2 }, -- the fake sale's price: the same, or dearer
 	},
 	Cards = {
 		-- every Run.CardEveryDays: three rounds, one card from each (user 2026-12-16)

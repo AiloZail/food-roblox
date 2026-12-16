@@ -35,12 +35,13 @@ local Storeroom = {
 
 	Shelf = V(-8.7, 0, -6.2),
 	Baskets = { "Garlic", "Lemongrass", "Mushroom", "Chili", "Lime", "HolyBasil" },
+	-- the baskets overlap a little: the middle ones stand 0.02 higher so their rims are not level (z-fighting)
 	BasketAt = {
 		{ -1.95, 2.6, 0 },
-		{ 0, 2.6, 0 },
+		{ 0, 2.62, 0 },
 		{ 1.95, 2.6, 0 },
 		{ -1.95, 0.55, -0.6 },
-		{ 0, 0.55, -0.6 },
+		{ 0, 0.57, -0.6 },
 		{ 1.95, 0.55, -0.6 },
 	},
 	BasketFloor = 0.5,

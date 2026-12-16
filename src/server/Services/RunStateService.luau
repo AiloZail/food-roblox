@@ -19,13 +19,14 @@ export type Run = {
 	day: number,
 	money: number,
 	shopLevel: number,
-	owned: { [string]: number }, -- appliance or dive upgrade -> tier bought
+	owned: { [string]: number }, -- appliance, dive upgrade or decoration -> tier bought (a decoration has one)
 	known: { [string]: boolean }, -- recipes
 	cards: { string },
 	fridge: { [string]: number }, -- in the kitchen
 	store: { [string]: number }, -- in the storeroom (StoreService)
 	seller: { [string]: number }, -- equipment cards picked, how many times each
 	stall: { string }, -- on the equipment stall today
+	promo: { { any } }, -- per stall slot today: {deal, fake price multiplier} (GameConfig.Promo, MarketService)
 	franchises: number,
 	layout: { [string]: { number } }, -- shop item id -> {x, z, quarter turns} (ArrangeService)
 	-- today only
@@ -55,6 +56,7 @@ local function fresh(keepCards: { string }?, franchises: number?): Run
 		store = {},
 		seller = {},
 		stall = {},
+		promo = {},
 		franchises = franchises or 0,
 		layout = {},
 		served = 0,

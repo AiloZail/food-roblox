@@ -31,6 +31,16 @@ function Cards.draw(pool: { [string]: number }, n: number, rng: Rng): { string }
 	return out
 end
 
+--- How often a thing comes up on the stall: the weight of the first rarity tier its price is under (GameConfig.Shop.Rarity)
+function Cards.rarity(price: number, tiers: { { Below: number?, Weight: number } }): number
+	for _, t in tiers do
+		if t.Below == nil or price < t.Below then
+			return t.Weight
+		end
+	end
+	return 0
+end
+
 --- Special cards: each held once; one that takes back walkouts only when there are some, again and again.
 function Cards.special(
 	events: any,

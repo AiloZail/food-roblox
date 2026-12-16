@@ -120,6 +120,11 @@ function ArrangeService:_wanted(): { string }
 	if soup or self.Run:Tier("WokBurner") > 0 then
 		table.insert(ids, "SpiceRack")
 	end
+	for key in C.Decor.Items do
+		if self.Run:Tier(key) > 0 then
+			table.insert(ids, key)
+		end
+	end
 	return ids
 end
 
@@ -136,13 +141,13 @@ function ArrangeService:Sync()
 	end
 	local changed = false
 	for id in table.clone(lay) do
-		if not want[id] or not S.Default[id] then
+		if not want[id] or not (S.Default[id] or C.Decor.Items[id]) then
 			lay[id] = nil
 			changed = true
 		end
 	end
 	for _, id in wanted do
-		local d = S.Default[id]
+		local d = S.Default[id] or (if C.Decor.Items[id] then S.DecorStart else nil)
 		if lay[id] or not d then
 			continue
 		end

@@ -21,6 +21,7 @@ PALETTE = dict(
     BW='bfe3f2', CG='5aa83a', C2='3f8a2c', CW='f4f0e0', SW='f6f6f6',
     Q1='3fa06a', Q2='3f8ad0', Q3='4ab8b0', QH='e6f6f2',
     LR='e03a2a', LO='f08a2a', LY='f2c84a', LD='a8281c', GB='e0a92a', BK='2a2a2a',
+    PY='ffd83a', PF='ffd83a', PK='b8874a', RD='d8352c', SR='b02a22',
 )
 GLOW = {'EO', 'EM'}
 GLASS = {'Q1', 'Q2', 'Q3'}
@@ -378,6 +379,8 @@ def _valance(f):   # sea breeze lifts the scalloped valance, like the friend's S
 
 
 STALL_BONES = BONES + [bone('valance', (0, -0.625, 1.87))]
+LONGCART_EDGE = (-0.55, 1.98, 0.5, 2.2)   # cloth front y, z and back y, z
+LONGCART_BONES = BONES + [bone('valance', (0, -0.58, 1.98))]
 STALL_CLIPS = {'Idle': (L, _valance)}
 
 AFRAME_BONES = BONES + [bone('front', (0, -0.03, 0.98))]
@@ -391,3 +394,120 @@ HOST_CLIPS = {'Idle': (L, lambda f: {'leaves': (wave(f, L, 10) + wave(f, L, 2, 4
 
 ROPE_BONES = BONES + [bone('rope', (0, 0.2, 0.86))]
 ROPE_CLIPS = {'Idle': (L, lambda f: {'rope': sway(f, L, 7)})}   # the sagging rope swings between the posts
+
+
+# ---------- morning stall price card (prompt 55 A, refs/ui/thai-price-ABC.webp top row) ----------
+def build_price_card(K):
+    """Thai fresh-market price card: a torn piece of yellow cardboard pushed onto a bamboo skewer. The flat PF face
+    (one box, so the game finds it by name) carries the picture and price the game paints on; nothing is drawn here"""
+    span = K.span
+    W, H, MID = 0.58, 0.46, 0.58                                               # card width, height, middle above the ground
+    x0, z0 = -W / 2, MID - H / 2
+    rng = random.Random(55)
+    n = 12
+    for i in range(n):                                                         # torn top and bottom: columns of uneven height
+        cx0 = x0 + i * W / n
+        top = MID + H / 2 + rng.choice((0.0, 0.012, 0.024, -0.012))
+        bot = z0 + rng.choice((0.0, 0.012, -0.012, 0.024))
+        span(-0.012, 0.0, cx0, cx0 + W / n, bot, top, 'PY', 'root')
+        span(0.0, 0.012, cx0 + 0.006, cx0 + W / n + 0.006, bot - 0.01, top - 0.008, 'PK', 'root')  # brown torn edge behind
+    span(-0.016, -0.012, x0 + 0.035, x0 + W - 0.035, z0 + 0.03, z0 + H - 0.03, 'PF', 'root')  # the painted face
+    for j in range(5):                                                         # bamboo skewer behind the card, ringed at its nodes
+        zb = j * 0.15
+        span(0.012, 0.042, -0.015, 0.015, zb, min(zb + 0.15, MID + 0.12), 'BA', 'root')
+        span(0.01, 0.044, -0.017, 0.017, zb + 0.13, zb + 0.15, 'BD', 'root')
+
+
+# ---------- morning shop: one long market cart (prompt 56, refs/ui/long-cart.webp) ----------
+CART_SLOTS = 4          # GameConfig.Shop.StallSlots + Decor.StallSlots
+CART_SLOT = 5 / STUDS   # Layout.ShopRow.dx: one slot every 5 studs
+
+
+def cart_wheel(K, L, cx, cy, cz, r, n=12):
+    """thaiseaside.wheel, but neighbouring rim plates alternate in thickness so their overlapping ends never share a
+    face plane (same-plane faces flicker in Roblox: user 2026-12-16 "ระวังเรื่อง texture จะซ้อนกัน")"""
+    for i in range(n):
+        a0, a1 = TAU * i / n, TAU * (i + 1) / n
+        t = 0.07 if i % 2 else 0.08
+        L.plate(K, (cx + r * math.cos(a0), cy, cz + r * math.sin(a0)), (cx + r * math.cos(a1), cy, cz + r * math.sin(a1)),
+                t, t, 'W2', 'root', extend=0.03)
+    for i in range(6):
+        a = TAU * i / 6
+        L.plate(K, (cx, cy, cz), (cx + r * math.cos(a), cy, cz + r * math.sin(a)), 0.035, 0.035, 'W3', 'root')
+    K.span(cy - 0.06, cy + 0.06, cx - 0.06, cx + 0.06, cz - 0.06, cz + 0.06, 'W3', 'root')
+
+
+def cart_stool(span, cx, cy):
+    """shopkit.stool with its two seat slabs at different heights, so their tops don't share a plane"""
+    for dx, dy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+        span(cy + dy * 0.12 - 0.03, cy + dy * 0.12 + 0.03, cx + dx * 0.12 - 0.03, cx + dx * 0.12 + 0.03, 0.0, 0.4, 'SR', 'root')
+    span(cy - 0.16, cy + 0.16, cx - 0.16, cx + 0.16, 0.4, 0.45, 'RD', 'root')
+    span(cy - 0.13, cy + 0.13, cx - 0.18, cx + 0.18, 0.39, 0.44, 'RD', 'root')
+
+
+def cart_awning(K, X, Y, H):
+    """the long cart's roof (refs/ui/long-cart.webp): a near-flat striped cloth laid on a wooden frame, a honey beam
+    along its top, round scallops hanging straight off the front edge and the cloth folded down over both short ends"""
+    span = K.span
+    yf, zf, yb, zb = LONGCART_EDGE                                             # front and back edge of the cloth
+    ang = math.degrees(math.atan2(zb - zf, yb - yf))
+    ln = math.hypot(yb - yf, zb - zf)
+    def z_at(y):
+        return zf + (y - yf) * (zb - zf) / (yb - yf)
+    for x in (-X, X - 0.07):                                                   # corner posts only, under the cloth
+        span(-Y, -Y + 0.07, x, x + 0.07, H, z_at(-Y) - 0.06, 'W1', 'root')
+        span(Y - 0.07, Y, x, x + 0.07, H, z_at(Y) - 0.06, 'W1', 'root')
+        K.box((x + 0.035, 0, z_at(0) - 0.09), (0.06, 2 * Y + 0.1, 0.06), 'W2', 'root', (-ang, 0, 0))   # rafter
+    span(yf + 0.02, yf + 0.09, -X - 0.02, X + 0.02, zf - 0.08, zf - 0.02, 'W2', 'root')   # front rail under the edge
+    n = 2 * round(X / 0.26)
+    w = 2 * (X + 0.1) / n
+    for i in range(n):
+        x = -X - 0.1 + (i + 0.5) * w
+        k = ('AR', 'AW')[i % 2]
+        K.box((x, (yb + yf) / 2, (zb + zf) / 2 + 0.025), (w, ln + 0.02, 0.05), k, 'root', (-ang, 0, 0))
+        for (z0, z1, inset) in ((zf - 0.11, zf + 0.0, 0.0), (zf - 0.16, zf - 0.11, 0.025), (zf - 0.19, zf - 0.16, 0.07)):
+            span(yf - 0.03, yf, x - w / 2 + inset, x + w / 2 - inset, z0, z1, k, 'valance')   # round scallop
+    m = 5                                                                      # short ends: cloth folds down
+    for sx in (-1, 1):
+        for j in range(m):
+            y0 = yf + j * (yb - yf) / m
+            y1 = y0 + (yb - yf) / m
+            zt = z_at((y0 + y1) / 2)
+            xo = sx * (X + 0.115)                                              # just past the cloth's side edge
+            span(y0, y1, min(xo, xo - sx * 0.03), max(xo, xo - sx * 0.03), zt - 0.12, zt, ('AR', 'AW')[j % 2], 'root')
+    span(yb - 0.02, yb + 0.07, -X - 0.14, X + 0.14, zb, zb + 0.08, 'W1', 'root')   # honey beam along the top
+    span(yb - 0.02, yb + 0.07, -X - 0.14, -X - 0.08, zb - 0.06, zb, 'W2', 'root')
+    span(yb - 0.02, yb + 0.07, X + 0.08, X + 0.14, zb - 0.06, zb, 'W2', 'root')
+
+
+def build_long_cart(K):
+    """long wooden market cart: planked deck on four spoked wheels, handles out the +x end, one long red and cream
+    awning on six posts; a red stool and a woven bamboo tray at the -x end. The deck is left bare: the game stands
+    the goods and their price cards on it, one slot every CART_SLOT"""
+    import thaiseaside as T                                                    # needs mathutils: Blender only
+    span = K.span
+    X, Y, H = CART_SLOTS * CART_SLOT / 2 + 0.12, 0.42, 0.75
+    for i in range(5):                                                         # deck boards along the cart
+        y = -Y - 0.04 + i * 0.18
+        span(y, y + 0.17, -X - 0.05, X + 0.05, H - 0.06, H, ('W1', 'W4')[i % 2], 'root')
+    for x in [-X + (j + 1) * 2 * X / CART_SLOTS for j in range(CART_SLOTS - 1)]:   # board seams between the slots
+        span(-Y - 0.045, Y + 0.05, x - 0.012, x + 0.012, H - 0.062, H - 0.055, 'W3', 'root')
+    for sy in (-1, 1):                                                         # side aprons with a dark rail
+        span(sy * Y - 0.04, sy * Y + 0.04, -X, X, H - 0.22, H - 0.06, 'W1', 'root')
+        span(sy * Y - 0.05, sy * Y + 0.05, -X, X, H - 0.25, H - 0.21, 'W2', 'root')
+    for x in (-X + 0.04, X - 0.04):
+        span(-Y, Y, x - 0.04, x + 0.04, H - 0.22, H - 0.06, 'W2', 'root')
+    for wx in (-X + 0.5, X - 0.75):                                            # four spoked wheels on two axles
+        for sy in (-Y - 0.09, Y + 0.09):
+            cart_wheel(K, T.L, wx, sy, 0.4, 0.38)
+        span(-Y - 0.1, Y + 0.1, wx - 0.04, wx + 0.04, 0.36, 0.44, 'W4', 'root')
+        span(-0.04, 0.04, wx - 0.04, wx + 0.04, 0.44, H - 0.22, 'W3', 'root')
+    for sy in (-0.3, 0.3):                                                     # prop legs and handles at the +x end
+        span(sy - 0.04, sy + 0.04, X - 0.2, X - 0.12, 0.0, H - 0.22, 'W3', 'root')
+        span(sy - 0.035, sy + 0.035, X, X + 0.7, H - 0.14, H - 0.07, 'W2', 'root')
+        span(sy - 0.045, sy + 0.045, X + 0.55, X + 0.72, H - 0.15, H - 0.06, 'W4', 'root')
+    span(-0.3, 0.3, X + 0.42, X + 0.48, H - 0.13, H - 0.08, 'W3', 'root')
+    cart_awning(K, X, Y, H)
+    cart_stool(span, -X - 0.45, -0.15)
+    disc(span, 0.26, 0.0, 0.03, 'BD', 'root', cx=-X - 0.5, cy=0.45, step=0.04)   # woven bamboo tray (kradong)
+    ring(span, 0.26, 0.3, 0.0, 0.06, 'BA', 'root', cx=-X - 0.5, cy=0.45, step=0.04)

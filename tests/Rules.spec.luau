@@ -156,6 +156,25 @@ return {
 		local lv, xp = Economy.addXp(1, 0, 350, 100, 20) -- 100 + 200, 50 left
 		assert(lv == 3 and xp == 50, `{lv} {xp}`)
 	end,
+	["decor adds a little tip each, up to the cap, and nothing else counts"] = function()
+		local D = C.Decor
+		assert(Economy.luxury({ Tray = 2 }, D.Items, D.TipPerPiece, D.TipMax) == 0)
+		local two = Economy.luxury({ DecorCactus = 1, DecorArch = 1, Tray = 1 }, D.Items, 0.02, 0.2)
+		assert(math.abs(two - 0.04) < 1e-9, `{two}`)
+		local all = {}
+		for key in D.Items do
+			all[key] = 1
+		end
+		assert(Economy.luxury(all, D.Items, D.TipPerPiece, D.TipMax) == D.TipMax)
+	end,
+	["a sale is cheaper, a fake sale never is, a gift keeps the price"] = function()
+		local P = C.Promo
+		assert(Economy.promoPrice(70, "Sale", 1, P) < 70)
+		for _, mul in P.FakeMuls do
+			assert(mul >= 1 and Economy.promoPrice(70, "Fake", mul, P) >= 70)
+		end
+		assert(Economy.promoPrice(70, "Gift", 1, P) == 70 and Economy.promoPrice(70, "None", 1, P) == 70)
+	end,
 	["card multipliers stack"] = function()
 		local m = Economy.cardMul({ "TouristSeason", "TouristSeason" }, C.Cards.Event, "MoneyMul")
 		assert(math.abs(m - 1.44) < 1e-9)
@@ -179,10 +198,22 @@ return {
 		end)
 		assert(pool.Tray == 2 and pool.WokBurner == 1 and not pool.DoorBell)
 	end,
+	["the dearer a thing, the rarer on the stall"] = function()
+		local R = C.Shop.Rarity
+		assert(Cards.rarity(30, R) > Cards.rarity(70, R) and Cards.rarity(70, R) > Cards.rarity(300, R))
+		assert(Cards.rarity(300, R) > 0) -- nothing is never on sale
+	end,
 	["the market sells what the known recipes use, rice always"] = function()
 		local goods = Recipes.goods({ GrilledShrimp = true }, C.Recipes)
 		assert(goods.Shrimp and goods.Rice and not goods.Garlic)
 		assert(Recipes.goods({ BasilSquid = true }, C.Recipes).Garlic)
+	end,
+	["the stall's big card says what one more does"] = function()
+		local key = next(C.Decor.Items) :: string
+		assert(CardFacts.stall(key, 0, C)[1].t == `+{math.round(C.Decor.TipPerPiece * 100)}%`)
+		assert(CardFacts.stall("PlateSet", 1, C)[1].t == `+{C.Plates.PerSet}`)
+		assert(CardFacts.stall("SharpKnife", 0, C)[1].t == CardFacts.equipment("SharpKnife", 0, 0, C)[1].t)
+		assert(CardFacts.stall("WokBurner", 0, C)[1].t == "+1")
 	end,
 	["a card's sign reads the real numbers"] = function()
 		local f = CardFacts.event(C.Cards.Event.TouristSeason)

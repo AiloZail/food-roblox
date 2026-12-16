@@ -135,7 +135,8 @@ local function slope(
 	local turn = N(MID) * CFrame.Angles(0, math.rad(yaw), 0)
 	for r = 0, rows - 1 do
 		local inset = (r + 0.5) * T.Run
-		local w = long - (if hipped then inset else 0)
+		-- on a gable every row would end level with the one it laps: odd rows stick out K.FacePush (z-fighting)
+		local w = long - (if hipped then inset else -(r % 2) * K.FacePush)
 		local cf = turn
 			* N(0, eave + inset * TAN, half - inset)
 			* CFrame.Angles(math.rad(R.Slope - T.Tilt), 0, 0)
@@ -456,6 +457,94 @@ local function lamp(x: number, y: number, z: number, from: number)
 	l.Parent = bulb
 end
 
+-- Z-fighting: two boards whose faces lie level, facing the same way and overlapping, flicker (rails through balusters,
+-- walls on frames). Like ModelBuild, each later axis-aligned board moves a clashing face K.FacePush outward.
+local function unfight()
+	local CELL, AX = 8, { "X", "Y", "Z" }
+	local boxes, grid = {}, {}
+	-- every board of the shop and its storeroom; the stud models (ModelBuild, with Joints) solve their own
+	for _, p in model:GetDescendants() do
+		local owner = p:FindFirstAncestorOfClass("Model")
+		if not p:IsA("Part") or (owner ~= model and owner and owner:FindFirstChild("Joints")) then
+			continue
+		end
+		local r = p.CFrame.Rotation
+		local up, right = r.UpVector:Abs(), r.RightVector:Abs()
+		if
+			p.Shape == Enum.PartType.Block
+			and math.max(up.X, up.Y, up.Z) > 0.9999
+			and math.max(right.X, right.Y, right.Z) > 0.9999
+		then
+			local w = r:VectorToWorldSpace(p.Size):Abs()
+			table.insert(boxes, {
+				p = p,
+				lo = {
+					X = p.Position.X - w.X / 2,
+					Y = p.Position.Y - w.Y / 2,
+					Z = p.Position.Z - w.Z / 2,
+				},
+				hi = {
+					X = p.Position.X + w.X / 2,
+					Y = p.Position.Y + w.Y / 2,
+					Z = p.Position.Z + w.Z / 2,
+				},
+			})
+		end
+	end
+	local function cells(b, f)
+		for x = math.floor(b.lo.X / CELL), math.floor(b.hi.X / CELL) do
+			for y = math.floor(b.lo.Y / CELL), math.floor(b.hi.Y / CELL) do
+				for z = math.floor(b.lo.Z / CELL), math.floor(b.hi.Z / CELL) do
+					f(`{x},{y},{z}`)
+				end
+			end
+		end
+	end
+	local push = K.FacePush
+	for j, bj in boxes do
+		for _ = 1, 4 do -- a moved face can meet a new neighbour: again until nothing moves
+			local moved, seen = false, {}
+			cells(bj, function(key)
+				for _, i in grid[key] or {} do
+					local bi = boxes[i]
+					if not seen[i] then
+						seen[i] = true
+						for k, a in AX do
+							local o1, o2 = AX[k % 3 + 1], AX[(k + 1) % 3 + 1]
+							if
+								math.min(bi.hi[o1], bj.hi[o1])
+										- math.max(bi.lo[o1], bj.lo[o1])
+									> 1e-3
+								and math.min(bi.hi[o2], bj.hi[o2])
+										- math.max(bi.lo[o2], bj.lo[o2])
+									> 1e-3
+							then
+								if math.abs(bj.hi[a] - bi.hi[a]) < push - 1e-3 then
+									bj.hi[a], moved = bi.hi[a] + push, true
+								end
+								if math.abs(bj.lo[a] - bi.lo[a]) < push - 1e-3 then
+									bj.lo[a], moved = bi.lo[a] - push, true
+								end
+							end
+						end
+					end
+				end
+			end)
+			if not moved then
+				break
+			end
+		end
+		local lo, hi = V(bj.lo.X, bj.lo.Y, bj.lo.Z), V(bj.hi.X, bj.hi.Y, bj.hi.Z)
+		local r = bj.p.CFrame.Rotation
+		bj.p.Size = r:VectorToObjectSpace(hi - lo):Abs()
+		bj.p.CFrame = N((lo + hi) / 2) * r
+		cells(bj, function(key)
+			grid[key] = grid[key] or {}
+			table.insert(grid[key], j)
+		end)
+	end
+end
+
 --- Builds the shop; returns where each ingredient is taken from in its storeroom.
 function Shop.build(parent: Instance): { [string]: Storeroom.Home }
 	model = Instance.new("Model")
@@ -480,6 +569,7 @@ function Shop.build(parent: Instance): { [string]: Storeroom.Home }
 	for _, at in B.Pots do
 		Piece.put("PottedPlant", N(at[1], 0, at[2]), model, K.PotScale)
 	end
+	unfight()
 	model.Parent = parent
 	return homes
 end

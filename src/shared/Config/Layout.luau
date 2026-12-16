@@ -147,7 +147,27 @@ return {
 			Sink = { 8, 4 },
 			PlateShelf = { 4, 3 },
 			DirtyRack = { 4, 3 },
+			-- decorations (GameConfig.Decor, prompt 52); no ZoneOf entry, so they stand in any zone
+			DecorCoconutPalm = { 3, 3 },
+			DecorGlassFloats = { 2, 2 },
+			DecorOarNet = { 4, 1 },
+			DecorShellJar = { 1, 1 },
+			DecorRopeLantern = { 3, 3 },
+			DecorLongtail = { 4, 3 },
+			DecorFrangipani = { 3, 3 },
+			DecorFishMobile = { 2, 2 },
+			DecorTeakPanel = { 4, 1 },
+			DecorOrchidVase = { 1, 1 },
+			DecorWaterJar = { 3, 3 },
+			DecorBench = { 4, 3 },
+			DecorBirdOfParadise = { 3, 3 },
+			DecorOrchidBasket = { 2, 2 },
+			DecorFernWall = { 4, 1 },
+			DecorCactus = { 1, 1 },
+			DecorLotusBowl = { 3, 3 },
+			DecorArch = { 4, 3 },
 		},
+		DecorStart = { -82.5, 16, 0 }, -- a newly bought decoration tries here first (inside the front steps), then the nearest free spot
 		ZoneOf = {
 			Table = "Dining",
 			Grill = "Kitchen",
@@ -216,7 +236,26 @@ return {
 		} :: { [string]: { Model: string, Size: { number } } },
 	},
 	-- morning shop: catalogue counters along a row
-	ShopRow = { x0 = -110, y = 2, z = -50, dx = 5 },
+	-- the morning shop: one long cart (models/longcart.py) under the row, each slot's price card stands on its deck
+	ShopRow = {
+		x0 = -110,
+		y = 2,
+		z = -50,
+		dx = 5,
+		CartDown = 1.5,
+		-- invisible box that stops players walking through the cart (stool to handle tips, ground to deck): its middle
+		-- from the cart's pivot on world axes, and its size (measured on models/longcart.py, 2026-12-16)
+		CartBumpAt = { 0, 1.5, -0.4 },
+		CartBump = { 27.5, 4, 6 },
+		-- the card stands to the right of what it prices, seen from the front (prompt 56 picture)
+		CardFoot = { 1.5, 1.87, 1.2 },
+		-- what is for sale: long side along the cart, scaled to fit W x D studs (at most Max times its size), its middle
+		-- At { x, z } studs from the slot middle on the deck
+		GoodsW = 3.0,
+		GoodsD = 2.6,
+		GoodsMax = 1.6,
+		GoodsAt = { -0.7, -0.8 },
+	},
 	Market = { x = -125, y = 2, z0 = -6, dz = 4 },
 	Garden = { x0 = -160, z0 = -20, dx = 8, dz = 10, cols = 2, y = 0.5 },
 }

@@ -15,6 +15,7 @@ local UserInputService = game:GetService("UserInputService")
 local Knit = require(ReplicatedStorage.Packages.Knit)
 local Icons = require(ReplicatedStorage.Shared.Config.Icons)
 local Card = require(script.Parent.Parent.Ui.Card)
+local InfoCard = require(script.Parent.Parent.Ui.InfoCard)
 local Look = require(ReplicatedStorage.Shared.Config.CustomerLook)
 
 local PromptController = Knit.CreateController({ Name = "PromptController" })
@@ -85,29 +86,78 @@ local function glowOff()
 	end
 end
 
--- glow `thing` (its drawn model if it has one) and, for a customer, every other guest of its group (user 2026-12-13:
--- "ถ้า hightlight ต้องทำทั้งกลุ่มสิ"); the server keeps a group's anchors in one model
-local function glowOn(thing: Instance?, on: boolean)
-	lookGlow.Adornee = drawnOf(thing) or thing
-	lookGlow.Enabled = on
-	local n = 0
-	if thing and drawnOf(thing) and thing.Parent and thing.Parent.Name == "CustomerGroup" then
-		for _, mate in thing.Parent:GetChildren() do
-			local m = if mate ~= thing then drawnOf(mate) else nil
-			if m then
-				n += 1
-				groupGlows[n] = groupGlows[n] or glow(G.Color)
-				groupGlows[n].Adornee = m
-				groupGlows[n].Enabled = on
+-- the visible things inside an invisible prompt box: each part's smallest model that still fits the box (G.Fit),
+-- else the part itself; parts bigger than the box (floors, walls) are not the thing
+local function inside(box: BasePart): { Instance }
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { Players.LocalPlayer.Character :: Instance }
+	local limit = box.Size.Magnitude * G.Fit
+	local out, seen = {}, {}
+	for _, part in workspace:GetPartBoundsInBox(box.CFrame, box.Size, params) do
+		if part.Transparency < 1 and part.Size.Magnitude <= limit then
+			local pick: Instance = part
+			local m = part.Parent
+			while m and m:IsA("Model") and m ~= workspace do
+				local _, size = (m :: Model):GetBoundingBox()
+				if size.Magnitude > limit then
+					break
+				end
+				pick = m
+				m = m.Parent
+			end
+			if not seen[pick] and #out < G.Most then
+				seen[pick] = true
+				table.insert(out, pick)
 			end
 		end
 	end
-	for i = n + 1, #groupGlows do
-		groupGlows[i].Enabled = false
+	return out
+end
+
+-- what glows for a thing: its drawn model (customers, tables, the stall's goods), the visible things inside an
+-- invisible box, or the thing itself; a customer brings every other guest of its group (user 2026-12-13: "ถ้า
+-- hightlight ต้องทำทั้งกลุ่มสิ"). Looked up again every G.Recheck seconds, since the stall swaps its goods
+local cache: { [Instance]: { at: number, list: { Instance } } } = {}
+local function targetsOf(thing: Instance): { Instance }
+	local c = cache[thing]
+	if c and os.clock() - c.at < G.Recheck then
+		return c.list
+	end
+	local target = drawnOf(thing) or thing
+	local list: { Instance } = { target }
+	if target:IsA("BasePart") and target.Transparency >= 1 then
+		local seen = inside(target)
+		if #seen > 0 then
+			list = seen
+		end
+	end
+	if drawnOf(thing) and thing.Parent and thing.Parent.Name == "CustomerGroup" then
+		for _, mate in thing.Parent:GetChildren() do
+			local m = if mate ~= thing then drawnOf(mate) else nil
+			if m then
+				table.insert(list, m)
+			end
+		end
+	end
+	cache[thing] = { at = os.clock(), list = list }
+	return list
+end
+
+local function glowOn(thing: Instance?, on: boolean)
+	local list = if thing then targetsOf(thing) else {}
+	lookGlow.Adornee = list[1]
+	lookGlow.Enabled = on and list[1] ~= nil
+	for k = 2, #list do
+		groupGlows[k - 1] = groupGlows[k - 1] or glow(G.Color)
+		groupGlows[k - 1].Adornee = list[k]
+		groupGlows[k - 1].Enabled = on
+	end
+	for k = math.max(#list, 1), #groupGlows do
+		groupGlows[k].Enabled = false
 	end
 end
 local noGlow = glow(G.No)
-local shown: Instance? = nil -- the thing whose prompt is shown now
 local shownPrompt: ProximityPrompt? = nil
 local pressed: Instance? = nil -- the thing last pressed, and when
 local pressedAt = -math.huge
@@ -182,6 +232,8 @@ local function bind(
 		end
 		local a, i, n = attrs(inst)
 		card.set(a, i, n)
+		local deal = inst:GetAttribute("Promo")
+		card.deal(if typeof(deal) == "string" then deal else nil)
 		local f, col = inst:GetAttribute("Bar"), inst:GetAttribute("BarColor")
 		card.bar(
 			if typeof(f) == "number" then f else nil,
@@ -202,13 +254,13 @@ end
 
 local function showPrompt(prompt: ProximityPrompt): () -> ()
 	local thing = owner(prompt.Parent)
-	shown, shownPrompt = thing, prompt
+	shownPrompt = prompt
 	glowOn(thing, prompt:GetAttribute("Hidden") ~= true)
 	-- the sign already says it, or the thing shows itself (NoTag: plates on the hatch); the glow is enough
 	if thing and (thing:FindFirstChild("Sign") or thing:GetAttribute("NoTag")) then
 		return function()
 			if shownPrompt == prompt then
-				shown, shownPrompt = nil, nil
+				shownPrompt = nil
 				glowOff()
 			end
 		end
@@ -223,6 +275,7 @@ local function showPrompt(prompt: ProximityPrompt): () -> ()
 	local conns = {
 		bind(prompt, card, true),
 		prompt.Triggered:Connect(function()
+			InfoCard.close()
 			card.punch()
 			pressed, pressedAt = thing, os.clock()
 		end),
@@ -233,8 +286,11 @@ local function showPrompt(prompt: ProximityPrompt): () -> ()
 			c:Disconnect()
 		end
 		bb:Destroy()
+		if InfoCard.isOpen(prompt) then
+			InfoCard.close()
+		end
 		if shownPrompt == prompt then
-			shown, shownPrompt = nil, nil
+			shownPrompt = nil
 			glowOff()
 		end
 	end
@@ -259,49 +315,139 @@ local function enterBox(origin: Vector3, dir: Vector3, cf: CFrame, size: Vector3
 	return if near <= far and far >= 0 then math.max(near, 0) else nil
 end
 
--- touch: tapping the glowing thing presses its prompt; mouse: clicking it does (user 2026-12-13 "เราคลิก")
--- everything that glows counts (a customer's whole group, a table's model); a wall in front blocks it
--- touch positions are screen (gui) points, the mouse location is a viewport point
+-- a stall thing (prompt carries Facts) opens its big card first; the card's own click buys (InfoCard)
+local function press(prompt: ProximityPrompt)
+	if prompt:GetAttribute("Facts") and not InfoCard.isOpen(prompt) then
+		InfoCard.open(prompt, function()
+			prompt:InputHoldBegin()
+			prompt:InputHoldEnd()
+		end)
+		return
+	end
+	prompt:InputHoldBegin()
+	prompt:InputHoldEnd()
+end
+
+local prompts: { [ProximityPrompt]: boolean } = {} -- every custom prompt in the world (claim)
+
+local function boxOf(a: Instance): (CFrame?, Vector3?)
+	if a:IsA("Model") then
+		return a:GetBoundingBox()
+	elseif a:IsA("BasePart") then
+		return a.CFrame, a.Size
+	end
+	return nil, nil
+end
+
+-- the prompt whose thing a ray points at (user 2026-12-16: glow what you point at, not the nearest): tested against
+-- the boxes of what glows, since customer models take no raycasts; a wall in front blocks it, invisible ones don't
+local function aimAt(origin: Vector3, dir: Vector3): ProximityPrompt?
+	local best: ProximityPrompt?, bestT: number? = nil, nil
+	local char = Players.LocalPlayer.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	-- the card screen and the cooking close-ups switch prompts off (ProximityPromptService.Enabled)
+	if not root or not ProximityPromptService.Enabled then
+		return nil
+	end
+	local skip: { Instance } = { char :: Instance }
+	for prompt in prompts do
+		local thing = owner(prompt.Parent)
+		local at = thing and boxOf(anchor(thing) or thing)
+		local near = at and (at.Position - root.Position).Magnitude <= prompt.MaxActivationDistance
+		if prompt.Enabled and thing and near then
+			table.insert(skip, thing)
+			for _, a in targetsOf(thing) do
+				table.insert(skip, a)
+				local cf, size = boxOf(a)
+				local t = if cf and size then enterBox(origin, dir, cf, size) else nil
+				if t and (not bestT or t < bestT) then
+					best, bestT = prompt, t
+				end
+			end
+		end
+	end
+	if not best or not bestT then
+		return nil
+	end
+	local params = RaycastParams.new()
+	params.FilterDescendantsInstances = skip
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	-- invisible walls (the cart's bumper: CanQuery does nothing while CanCollide is on) don't block
+	local wall = workspace:Raycast(origin, dir, params)
+	for _ = 1, 4 do
+		if not (wall and wall.Instance.Transparency >= 1) then
+			break
+		end
+		params:AddToFilter(wall.Instance)
+		wall = workspace:Raycast(origin, dir, params)
+	end
+	if wall and wall.Distance < bestT * dir.Magnitude then
+		return nil
+	end
+	return best
+end
+
+-- touch: tapping a thing presses its prompt; mouse: clicking it does (user 2026-12-13 "เราคลิก"); clicks only, the
+-- keys are off (user 2026-12-16). Touch positions are screen (gui) points, the mouse location is a viewport point
 local function onTap(positions: { Vector2 }, processed: boolean, viewport: boolean?)
-	local prompt, thing, cam = shownPrompt, shown, workspace.CurrentCamera
-	if processed or not prompt or not thing or not cam or not positions[1] then
+	local cam = workspace.CurrentCamera
+	if processed or not cam or not positions[1] then
 		return
 	end
 	local at = positions[1]
 	local ray = if viewport
 		then cam:ViewportPointToRay(at.X, at.Y)
 		else cam:ScreenPointToRay(at.X, at.Y)
-	local dir = ray.Direction * T.MaxDistance
-	local best: number? = nil
-	local skip: { Instance } = { Players.LocalPlayer.Character :: Instance, thing }
-	for _, h in { lookGlow, table.unpack(groupGlows) } do
-		local a = h.Adornee
-		if h.Enabled and a then
-			table.insert(skip, a)
-			local cf, size
-			if a:IsA("Model") then
-				cf, size = a:GetBoundingBox()
-			elseif a:IsA("BasePart") then
-				cf, size = a.CFrame, a.Size
-			end
-			local t = cf and enterBox(ray.Origin, dir, cf, size)
-			if t and (not best or t < best) then
-				best = t
-			end
+	local prompt = aimAt(ray.Origin, ray.Direction * T.MaxDistance)
+	if prompt and not InfoCard.justClosed() then
+		press(prompt)
+	end
+end
+
+-- every frame: the thing under the aim dot (the mouse when it is free) gets the glow and the tag
+local focusStop: (() -> ())? = nil
+local function unfocus()
+	if focusStop then
+		local stop = focusStop
+		focusStop = nil
+		stop()
+	end
+end
+local function refocus()
+	local cam = workspace.CurrentCamera
+	if InfoCard.isOpen() or not cam then
+		return
+	end
+	-- exactly where the aim dot is drawn (CameraController: the centre, or the free mouse); AbsolutePosition is a
+	-- screen (gui) point even in a gui that ignores the inset
+	local dot = gui:FindFirstChild("AimDot", true) :: GuiObject?
+	local ray = if dot
+		then cam:ScreenPointToRay(
+			dot.AbsolutePosition.X + dot.AbsoluteSize.X / 2,
+			dot.AbsolutePosition.Y + dot.AbsoluteSize.Y / 2
+		)
+		else cam:ViewportPointToRay(cam.ViewportSize.X / 2, cam.ViewportSize.Y / 2)
+	local prompt = aimAt(ray.Origin, ray.Direction * T.MaxDistance)
+	if prompt ~= shownPrompt then
+		unfocus()
+		if prompt then
+			focusStop = showPrompt(prompt)
 		end
 	end
-	if not best then
-		return
+end
+
+-- Roblox would pick the nearest prompt and press it on any click or key: none has a key or its own click, so Roblox
+-- never shows one; this controller finds the ones in reach itself and presses what the aim dot points at
+local function claim(inst: Instance)
+	if inst:IsA("ProximityPrompt") and inst.Style == Enum.ProximityPromptStyle.Custom then
+		prompts[inst] = true
+		inst.Destroying:Once(function()
+			prompts[inst] = nil
+		end)
+		-- not None: a mouse click's KeyCode is None too, so Roblox would press it on every click
+		inst.KeyboardKeyCode = Enum.KeyCode.F15 -- a key no ordinary keyboard has
+		inst.ClickablePrompt = false -- Roblox's own click would press it before the big card opens
 	end
-	local params = RaycastParams.new()
-	params.FilterDescendantsInstances = skip
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	local wall = workspace:Raycast(ray.Origin, dir, params)
-	if wall and wall.Distance < best * dir.Magnitude then
-		return
-	end
-	prompt:InputHoldBegin()
-	prompt:InputHoldEnd()
 end
 
 local statuses: { [Instance]: () -> () } = {}
@@ -460,7 +606,9 @@ local function addSign(holder: Instance)
 		sg.Face = face
 		sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 		sg.PixelsPerStud = Icons.Sign.PixelsPerStud
-		sg.LightInfluence = if holder:GetAttribute("Chalk") then 0 else 0.3 -- chalk stays bright in the shade
+		sg.LightInfluence = if holder:GetAttribute("Chalk") or holder:GetAttribute("Marker")
+			then 0
+			else 0.3 -- chalk stays bright in the shade
 		sg.ResetOnSpawn = false
 		if holder:GetAttribute("Chalk") and (slot == nil or slot == 1) then -- one set of eraser smears per board
 			local smear = Instance.new("ImageLabel")
@@ -503,7 +651,13 @@ local function addSign(holder: Instance)
 		end
 		local conn = bind(
 			holder,
-			Card.new(host, if holder:GetAttribute("Chalk") then "Chalk" else "Sign"),
+			Card.new(
+				host,
+				if holder:GetAttribute("Chalk")
+					then "Chalk"
+					elseif holder:GetAttribute("Marker") then "Marker"
+					else "Sign"
+			),
 			false
 		)
 		sg.Parent = gui
@@ -556,15 +710,21 @@ function PromptController:Flash(act: string?, item: string?, num: number?): bool
 end
 
 function PromptController:KnitStart()
-	ProximityPromptService.PromptShown:Connect(function(prompt)
-		if prompt.Style == Enum.ProximityPromptStyle.Custom then
-			prompt.PromptHidden:Once(showPrompt(prompt))
-		end
-	end)
+	workspace.DescendantAdded:Connect(claim)
+	for _, d in workspace:GetDescendants() do
+		claim(d)
+	end
+	RunService.RenderStepped:Connect(refocus)
 	UserInputService.TouchTap:Connect(onTap)
 	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
-		if input.UserInputType == Enum.UserInputType.MouseButton1 then
-			onTap({ UserInputService:GetMouseLocation() }, processed, true)
+		-- a click presses what glows: the thing under the aim dot
+		if
+			input.UserInputType == Enum.UserInputType.MouseButton1
+			and not processed
+			and shownPrompt
+			and not InfoCard.justClosed()
+		then
+			press(shownPrompt)
 		end
 	end)
 	CollectionService:GetInstanceAddedSignal("Status"):Connect(addStatus)

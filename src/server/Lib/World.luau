@@ -6,6 +6,8 @@ local CollectionService = game:GetService("CollectionService")
 local Toast = require(game:GetService("ReplicatedStorage").Shared.Core.Toast)
 local GameConfig = require(game:GetService("ReplicatedStorage").Shared.Config.GameConfig)
 local Icons = require(game:GetService("ReplicatedStorage").Shared.Config.Icons)
+local Models = game:GetService("ReplicatedStorage").Shared.Models
+local ModelBuild = require(Models.ModelBuild) :: any
 
 local World = {}
 
@@ -121,44 +123,74 @@ function World.sign(part: BasePart, offset: Vector3, yaw: number?): Configuratio
 	return painted(model, part, board, false)
 end
 
---- A standing A-frame chalkboard (GDD 4: everything but garden plots). `foot` is the floor point under its top
---- edge, in the part's frame; it faces the part's X axis turned by `yaw`. `board` is its width and height, `stand`
---- lifts it on a wooden block (a back-row fridge crate shows over the front row). Returns a holder like World.sign.
-function World.chalk(
-	part: BasePart,
-	foot: Vector3,
-	yaw: number?,
-	board: Vector2,
-	stand: number?
-): Configuration
-	local S = Icons.Sign
-	local lift = stand or 0
+--- A Thai fresh-market price card (user 2026-12-16, refs/ui/thai-price-ABC.webp row A): a piece of yellow cardboard
+--- on a bamboo skewer, the picture and price in black marker. `foot` is the ground point under the skewer, in the
+--- part's frame; the card faces the part's X axis turned by `yaw`. A red paper tag on its top left corner shows a deal
+--- (World.setDeal). Returns a holder like World.sign.
+function World.priceCard(part: BasePart, foot: Vector3, yaw: number?): Configuration
+	local P = Icons.Sign.PriceCard
 	local model, piece = signKit(part, CFrame.new(foot) * CFrame.Angles(0, yaw or 0, 0))
-	if lift > 0 then
-		piece(
-			"Stand",
-			Vector3.new(S.ChalkDepth * 2, lift, board.X * 0.6),
-			CFrame.new(0, lift / 2, 0),
-			S.PostWood
-		)
+	-- the stud model (models/pricecard.py), pushed in by hand so it leans a little; welded to the part like the kit pieces
+	local at = part.CFrame
+		* CFrame.new(foot)
+		* CFrame.Angles(0, (yaw or 0) + math.rad(P.Turn), 0)
+		* CFrame.Angles(math.rad(P.Lean), 0, 0)
+	local card = ModelBuild(
+		require(Models:FindFirstChild("PriceCardData") :: ModuleScript),
+		at,
+		"PriceCard"
+	) :: Model
+	for _, p in card:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = false, false, false, false
+			if p == card.PrimaryPart then
+				local w = Instance.new("WeldConstraint")
+				w.Part0, w.Part1 = part, p
+				w.Parent = p
+			end
+		end
 	end
-	local f, th = S.ChalkFrame, S.ChalkTilt
-	local len = board.Y + f * 2
-	local d, h = len * math.sin(th), len * math.cos(th)
-	-- front panel leans back to the top edge; a plain back panel mirrors it
-	local front = CFrame.new(d / 2, lift + h / 2, 0) * CFrame.Angles(0, 0, th)
-	piece("Frame", Vector3.new(0.2, len, board.X + f * 2), front, S.PostWood)
-	piece(
-		"Back",
-		Vector3.new(0.2, len, board.X + f * 2),
-		CFrame.new(-d / 2, lift + h / 2, 0) * CFrame.Angles(0, 0, -th),
-		S.PostWood
-	)
-	local face =
-		piece("Board", Vector3.new(0.1, board.Y, board.X), front * CFrame.new(0.15, 0, 0), S.Chalk)
-	local holder = painted(model, part, face, true)
-	holder:SetAttribute("Chalk", true)
+	card.Parent = model
+	local face = card:FindFirstChild("PF", true) :: BasePart
+	-- the model faces its LookVector (-Z); the deal tag hangs on the card's top left corner seen from the front (+X)
+	local tag = piece("DealTag", Vector3.new(P.Tag, P.Tag, 0.05), CFrame.identity, P.Bamboo)
+	tag.CFrame = (card.PrimaryPart :: BasePart).CFrame
+		* CFrame.new(P.TagAt[1], P.TagAt[2], P.TagAt[3])
+		* CFrame.Angles(0, 0, math.rad(20))
+	tag.Transparency = 1
+	for _, side in { Enum.NormalId.Front, Enum.NormalId.Back } do
+		local dec = Instance.new("Decal")
+		dec.Face = side
+		dec.Parent = tag
+	end
+	-- the face box is thin on its own Y (its -Y side is the card front) and tall on Z: paint on an invisible twin turned
+	-- so its Front is the card front and its top is the card top
+	local up = face.CFrame.LookVector
+	if up.Y < 0 then
+		up = -up
+	end
+	local canvas =
+		piece("Canvas", Vector3.new(face.Size.X, face.Size.Z, 0.02), CFrame.identity, P.Bamboo)
+	canvas.CFrame = CFrame.lookAt(face.Position, face.Position + face.CFrame.UpVector, up) -- its Back (painted side) = card front
+	canvas.Transparency = 1
+	local holder = painted(model, part, canvas, true)
+	holder:SetAttribute("Marker", true)
 	return holder
+end
+
+--- Shows a deal on a World.priceCard: "Sale" or "Gift" hang the red paper tag and let the board draw its chalk
+--- mark (PromptController reads the holder's Promo); nil takes both away.
+function World.setDeal(h: Configuration, kind: string?)
+	h:SetAttribute("Promo", kind)
+	local model = h:FindFirstAncestor("Sign")
+	local tag = model and model:FindFirstChild("DealTag")
+	if tag then
+		for _, dec in tag:GetChildren() do
+			if dec:IsA("Decal") then
+				dec.Texture = if kind then Icons.Base .. "tag_" .. kind .. ".png" else ""
+			end
+		end
+	end
 end
 
 --- Turns an existing flat part into a chalkboard: chalk-green face and a wooden frame round it.
@@ -190,7 +222,7 @@ function World.menuDress(board: BasePart)
 	model.Name = "MenuLamp"
 	local iron = Icons.Sign.Iron
 	piece("Plate", Vector3.new(0.8, 0.5, 0.2), CFrame.identity, iron)
-	piece("Arm", Vector3.new(0.2, 0.2, S.out), CFrame.new(0, 0, -S.out / 2), iron)
+	piece("Arm", Vector3.new(0.18, 0.18, S.out), CFrame.new(0, 0, -S.out / 2), iron) -- not 0.2: level with the frame top
 	local shadeAt = CFrame.new(0, 0, -S.out) * CFrame.Angles(S.tilt, 0, 0) -- bottom turned toward the board
 	piece("Shade", Vector3.new(2.2, 0.6, 1), shadeAt, iron)
 	local bulb =
@@ -219,13 +251,17 @@ end
 
 --- Shows or hides a part and the sign hanging from it.
 function World.show(part: BasePart, on: boolean)
-	part.Transparency = if on then 0 else 1
+	-- a "Bare" part is only the sign's anchor and its prompt: the sign stands alone (the morning stalls)
+	part.Transparency = if on and not part:GetAttribute("Bare") then 0 else 1
 	part.CanCollide, part.CanQuery = on, on
 	local sign = part:FindFirstChild("Sign")
 	if sign then
-		for _, p in sign:GetChildren() do
-			if p:IsA("BasePart") then
-				p.Transparency = if on then 0 else 1
+		for _, p in sign:GetDescendants() do
+			if p:IsA("BasePart") then -- back to its own look (hidden bone parts, the picture-only deal tag stay hidden)
+				if p:GetAttribute("Look") == nil then
+					p:SetAttribute("Look", p.Transparency)
+				end
+				p.Transparency = if on then p:GetAttribute("Look") :: number else 1
 			end
 		end
 		local paint = sign:FindFirstChild("Paint", true)

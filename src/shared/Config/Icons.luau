@@ -120,6 +120,17 @@ return {
 		Paste = "TomYumBits/jar",
 		Milk = "TomYumBits/can",
 	} :: { [string]: string },
+	-- equipment on the morning cart -> the stud model standing in its slot (prompt 56); a decoration uses its own
+	-- <id>Data once built. ShopLevel and unbuilt decorations stand nothing, the price card still shows them
+	OfferModel = {
+		CharcoalGrillExtra = "Grill",
+		DoorBell = "CounterBell",
+		RiceCookerBig = "BigRiceCooker",
+		SharpKnife = "ChefKnife",
+		Tray = "Trays",
+		PlateSet = "PlateStack",
+		WokBurner = "StoveWok",
+	} :: { [string]: string },
 	DishModel = {
 		GrilledShrimp = "GrilledPrawns",
 		SaltCrustedSeaBass = "SaltFishPlate", -- the cooked SaltSnapper on the LeafPlate + seafood dip (models/saltfishplate.py)
@@ -136,9 +147,13 @@ return {
 	} :: { [string]: string },
 	Glow = {
 		Color = rgb(255, 255, 255),
-		Fill = 0.88, -- transparency
-		Outline = 0.1,
+		Fill = 0.6, -- transparency (was 0.88: user "ไม่เห็นอะไร highlight เลย")
+		Outline = 0,
 		No = rgb(235, 70, 60), -- a refused press flashes the thing red
+		-- an invisible prompt box with no "Drawn" model glows the visible things inside it (user: "ทุกชิ้น")
+		Fit = 1.5, -- a thing counts when it is no bigger than the box times this
+		Most = 12, -- at most this many glows at once
+		Recheck = 0.5, -- seconds before what glows for a thing is looked up again
 	},
 	-- signs on things that stay put, big enough to read across the room (user 2026-12-11). Garden plots: a wooden
 	-- sign hanging from a post (design/refs/ui/sign-C.jpg); everything else: a standing A-frame chalkboard
@@ -163,6 +178,20 @@ return {
 		ChalkDepth = 0.6, -- stand block depth / 2
 		Stall = Vector2.new(3.2, 2.6), -- width, height: market and morning shop, on the ground in front of the box
 		StallFront = 2.2, -- foot this far in front of the box centre
+		-- the yellow cardboard price card on a bamboo skewer (World.priceCard, user 2026-12-16 thai-price A)
+		PriceCard = {
+			Lean = 6, -- degrees back, so it looks pushed in by hand
+			Turn = -90, -- degrees: the model's front (LookVector) onto the sign's facing (+X)
+			Bamboo = rgb(196, 168, 104),
+			Marker = rgb(30, 26, 24),
+			NumberSize = 0.46, -- of card height: thick marker, read from the path
+			Coin = 0.26, -- the gold coin sticker left of the price, of card height (user picked 2 of stall-info-ABC)
+			PicAt = { 0.25, 0.45 }, -- the picture, moved left and smaller to make room for the coin: middle, of card
+			PicSize = 0.64, -- of card height
+			CoinGap = 0.02, -- between the coin and the first digit, of card width
+			Tag = 1.1, -- the red paper deal tag, studs square
+			TagAt = { 1.2, 3.35, -0.25 }, -- in the card model's own frame (front -Z, front left = +X), studs
+		},
 		-- hand-drawn look on chalkboards (user: "too straight, too tidy"): random ranges, degrees or fractions
 		ChalkJitter = {
 			Card = 6, -- whole drawing tilt

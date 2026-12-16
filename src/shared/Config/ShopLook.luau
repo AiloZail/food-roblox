@@ -5,6 +5,8 @@
 local C = Color3.fromRGB
 
 return {
+	-- a later board whose face lies level with an earlier one's, facing the same way, is pushed this far out (z-fighting)
+	FacePush = 0.02,
 	Plank = 2, -- wall and floor boards, so no stud is cut
 	Wall = 0.5,
 	Lining = 0.15, -- the kitchen walls inside

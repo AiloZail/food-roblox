@@ -118,9 +118,10 @@ return function(data, place: CFrame, name: string?, glow: { [string]: boolean }?
 		return true
 	end
 	-- Earlier boxes are final when box j is fixed, so only j moves. Each face of j is solved against ALL earlier boxes
-	-- of another colour whose same-facing face overlaps it: it goes to the nearest spot at least FACE_PUSH from every one
+	-- whose same-facing face overlaps it: it goes to the nearest spot at least FACE_PUSH from every one
 	-- of them (proud or sunk, whichever moves it least; level faces go proud = detail on top). Pushing pair by pair
-	-- instead ping-ponged between two neighbours and left 150+ flickering faces. Same colour never flickers: skipped.
+	-- instead ping-ponged between two neighbours and left 150+ flickering faces. Same colour too: each part lays its
+	-- own stud grid, so level same-colour faces show patches of the other's studs (stools, tablecloth, 2026-12-16).
 	for j = 2, #boxes do
 		local bj = boxes[j]
 		if bj.plain then
@@ -134,12 +135,7 @@ return function(data, place: CFrame, name: string?, glow: { [string]: boolean }?
 					local fh, fl = {}, {}
 					for i = 1, j - 1 do
 						local bi = boxes[i]
-						if
-							bi.plain
-							and bi.key == bj.key
-							and bi.k ~= bj.k
-							and overlap(bi, cur, a)
-						then
+						if bi.plain and bi.key == bj.key and overlap(bi, cur, a) then
 							table.insert(fh, bi.hi[a])
 							table.insert(fl, bi.lo[a])
 						end

@@ -14,6 +14,7 @@ export type Card = {
 	root: TextButton,
 	set: (act: string?, item: string?, num: number?) -> (),
 	bar: (frac: number?, color: Color3?) -> (),
+	deal: (kind: string?) -> (),
 	punch: () -> (),
 }
 
@@ -41,9 +42,12 @@ local Card = {}
 --- `style` "Sign" paints straight onto a wooden board: no paper or hole, a dark painted edge, white digits.
 --- "Chalk" draws on a chalkboard by hand: chalk pictures and chalk digits (chalk_*.png, chalk_digit_<n>.png from
 --- design/mock/chalk_icons.py), each a little tilted and off-line so it never looks printed (user 2026-12-11).
-function Card.new(parent: Instance, style: ("Sign" | "Chalk")?): Card
+--- "Marker" writes on a yellow cardboard price card (World.priceCard): the plain pictures, black marker digits, no edge.
+function Card.new(parent: Instance, style: ("Sign" | "Chalk" | "Marker")?): Card
 	local sign = style ~= nil
 	local chalk = style == "Chalk"
+	local marker = style == "Marker"
+	local PC = Icons.Sign.PriceCard
 	local prefix = if chalk then "chalk_" else ""
 	local root = Instance.new("TextButton")
 	root.Name = "Tag"
@@ -81,7 +85,7 @@ function Card.new(parent: Instance, style: ("Sign" | "Chalk")?): Card
 	stroke.Enabled = false -- the wooden frame is the edge
 	if sign then -- a painted dark edge; a chalkboard has its wooden frame
 		stroke.Thickness = Icons.Sign.Border
-		stroke.Enabled = not chalk
+		stroke.Enabled = not chalk and not marker
 	end
 	stroke.Parent = root
 	local scale = Instance.new("UIScale")
@@ -115,11 +119,20 @@ function Card.new(parent: Instance, style: ("Sign" | "Chalk")?): Card
 	num.Position = if sign
 		then UDim2.fromScale(0.95, 0.97)
 		else UDim2.fromScale(F.Inner[3] - 0.02, F.Inner[4] - 0.02)
-	num.Size = UDim2.fromScale(0.5, if sign then T.NumberSize else F.NumberSize)
+	num.Size = UDim2.fromScale(
+		0.5,
+		if marker
+			then Icons.Sign.PriceCard.NumberSize
+			elseif sign then T.NumberSize
+			else F.NumberSize
+	)
 	num.TextXAlignment = Enum.TextXAlignment.Right
 	num.TextScaled = true
 	num.Font = if chalk then Enum.Font.PatrickHand else Enum.Font.FredokaOne
-	num.TextColor3 = if sign then Icons.Sign.Number else T.Ink
+	num.TextColor3 = if marker
+		then Icons.Sign.PriceCard.Marker
+		elseif sign then Icons.Sign.Number
+		else T.Ink
 	num.Visible = not chalk
 	num.Parent = root
 	-- chalk digits: one picture per digit, each with its own tilt and size, like a hand wrote them
@@ -149,9 +162,47 @@ function Card.new(parent: Instance, style: ("Sign" | "Chalk")?): Card
 		g.Parent = chalkNum
 		digits[d] = g
 	end
+	-- a deal in coloured chalk (stall easels, user 2026-12-16 A+B): a red burst round the price, a green present + beside
+	local burst = image(root, {
+		Name = "DealBurst",
+		Position = UDim2.fromScale(0.72, 0.97 - J.NumberSize / 2),
+		Size = UDim2.fromScale(0.62, J.NumberSize * 1.8),
+		SizeConstraint = Enum.SizeConstraint.RelativeXY,
+		ScaleType = Enum.ScaleType.Stretch,
+		Image = Icons.Base .. "chalk_burst.png",
+		Rotation = wob(J.Number),
+		ZIndex = 0,
+		Visible = false,
+	})
+	local gift = image(root, {
+		Name = "DealGift",
+		Position = UDim2.fromScale(0.78, 0.28),
+		Size = UDim2.fromScale(0.52, 0.52),
+		Image = Icons.Base .. "chalk_gift.png",
+		Rotation = wob(J.Picture),
+		Visible = false,
+	})
+	-- a price card says the number is money: a coin sticker just left of the digits, however many there are
+	local coin = image(root, {
+		Name = "Coin",
+		AnchorPoint = Vector2.new(1, 0.5),
+		Size = UDim2.fromScale(PC.Coin, PC.Coin),
+		Image = Icons.Base .. "ev_coin.png",
+		Visible = false,
+	})
+	local function placeCoin()
+		local w = root.AbsoluteSize.X
+		local left = if w > 0 then num.TextBounds.X / w else 0
+		local y = num.Position.Y.Scale - num.Size.Y.Scale / 2
+		coin.Position = UDim2.fromScale(num.Position.X.Scale - left - PC.CoinGap, y)
+	end
+	if marker then
+		num:GetPropertyChangedSignal("TextBounds"):Connect(placeCoin)
+		root:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeCoin)
+	end
 	local numStroke = Instance.new("UIStroke") -- paper edge keeps the digits readable over the picture
 	numStroke.Color = if sign then T.Ink else T.Paper
-	numStroke.Enabled = not chalk
+	numStroke.Enabled = not chalk and not marker
 	numStroke.Thickness = T.InkThickness
 	numStroke.Parent = num
 
@@ -180,6 +231,10 @@ function Card.new(parent: Instance, style: ("Sign" | "Chalk")?): Card
 			y, size = (top + barTop) / 2, math.min(itemSize, barTop - top)
 		end
 		pic.Position = UDim2.fromScale(if withNum then 0.36 else mid.X, y) + picShift
+		if marker and withNum then
+			pic.Position = UDim2.fromScale(PC.PicAt[1], PC.PicAt[2]) + picShift
+			size = PC.PicSize
+		end
 		pic.Size = UDim2.fromScale(size, size)
 	end
 
@@ -195,6 +250,7 @@ function Card.new(parent: Instance, style: ("Sign" | "Chalk")?): Card
 		withNum = n ~= nil
 		place()
 		num.Text = if n then tostring(n) else ""
+		coin.Visible = marker and n ~= nil
 		local text = if n then tostring(math.floor(n)) else ""
 		for d, g in digits do
 			local ch = string.sub(text, d, d)
@@ -212,6 +268,10 @@ function Card.new(parent: Instance, style: ("Sign" | "Chalk")?): Card
 			barFill.Size = UDim2.fromScale(math.clamp(frac, 0, 1), 1)
 			barFill.BackgroundColor3 = color or Color3.new(1, 1, 1)
 		end
+	end
+	function self.deal(kind: string?)
+		burst.Visible = kind == "Sale"
+		gift.Visible = kind == "Gift"
 	end
 	local punch =
 		TweenInfo.new(T.PunchSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, true)

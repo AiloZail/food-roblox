@@ -51,4 +51,31 @@ function Economy.cardSum(held: { string }, events: any, key: string): number
 	return s
 end
 
+--- Extra tip fraction from the decorations owned ("ความหรู", GDD 12): per piece, capped.
+function Economy.luxury(
+	owned: { [string]: number },
+	decor: { [string]: any },
+	per: number,
+	max: number
+): number
+	local n = 0
+	for key, tier in owned do
+		if decor[key] and tier > 0 then
+			n += 1
+		end
+	end
+	return math.min(n * per, max)
+end
+
+--- What a stall offer costs under its deal (GameConfig.Promo): a sale takes some off, a fake sale multiplies by
+--- `fakeMul` (1 or more), a gift and no deal leave the price.
+function Economy.promoPrice(base: number, kind: string, fakeMul: number, cfg: any): number
+	if kind == "Sale" then
+		return math.floor(base * cfg.SaleMul + 0.5)
+	elseif kind == "Fake" then
+		return math.floor(base * fakeMul + 0.5)
+	end
+	return base
+end
+
 return Economy

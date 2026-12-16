@@ -13,6 +13,7 @@ local L = require(ReplicatedStorage.Shared.Config.Layout)
 local Icons = require(ReplicatedStorage.Shared.Config.Icons)
 local Names = require(ReplicatedStorage.Shared.Config.Names)
 local Forecast = require(ReplicatedStorage.Shared.Core.Forecast)
+local Economy = require(ReplicatedStorage.Shared.Core.Economy)
 local Huddle = require(ReplicatedStorage.Shared.Core.Huddle)
 local Plates = require(ReplicatedStorage.Shared.Core.Plates)
 local Recipes = require(ReplicatedStorage.Shared.Core.Recipes)
@@ -885,9 +886,11 @@ function CustomerService:_useTable(p: Player, t: Table)
 			g.patience -= g.patienceMax * C.Customers.ShortPlate
 			World.toast(p, "No", dish)
 		end
+		local D = C.Decor
+		local luxury = Economy.luxury(self.Run.Run.owned, D.Items, D.TipPerPiece, D.TipMax) -- decorations (GDD 12)
 		g.bill += price + Forecast.tip(price, left, C.Customers.MaxTipFraction) * self.Run:CardMul(
 			"TipMul"
-		)
+		) * (1 + luxury)
 		if not C.Recipes[dish].Side then -- guests, not their rice
 			self.Run.Run.served += 1
 		end

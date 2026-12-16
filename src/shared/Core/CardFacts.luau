@@ -113,4 +113,23 @@ function CardFacts.dish(recipe: any, stove: number?): { Fact }
 	return out
 end
 
+--- What one more of `key` from the morning stall does (the big card you read there, prompt 58): a decoration adds to
+--- the tip, a plate set adds plates, a card's equipment says what its card says, anything else is one more of it.
+function CardFacts.stall(key: string, tier: number, cfg: any): { Fact }
+	if cfg.Decor.Items[key] then
+		return {
+			{
+				a = { "ev_heart", COIN },
+				t = signed(math.round(cfg.Decor.TipPerPiece * 100), "%"),
+				g = 1,
+			},
+		}
+	elseif key == "PlateSet" then
+		return { { a = { "item_PlateSet" }, t = signed(cfg.Plates.PerSet), g = 1 } }
+	elseif table.find(cfg.Cards.Equipment, key) then
+		return { CardFacts.equipment(key, tier, 0, cfg)[1] }
+	end
+	return { { a = { `item_{key}` }, t = "+1", g = 1 } }
+end
+
 return CardFacts

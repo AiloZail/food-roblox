@@ -10,6 +10,27 @@ local Quad, In, Out = Enum.EasingStyle.Quad, Enum.EasingDirection.In, Enum.Easin
 
 return {
 	-- sizes are pixels on a Design-sized screen; the whole thing scales to fit the real one
+	-- the big card a stall thing opens to read what it does (InfoCard, user picked 2 of stall-info-ABC 2026-12-16):
+	-- Screen's card and sign, one card in the middle. Clicks only (user): click the thing to open, the tick to buy,
+	-- the cross or the dark around it to close
+	Stall = {
+		CardY = 330,
+		SignY = 610,
+		-- moves, seconds unless named: pop in, buttons and strip a beat after, hover grow, shrink away, the bought hop
+		Anim = {
+			Open = 0.28,
+			ButtonDelay = 0.08,
+			SignRise = 40, -- pixels the strip slides up from
+			Hover = 0.1,
+			HoverScale = 1.12,
+			Close = 0.16,
+			Hop = 0.12,
+			HopScale = 1.12,
+		},
+		IgnoreSeconds = 0.3, -- presses on the card this soon after it opens are the opening click itself
+		-- confirm (tick, right) and cancel (cross, left) beside the card (user: "คลิก 1 ครั้งให้ดูรายละเอียดก่อน ... confirm เพื่อซื้อหรือยกเลิก")
+		Buttons = { Out = 250, Size = 104, Yes = "act_Ready", No = "act_No" },
+	},
 	Screen = {
 		Design = Vector2.new(1280, 720),
 		Dim = 0.45, -- how see-through the dark behind the cards is
