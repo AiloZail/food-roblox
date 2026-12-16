@@ -1,5 +1,5 @@
 # 61 ตลาดวัตถุดิบตอนเช้า (`Market_*`)
-สถานะ: ⏸️ รอผู้ใช้เจนรูปและเลือก 1/2/3 · รอบ 2 (2026-12-17) ผู้ใช้ส่งรูปตลาดสดไทยจริงมาเป็นแนว: ผักกองพูนบนโต๊ะ, ทะเลในถาดพลาสติกสีฟ้าบนน้ำแข็ง (`refs/ui/market-real-veg.webp`, `market-real-sea.webp`) → เปลี่ยนตัวเลือกทั้ง 3 ให้อยู่ในแนวนี้
+สถานะ: ⏸️ รอบ 3 รอรูปแบบผสม · ✅ รอบ 2 ได้รูปแล้ว (`refs/ui/market-stall-123.webp`) ผู้ใช้ 2026-12-17: "เอาแบบ A+B ผสมๆกัน" ·  รอบ 2 (2026-12-17) ผู้ใช้ส่งรูปตลาดสดไทยจริงมาเป็นแนว: ผักกองพูนบนโต๊ะ, ทะเลในถาดพลาสติกสีฟ้าบนน้ำแข็ง (`refs/ui/market-real-veg.webp`, `market-real-sea.webp`) → เปลี่ยนตัวเลือกทั้ง 3 ให้อยู่ในแนวนี้
 
 ตอนนี้ (`refs/ui/market-stall-now.jpg`): 13 ช่องเรียงแถวที่ x=-125 (z -6 ถึง 42 ห่างกัน 4) เป็นกล่องล่องหน เห็นแค่ป้ายราคาเหลืองลอยกลางทราย มองไม่ออกว่าขายอะไร (`MarketService:_buildMarket`)
 ของที่ขาย 13 อย่าง: ข้าวสาร พริก กระเทียม กะเพรา ตะไคร้ มะนาว นม เห็ดฟาง พริกเผา เกลือ ปลากะพง กุ้ง หมึก
@@ -26,3 +26,19 @@ Each version in a 3/4 view from the front and slightly above. Plain sandy backgr
 | ป้ายเหลืองเสียบไม้หน้าของแต่ละอย่าง | | | |
 | ดูเป็นตลาดสดไทย ของพูน | | | |
 | สไตล์ stud | | | |
+
+## รอบ 3: ผสมแบบ 1 + 2 (ผู้ใช้ 2026-12-17)
+เอาจากแบบ 1: โต๊ะยาวตัวเดียวต่อกันยาว ไฟหลอดห้อย ตาชั่งแขวน ลังพลาสติกสีใต้โต๊ะ · เอาจากแบบ 2: โครงเสาไม้ ชั้นลังไม้ขั้นบันไดสำหรับผัก ราวแขวนถุงพริก ถาดทะเลบนโต๊ะเหล็ก ถังน้ำแข็ง · ร่วมกัน: หลังคาสังกะสี ถาดฟ้า
+ในเกมแผงยาว ~52 studs (13 ช่อง ช่องละ 4) จึงสั่งให้ยาวและเว้นระยะเท่ากัน
+แนบ `refs/ui/market-stall-123.webp` · เซฟรูปเป็น `design/refs/ui/market-stall-mix.webp`
+
+```
+Redraw this market stall as ONE design that mixes version 1 (left) and version 2 (middle) of the attached picture, in exactly the same chunky studded toy-brick style, colours and light.
+
+Keep from version 2: the wooden posts and beams holding a corrugated tin roof, the vegetables and dry goods on low stepped wooden crate shelves, a bar under the roof with clear plastic bags of chilies and limes hanging from it, the seafood in blue plastic trays of ice on a steel table, a steel bucket of ice beside it.
+Keep from version 1: one long continuous counter, a blue plastic sheet draped over the front of the wooden shelves, a string of bare bulbs hanging under the roof, a hanging scale above the seafood, red, blue and green plastic crates stacked under the counter.
+
+Make the stall long: thirteen ingredients in one row, evenly spaced, each with its own yellow cardboard price card on a bamboo skewer in front of it, in this order: rice sack, red chilies, garlic, holy basil, lemongrass, limes, cans of milk, straw mushrooms, jar of chili paste, coarse salt, then the seafood end: sea bass, shrimp, squid.
+
+Show it twice: big in a 3/4 view from the front and slightly above, and small straight from the front. Plain sandy background. No people, no writing, no letters, no logos, no emoji. The only numbers are the prices on the yellow cards.
+```
