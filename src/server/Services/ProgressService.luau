@@ -21,6 +21,7 @@ type Profile = { level: number, xp: number, book: { [string]: boolean }, run: an
 
 function ProgressService:KnitInit()
 	self.Profiles = {} :: { [Player]: Profile }
+	self.NoSave = {} :: { [Player]: boolean }
 	local ok, store = pcall(DataStoreService.GetDataStore, DataStoreService, STORE_NAME)
 	self.Store = if ok then store else nil
 	if not ok then
@@ -40,6 +41,7 @@ function ProgressService:KnitStart()
 	Players.PlayerRemoving:Connect(function(p)
 		self:_save(p)
 		self.Profiles[p] = nil
+		self.NoSave[p] = nil
 	end)
 	game:BindToClose(function()
 		for _, p in Players:GetPlayers() do
@@ -58,8 +60,14 @@ function ProgressService:_load(p: Player)
 			prof.book = if type(data.book) == "table" then data.book else {}
 			prof.run = data.run
 		elseif not ok then
-			warn(`[Progress] load {p.Name} failed: {data}`)
+			-- never save defaults over a profile we could not read: this session plays unsaved
+			warn(`[Progress] load {p.Name} failed, saving off this session: {data}`)
+			self.NoSave[p] = true
 		end
+	end
+	if not p.Parent then
+		self.NoSave[p] = nil -- left while loading
+		return
 	end
 	self.Profiles[p] = prof
 	self:_publish(p)
@@ -72,7 +80,7 @@ end
 
 function ProgressService:_save(p: Player)
 	local prof = self.Profiles[p]
-	if not prof or not self.Store then
+	if not prof or not self.Store or self.NoSave[p] then
 		return
 	end
 	local ok, err = pcall(self.Store.SetAsync, self.Store, `p{p.UserId}`, prof)
