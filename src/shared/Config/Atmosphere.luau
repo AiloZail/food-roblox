@@ -16,10 +16,11 @@ return {
 	Day = {
 		ClockTime = 14.5,
 		Brightness = 2.5,
-		Ambient = { 140, 138, 135 },
+		Ambient = { 156, 158, 164 },
 		OutdoorAmbient = { 100, 102, 106 },
 		Exposure = 0,
 		Bloom = { 0.4, 2 },
+		Bulb = { 128, 116, 98 }, -- of the neon bulb: unlit by day (user 2026-12-16 "ไฟตอนนี้เหมือนมันปวดตาและมืดไป")
 		Lamp = 0.1, -- range: Layout.Shop.Lamp.Range
 	},
 	Night = { -- option B
@@ -29,6 +30,7 @@ return {
 		OutdoorAmbient = { 70, 80, 125 },
 		Exposure = -0.1,
 		Bloom = { 0.6, 1.2 },
+		Bulb = { 255, 224, 160 },
 		Lamp = 0.5,
 		LampRange = 11,
 	},

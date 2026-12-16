@@ -201,6 +201,24 @@ local function roof()
 			)
 		end
 	end
+	-- a flat wooden ceiling on the beams, out to the eaves: from inside, the back of the tiles was a busy dark red with light
+	-- between the rows (user 2026-12-16 "หลังคามันแปลกๆ")
+	local S2 = K.Soffit
+	local sx, sz = HX - S2.In, HZ - S2.In
+	local count = math.round(sx * 2 / S2.Board)
+	local w = sx * 2 / count
+	for i = 1, count do
+		local x = MID.X - sx + (i - 0.5) * w
+		local cut = MID.Z + (if i % 2 == 0 then 10 else -14)
+		for j, z in { { MID.Z - sz, cut }, { cut, MID.Z + sz } } do
+			box(
+				"Soffit",
+				V(x - w / 2, K.Beam + 1, z[1]),
+				V(x + w / 2, K.Beam + 1.2, z[2]),
+				pick(S2.Colors, i * 2 + j)
+			)
+		end
+	end
 	-- the walls between the two tiers
 	local x, z = long - R.UpperWall, deep - R.UpperWall
 	z -= z % K.Plank

@@ -23,6 +23,7 @@ type Look = {
 	bloom: Vector2, -- intensity, threshold
 	lamp: number, -- absolute lantern brightness
 	range: number,
+	bulb: Color3,
 }
 
 local function rgb(t: { number }): Color3
@@ -39,6 +40,7 @@ local function look(spec: any): Look
 		bloom = Vector2.new(spec.Bloom[1], spec.Bloom[2]),
 		lamp = L.Shop.Lamp.Brightness * spec.Lamp,
 		range = spec.LampRange or L.Shop.Lamp.Range,
+		bulb = rgb(spec.Bulb),
 	}
 end
 
@@ -63,6 +65,7 @@ local function mix(a: Look, b: Look, t: number): Look
 		bloom = a.bloom:Lerp(b.bloom, t),
 		lamp = lerp(a.lamp, b.lamp, t),
 		range = lerp(a.range, b.range, t),
+		bulb = a.bulb:Lerp(b.bulb, t),
 	}
 end
 
@@ -78,7 +81,8 @@ local function apply(v: Look)
 	end
 	for _, l in CollectionService:GetTagged("ShopLamp") do
 		if l:IsA("PointLight") then
-			l.Brightness, l.Range = v.lamp, v.range
+			l.Brightness, l.Range = v.lamp, v.range;
+			(l.Parent :: BasePart).Color = v.bulb
 		end
 	end
 end

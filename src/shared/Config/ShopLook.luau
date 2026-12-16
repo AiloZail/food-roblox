@@ -28,6 +28,13 @@ return {
 		GableIn = 14, -- its ends, in from the lower eave
 	},
 
+	-- the wooden ceiling under the roof: board width, how far in from the eave, light teak so the room is not dark
+	Soffit = {
+		Board = 4,
+		In = 0.5,
+		Colors = { C(204, 170, 134), C(190, 155, 120), C(214, 182, 148) },
+	},
+
 	Lamp = { -- woven rattan: {width, height} of each ring from the top
 		Y = 13.4, -- its bulb clears the card over the middle of a table (CustomerLook.TableLabelHeight)
 		KitchenY = 12.4,

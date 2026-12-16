@@ -68,7 +68,8 @@ local PURSE = {
 	"#...#.#...#",
 	"#...#.#...#",
 	"#...###...#",
-	".#########.",
+	".#.......#.",
+	"..#######..",
 }
 
 export type Cause = "Angry" | "Money"
@@ -204,7 +205,7 @@ function LoseScene.build(cause: Cause, dayNumber: number)
 		for y, line in if cause == "Money" then PURSE else {} do
 			for x = 1, #line do
 				if string.sub(line, x, x) == "#" then
-					local at = V((x - 6) * 0.125, (4.5 - y) * 0.125, 0.9) * R
+					local at = V((x - 6) * 0.125, (5 - y) * 0.125, 0.9) * R
 					r.add(V(0.125, 0.125, 0.3) * R, N(at), RED, NEON)
 				end
 			end
