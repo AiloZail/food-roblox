@@ -457,14 +457,14 @@ def cart_awning(K, X, Y, H):
     for x in (-X, X - 0.07):                                                   # corner posts only, under the cloth
         span(-Y, -Y + 0.07, x, x + 0.07, H, z_at(-Y) - 0.06, 'W1', 'root')
         span(Y - 0.07, Y, x, x + 0.07, H, z_at(Y) - 0.06, 'W1', 'root')
-        K.box((x + 0.035, 0, z_at(0) - 0.09), (0.06, 2 * Y + 0.1, 0.06), 'W2', 'root', (-ang, 0, 0))   # rafter
+        K.box((x + 0.035, 0, z_at(0) - 0.09), (0.06, 2 * Y + 0.1, 0.06), 'W2', 'root', (ang, 0, 0))   # rafter
     span(yf + 0.02, yf + 0.09, -X - 0.02, X + 0.02, zf - 0.08, zf - 0.02, 'W2', 'root')   # front rail under the edge
     n = 2 * round(X / 0.26)
     w = 2 * (X + 0.1) / n
     for i in range(n):
         x = -X - 0.1 + (i + 0.5) * w
         k = ('AR', 'AW')[i % 2]
-        K.box((x, (yb + yf) / 2, (zb + zf) / 2 + 0.025), (w, ln + 0.02, 0.05), k, 'root', (-ang, 0, 0))
+        K.box((x, (yb + yf) / 2, (zb + zf) / 2 + 0.025), (w, ln + 0.02, 0.05), k, 'root', (ang, 0, 0))
         for (z0, z1, inset) in ((zf - 0.11, zf + 0.0, 0.0), (zf - 0.16, zf - 0.11, 0.025), (zf - 0.19, zf - 0.16, 0.07)):
             span(yf - 0.03, yf, x - w / 2 + inset, x + w / 2 - inset, z0, z1, k, 'valance')   # round scallop
     m = 5                                                                      # short ends: cloth folds down
