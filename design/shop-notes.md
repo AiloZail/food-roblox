@@ -20,5 +20,5 @@
 - ยังไม่ได้ดู: แอนิเมชันการ์ด, PaintBox, HostStand
 - กล่องกดล่องหนเรืองแสงของที่มองเห็นข้างในแทน (`Icons.Glow.Fit/Most`) ของบนรถเรืองแสงตัวของหรือป้าย (Drawn)
 - ⏸️ Market_* ที่ (-125,2,…) เป็นกล่องล่องหนไม่มีของให้เห็น: prompt 61 ตัวเลือก 1/2/3 รอผู้ใช้เจนรูปและเลือก (`refs/ui/market-stall-now.jpg`)
-- ✅ หลังคารถเข็นสลับฝั่ง (2026-12-17): ผ้าเอียงกลับด้านกับโครง เพราะ `cart_awning` ใช้ `-ang` แก้เป็น `ang` (ผ้า + คานรับ, ผู้ใช้อนุญาตแก้ไฟล์เพื่อน) export ใหม่ → `src/shared/Models/LongCartData.luau` · ภาพ `refs/ui/cart-awning-fixed-side.jpg`, `-front.jpg` รอผู้ใช้ผ่าน
+- ✅ หลังคารถเข็นสลับฝั่ง (2026-12-17): ผ้าเอียงกลับด้านกับโครง เพราะ `cart_awning` ใช้ `-ang` แก้เป็น `ang` (ผ้า + คานรับ, ผู้ใช้อนุญาตแก้ไฟล์เพื่อน) export ใหม่ → `src/shared/Models/LongCartData.luau` · ภาพ `refs/ui/cart-awning-fixed-side.jpg`, `-front.jpg` ✅ ผู้ใช้ "ผ่าน"
 - ยังขาด: ไอคอนป้ายราคา, โมเดลจริง (ชื่อ `<id>Data` เช่น `DecorCactusData`) ตอนนี้เป็นกล่องไม้แทน, จุดวางผนัง/โต๊ะ/ทราย
