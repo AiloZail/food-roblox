@@ -33,6 +33,15 @@ local function station(id: string): BasePart?
 	return nil
 end
 
+-- where cooked food goes: onto a plate, or to the sink when every plate is dirty
+local function plating(): BasePart?
+	local shelf, sink = station("PlateShelf"), station("Sink")
+	if shelf and sink and shelf:GetAttribute("Clean") == 0 and sink:GetAttribute("Dirty") then
+		return sink
+	end
+	return station("PlateStation")
+end
+
 local function first(tag: string, busy: string?): BasePart?
 	for _, p in CollectionService:GetTagged(tag) do
 		if p:IsA("BasePart") and p.CanQuery and not (busy and p:GetAttribute(busy)) then
@@ -85,7 +94,7 @@ function NextStop.find(): BasePart?
 	elseif carry == "BasilPan" then
 		local spoilt = player:GetAttribute("PanBurnt")
 			or ((player:GetAttribute("PanLost") or 0) :: number) >= C.Wok.RedoAt
-		return station(if spoilt then "Trash" else "PlateStation")
+		return if spoilt then station("Trash") else plating()
 	elseif carry then
 		local sides = { player:GetAttribute("SkewerA"), player:GetAttribute("SkewerB") } :: { any }
 		if #sides < 2 then
@@ -95,9 +104,11 @@ function NextStop.find(): BasePart?
 		if st == "raw" then
 			return first("GrillSlot", "Food")
 		end
-		return station(if st == "burnt" then "Trash" else "PlateStation")
+		return if st == "burnt" then station("Trash") else plating()
 	elseif player:GetAttribute("Fresh") then -- a dish just plated
 		return first("PassSlot", "Full")
+	elseif string.find((player:GetAttribute("Plates") or "") :: string, "Dirty") then
+		return station("DirtyRack")
 	elseif player:GetAttribute("Hand") then
 		local lack = NextStop.missing()
 		local fridge = station("Fridge")
@@ -126,7 +137,11 @@ function NextStop.find(): BasePart?
 		end
 	end
 	local board = station("Board")
-	return if board and board:GetAttribute("Food") then board else nil
+	if board and board:GetAttribute("Food") then
+		return board
+	end
+	local next = plating() -- nothing on the go: the sink, once the clean plates are out
+	return if next and next:GetAttribute("Dirty") then next else nil
 end
 
 return NextStop

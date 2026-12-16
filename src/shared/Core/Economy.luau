@@ -51,39 +51,4 @@ function Economy.cardSum(held: { string }, events: any, key: string): number
 	return s
 end
 
---- Two cards to offer: one Menu card whose recipe exists, one Event card,
---- neither already held. Falls back to two events when no menu card is usable.
-function Economy.offer(
-	held: { string },
-	cards: any,
-	recipes: any,
-	rng: (number, number) -> number
-): { string }
-	local isHeld = {}
-	for _, n in held do
-		isHeld[n] = true
-	end
-	local menus, events = {}, {}
-	for _, n in cards.Menu do
-		if recipes[n] and not isHeld[n] then
-			table.insert(menus, n)
-		end
-	end
-	for n, e in cards.Event do
-		local needs = e.RequiresRecipe
-		if not isHeld[n] and (needs == nil or recipes[needs] ~= nil) then
-			table.insert(events, n)
-		end
-	end
-	table.sort(events)
-	local out = {}
-	if #menus > 0 then
-		table.insert(out, table.remove(menus, rng(1, #menus)) :: string)
-	end
-	while #out < 2 and #events > 0 do
-		table.insert(out, table.remove(events, rng(1, #events)) :: string)
-	end
-	return out
-end
-
 return Economy

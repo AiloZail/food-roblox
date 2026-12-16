@@ -186,34 +186,6 @@ function World.menuDress(board: BasePart)
 	deco.Texture = Icons.Base .. "chalk_border.png"
 	deco.Face = Enum.NormalId.Front
 	deco.Parent = board
-	local paper = Icons.Sign.MenuPaperSize
-	local face = -board.Size.Z / 2 -- the front (-Z) face
-	local notes, note = signKit(board, CFrame.identity)
-	notes.Name = "MenuPapers"
-	for i, p in Icons.Sign.MenuPapers do
-		local at = CFrame.new(p.x, p.y, face - 0.02 - i * 0.01)
-			* CFrame.Angles(0, 0, math.rad(p.tilt))
-		note("Paper", Vector3.new(paper.X, paper.Y, 0.02), at, p.color)
-		local tape = note(
-			"Tape",
-			Vector3.new(paper.X * 0.5, 0.14, 0.02),
-			at * CFrame.new(0, paper.Y / 2, -0.02),
-			Icons.Sign.Tape
-		)
-		tape.Transparency = 0.25
-		local pic = note(
-			"Pic",
-			Vector3.new(paper.X * 0.85, paper.X * 0.85, 0.01),
-			at * CFrame.new(0, 0, -0.02),
-			p.color
-		)
-		pic.Transparency = 1
-		local d = Instance.new("Decal")
-		d.Texture = Icons.Base .. "item_" .. p.item .. ".png"
-		d.Face = Enum.NormalId.Front
-		d.Parent = pic
-	end
-	notes.Parent = board
 	local model, piece = signKit(board, CFrame.new(0, board.Size.Y / 2 + S.up, 0))
 	model.Name = "MenuLamp"
 	local iron = Icons.Sign.Iron

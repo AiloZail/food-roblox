@@ -150,10 +150,8 @@ function HudController:KnitStart()
 			`วันที่ {gs:GetAttribute("Day") or 1}  {Names[phase] or phase}{if left
 				then `  เหลือ {left} วิ`
 				else ""}`,
-			`ดาว {gs:GetAttribute("Stars") or 0}   ฿ {gs:GetAttribute("Money") or 0}   ร้าน Lv {gs:GetAttribute(
-				"ShopLevel"
-			) or 1}`,
-			`โควตา {gs:GetAttribute("Served") or 0}/{gs:GetAttribute("Quota") or 0} จาน · เดินออก {gs:GetAttribute(
+			`฿ {gs:GetAttribute("Money") or 0}   ร้าน Lv {gs:GetAttribute("ShopLevel") or 1}`,
+			`เสิร์ฟ {gs:GetAttribute("Served") or 0} จาน · เดินออก {gs:GetAttribute(
 				"Walkouts"
 			) or 0}`,
 			`เชฟ Lv {player:GetAttribute("ChefLevel") or 1} ({player:GetAttribute("ChefXp") or 0}/{player:GetAttribute(

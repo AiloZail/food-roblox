@@ -1,10 +1,6 @@
 --!strict
--- GENERATED FILE - DO NOT EDIT BY HAND.
--- Source: design/game.json `config`
--- Regenerate: python ~/.claude/skills/create-roblox-game/scripts/gen_config.py --dir <game>
--- Every tunable in the game lives here, so a balance pass is a data edit to the
--- contract and never a code edit. `gen_config.py --check` fails if this file and
--- the contract have drifted apart.
+-- Every tunable in the game lives here: edit this file by hand. It was first generated from design/game.json, which is
+-- now out of date: do NOT run gen_config.py, it would overwrite newer rules (storeroom, losing, kitchen).
 
 local GameConfig = {
 	Phases = {
@@ -17,23 +13,13 @@ local GameConfig = {
 	Run = {
 		DaysPerRun = 15,
 		CardEveryDays = 3,
-		CardChoices = 2,
 		FranchiseKeepCards = 3,
 		StartMoney = 100,
 	},
-	Stars = {
-		Start = 0,
-		Max = 5,
-		QuotaMet = 0.5,
-		NoWalkoutBonus = 0.5,
-		CriticServed = 1,
-		Walkout = -0.5,
-		WrongDish = -0.25,
-		Spilled = -0.25, -- a plate that lost food out of the wok, when the guest minds (Core.Wok.upset)
-		MissedQuota = -1,
-		CriticMissed = -1,
-		GameOverBelow = 0,
-		ProtectedDays = 3,
+	-- how a run is lost (user 2026-12-16): guests out of patience over the whole run, or no money left (RunStateService:Broke)
+	Lose = {
+		Walkouts = 3,
+		PracticeDays = 1, -- "ฝึกวันเดียว": walkouts on these days do not count
 	},
 	Oxygen = {
 		Tank = 100,
@@ -251,9 +237,16 @@ local GameConfig = {
 		Burnt = 2.2,
 		RubStuds = 2, -- salting on the board: mouse travel that covers one of the fish's six stretches
 	},
+	-- plates are limited and washed to be used again (Core.Plates, GDD 6); drafts
+	Plates = {
+		PerSet = 6, -- the shop starts with one set, the stall sells more (Shop.Appliances.PlateSet)
+	},
 	Customers = {
-		-- seconds a greeted group will follow the player before giving up and walking out (no pay, stars down)
+		-- seconds a greeted group will follow the player before giving up and walking out (no pay, counts as a walkout)
 		LeadSeconds = 20,
+		-- share of the full patience a guest loses (drafts)
+		WrongDish = 0.2,
+		ShortPlate = 0.2, -- food lost out of the wok, when the guest minds (Core.Wok.upset)
 		-- seated, the group looks at the menu before it asks to order (user 2026-12-14 "ให้นั่งไปสักแป๊บ
 		-- เหมือนเลือกเมนูก่อนค่อยขออีกที"); patience does not run meanwhile
 		Browse = {
@@ -343,20 +336,6 @@ local GameConfig = {
 		FranchiseXpMultiplier = 1.5,
 		CriticXpMultiplier = 2,
 	},
-	QuotaServedFraction = {
-		{
-			FromDay = 1,
-			Fraction = 0.6,
-		},
-		{
-			FromDay = 6,
-			Fraction = 0.7,
-		},
-		{
-			FromDay = 11,
-			Fraction = 0.8,
-		},
-	},
 	StarterKit = {
 		Appliances = {
 			"CharcoalGrill",
@@ -415,6 +394,14 @@ local GameConfig = {
 				},
 				Effect = "chop 15% / 30% / 45% faster",
 			},
+			PlateSet = { -- always in the seller's pool (MarketService:Restock), never a card
+				Tiers = { -- drafts
+					40,
+					80,
+					140,
+				},
+				Effect = "+1 set of plates per tier",
+			},
 			FridgeByStove = {
 				Tiers = {
 					40,
@@ -456,7 +443,6 @@ local GameConfig = {
 				Effect = "+10% swim speed per tier",
 			},
 		},
-		RecipePrice = 100,
 		ShopLevelCost = {
 			0,
 			150,
@@ -464,15 +450,25 @@ local GameConfig = {
 			900,
 			1800,
 		},
-		Catalogue = "fixed",
+		StallSlots = 2, -- things on the equipment stall, drawn anew every morning (draft)
 	},
 	Cards = {
-		OfferEveryDays = 3,
-		OfferShape = {
-			"Menu",
-			"Event",
+		-- every Run.CardEveryDays: three rounds, one card from each (user 2026-12-16)
+		Rounds = { "Special", "Equipment", "Menu" },
+		ResultSeconds = 2.4, -- the winning card stays up this long
+		Shown = 2, -- cards to pick from in a round (draft)
+		EquipmentFee = 20, -- pays the seller to bring it to the stall, where it still has to be bought (draft)
+		-- the wok burner is not among them: it comes with its recipe (Core.Cards.seller). Nor FridgeByStove: it does nothing yet
+		Equipment = {
+			"CharcoalGrillExtra",
+			"DoorBell",
+			"RiceCookerBig",
+			"SharpKnife",
+			"ShopLevel",
+			"Tray",
 		},
 		Menu = {
+			"BasilSquid",
 			"TomYumGoong",
 			"PapayaCrabSalad",
 			"ShrimpFriedRice",
@@ -492,10 +488,7 @@ local GameConfig = {
 				FreeRice = true,
 				RequiresRecipe = "RiceSoup",
 			},
-			OnlineReviewer = {
-				FastServeStars = 0.25,
-				SlowServeStars = -0.25,
-			},
+			-- OnlineReviewer gave and took stars: needs a new effect
 			LongHoliday = {
 				GroupSizeBonus = 1,
 				TipMul = 1.5,
@@ -505,6 +498,9 @@ local GameConfig = {
 				MorningSecondsDelta = -30,
 			},
 			-- HighTide { OxygenDrainMul = 1.1, RareSpawnMul = 2 } waits for the dive to come back
+			MakeUp = {
+				Forgive = 1, -- takes back this many walkouts, at once
+			},
 			RegularGuest = {
 				InfinitePatienceGroups = 1,
 				SameOrder = true,
@@ -572,7 +568,6 @@ local GameConfig = {
 		TickSeconds = 0.25,
 		GrillSlotsBase = 1,
 		PassSlots = 4,
-		FastServePatienceFraction = 0.5,
 		SummarySeconds = 8,
 	},
 	UpgradeEffects = {

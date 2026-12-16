@@ -1,6 +1,6 @@
 --!strict
--- RunStateService - the run: money, stars, shop level, owned appliances and
--- upgrades, known recipes, held cards, the shared fridge, and today's quota.
+-- RunStateService - the run: money, walkouts, shop level, owned appliances and
+-- upgrades, known recipes, held cards, the shared fridge.
 -- Everything a client displays is mirrored onto ReplicatedStorage.GameState attributes.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,14 +9,14 @@ local Knit = require(ReplicatedStorage.Packages.Knit)
 local Signal = require(ReplicatedStorage.Packages.Signal)
 local C = require(ReplicatedStorage.Shared.Config.GameConfig)
 local Names = require(ReplicatedStorage.Shared.Config.Names)
-local Stars = require(ReplicatedStorage.Shared.Core.Stars)
+local Recipes = require(ReplicatedStorage.Shared.Core.Recipes)
+local Strikes = require(ReplicatedStorage.Shared.Core.Strikes)
 local Economy = require(ReplicatedStorage.Shared.Core.Economy)
 
 local RunStateService = Knit.CreateService({ Name = "RunStateService" })
 
 export type Run = {
 	day: number,
-	stars: number,
 	money: number,
 	shopLevel: number,
 	owned: { [string]: number }, -- appliance or dive upgrade -> tier bought
@@ -24,13 +24,13 @@ export type Run = {
 	cards: { string },
 	fridge: { [string]: number }, -- in the kitchen
 	store: { [string]: number }, -- in the storeroom (StoreService)
+	seller: { [string]: number }, -- equipment cards picked, how many times each
+	stall: { string }, -- on the equipment stall today
 	franchises: number,
 	layout: { [string]: { number } }, -- shop item id -> {x, z, quarter turns} (ArrangeService)
 	-- today only
 	served: number,
-	walkouts: number,
-	forecastCustomers: number,
-	quota: number,
+	walkouts: number, -- over the whole run, the practice day left out (Core.Strikes)
 	earnedToday: number,
 	criticServed: boolean?,
 }
@@ -46,7 +46,6 @@ local function fresh(keepCards: { string }?, franchises: number?): Run
 	end
 	local run: Run = {
 		day = 1,
-		stars = C.Stars.Start,
 		money = C.Run.StartMoney,
 		shopLevel = 1,
 		owned = owned,
@@ -54,12 +53,12 @@ local function fresh(keepCards: { string }?, franchises: number?): Run
 		cards = keepCards or {},
 		fridge = {},
 		store = {},
+		seller = {},
+		stall = {},
 		franchises = franchises or 0,
 		layout = {},
 		served = 0,
 		walkouts = 0,
-		forecastCustomers = 0,
-		quota = 0,
 		earnedToday = 0,
 	}
 	-- kept menu cards still teach their recipe
@@ -140,10 +139,21 @@ function RunStateService:Earn(amount: number)
 	self:Publish()
 end
 
-function RunStateService:AddStars(delta: number, why: string)
-	self.Run.stars = Stars.apply(self.Run.stars, delta, self.Run.day, C.Stars)
-	print(`[Run] stars {delta >= 0 and "+" or ""}{delta} ({why}) -> {self.Run.stars}`)
+--- A group ran out of patience and left.
+function RunStateService:Walkout()
+	self.Run.walkouts = Strikes.add(self.Run.walkouts, self.Run.day, C.Lose)
 	self:Publish()
+end
+
+--- A card made up with guests who left.
+function RunStateService:Forgive(n: number)
+	self.Run.walkouts = math.max(0, self.Run.walkouts - n)
+	self:Publish()
+end
+
+--- Too many walkouts: the run is over there and then.
+function RunStateService:Struck(): boolean
+	return Strikes.lost(self.Run.walkouts, C.Lose)
 end
 
 function RunStateService:FridgeAdd(item: string, n: number)
@@ -166,31 +176,47 @@ function RunStateService:FridgeTake(item: string): boolean
 	return true
 end
 
-function RunStateService:StartDay(forecastCustomers: number)
+function RunStateService:StartDay()
 	local r = self.Run
-	r.served, r.walkouts, r.earnedToday, r.criticServed = 0, 0, 0, nil
-	r.forecastCustomers = forecastCustomers
-	r.quota = Stars.quotaRequired(forecastCustomers, r.day, C.QuotaServedFraction)
+	r.served, r.earnedToday, r.criticServed = 0, 0, nil
 	self:Publish()
 end
 
---- Close the day: apply quota stars, report. Returns the summary and whether the run is lost.
+--- What the market asks for one of `item` today.
+function RunStateService:MarketPrice(item: string): number
+	return math.ceil((C.Market :: any)[item] * self:CardMul("MarketPriceMul"))
+end
+
+--- No money and nothing left to cook one dish with. Call it with the hands and baskets emptied (KitchenService:ClearAll).
+function RunStateService:Broke(): boolean
+	local r = self.Run
+	local stock = table.clone(r.store)
+	for item, n in r.fridge do
+		stock[item] = (stock[item] or 0) + n
+	end
+	local menu = Recipes.menu(r.known, r.owned, C.Recipes)
+	return Recipes.cheapest(menu, C.Recipes, stock, function(item)
+		return self:MarketPrice(item)
+	end) > r.money
+end
+
+--- Close the day: report. Returns the summary and whether the run is lost.
 function RunStateService:CloseDay(): (string, boolean)
 	local r = self.Run
-	local delta = Stars.closeDelta(r.served, r.quota, r.walkouts, C.Stars)
-	self:AddStars(delta, "close")
-	local lost = Stars.isGameOver(r.stars, r.day, C.Stars)
+	local broke = self:Broke()
+	local lost = broke or self:Struck()
 	local lines = {
 		`วันที่ {r.day} จบแล้ว`,
-		`เสิร์ฟ {r.served}/{r.quota} จาน {r.served >= r.quota and "(ถึงโควตา)" or "(ไม่ถึงโควตา)"}`,
-		`ลูกค้าเดินออก {r.walkouts} กลุ่ม`,
-		`ดาว {delta >= 0 and "+" or ""}{delta} → {r.stars}`,
+		`เสิร์ฟ {r.served} จาน`,
+		`ลูกค้าเดินออก {r.walkouts}/{C.Lose.Walkouts} กลุ่ม`,
 		`รายได้วันนี้ ฿{r.earnedToday}`,
 	}
 	if lost then
 		table.insert(
 			lines,
-			"GAME OVER: ดาวติดลบ ร้านปิดกิจการ"
+			if broke
+				then "GAME OVER: เงินหมด ร้านปิดกิจการ"
+				else "GAME OVER: ลูกค้าเดินออกครบ ร้านปิดกิจการ"
 		)
 	end
 	return table.concat(lines, "\n"), lost
@@ -200,11 +226,9 @@ function RunStateService:Publish()
 	local r = self.Run
 	local gs = self.State :: Folder
 	gs:SetAttribute("Day", r.day)
-	gs:SetAttribute("Stars", r.stars)
 	gs:SetAttribute("Money", r.money)
 	gs:SetAttribute("ShopLevel", r.shopLevel)
 	gs:SetAttribute("Served", r.served)
-	gs:SetAttribute("Quota", r.quota)
 	gs:SetAttribute("Walkouts", r.walkouts)
 	local cardNames = {}
 	for _, c in r.cards do

@@ -1,10 +1,12 @@
 --!strict
 -- Specs for the rules the designer argued about. Paths are relative to tests/.
 local C = require("../src/shared/Config/GameConfig")
-local Stars = require("../src/shared/Core/Stars")
+local Strikes = require("../src/shared/Core/Strikes")
 local Dive = require("../src/shared/Core/Dive")
 local Recipes = require("../src/shared/Core/Recipes")
 local Forecast = require("../src/shared/Core/Forecast")
+local Cards = require("../src/shared/Core/Cards")
+local CardFacts = require("../src/shared/Core/CardFacts")
 local Economy = require("../src/shared/Core/Economy")
 
 local function fixed(v: number): (number, number) -> number
@@ -16,35 +18,24 @@ end
 local all = { GrilledShrimp = true, SaltCrustedSeaBass = true, BasilSquid = true }
 
 return {
-	-- Stars ---------------------------------------------------------------
-	["day 3 is protected: a walkout at 0 stars stays at 0"] = function()
-		local s = Stars.apply(0, C.Stars.Walkout, 3, C.Stars)
-		assert(s == 0, `got {s}`)
-		assert(not Stars.isGameOver(s, 3, C.Stars))
+	-- Losing --------------------------------------------------------------
+	["day 1 is practice: a walkout there is not counted"] = function()
+		assert(Strikes.add(0, 1, C.Lose) == 0)
+		assert(Strikes.add(0, 2, C.Lose) == 1)
 	end,
-	["day 4: a walkout at 0 stars goes negative and ends the run"] = function()
-		local s = Stars.apply(0, C.Stars.Walkout, 4, C.Stars)
-		assert(s < 0, `got {s}`)
-		assert(Stars.isGameOver(s, 4, C.Stars))
+	["the third walkout of the run loses it"] = function()
+		assert(not Strikes.lost(2, C.Lose))
+		assert(Strikes.lost(3, C.Lose))
 	end,
-	["exactly 0 stars on day 4 is still alive"] = function()
-		assert(not Stars.isGameOver(0, 4, C.Stars))
-	end,
-	["stars cap at max"] = function()
-		assert(Stars.apply(4.8, 1, 9, C.Stars) == C.Stars.Max)
-	end,
-	["quota rounds up: 60% of 5 customers is 3, of 6 is 4"] = function()
-		assert(Stars.quotaRequired(5, 1, C.QuotaServedFraction) == 3)
-		assert(Stars.quotaRequired(6, 1, C.QuotaServedFraction) == 4)
-	end,
-	["quota steps to 70% on day 6 and 80% on day 11"] = function()
-		assert(Stars.quotaFraction(5, C.QuotaServedFraction) == 0.6)
-		assert(Stars.quotaFraction(6, C.QuotaServedFraction) == 0.7)
-		assert(Stars.quotaFraction(11, C.QuotaServedFraction) == 0.8)
-	end,
-	["close: met quota with no walkouts is +1, missed with walkouts is -1"] = function()
-		assert(Stars.closeDelta(3, 3, 0, C.Stars) == 1)
-		assert(Stars.closeDelta(2, 3, 1, C.Stars) == -1)
+	["the cheapest dish counts what is in stock, extras too"] = function()
+		local function price(item: string): number
+			return C.Market[item]
+		end
+		local menu = { "GrilledShrimp", "SaltCrustedSeaBass" }
+		assert(Recipes.cheapest(menu, C.Recipes, {}, price) == 7)
+		assert(Recipes.cheapest(menu, C.Recipes, { Shrimp = 1 }, price) == 0)
+		assert(Recipes.cheapest(menu, C.Recipes, { Shrimp = 0, SeaBass = 2 }, price) == 3)
+		assert(Recipes.cheapest({ "BasilSquid" }, C.Recipes, { Squid = 1, Chili = 1 }, price) == 4)
 	end,
 
 	-- Dive ----------------------------------------------------------------
@@ -164,11 +155,60 @@ return {
 		local m = Economy.cardMul({ "TouristSeason", "TouristSeason" }, C.Cards.Event, "MoneyMul")
 		assert(math.abs(m - 1.44) < 1e-9)
 	end,
-	["offer never includes a card needing a missing recipe or one already held"] = function()
-		local o = Economy.offer({ "Monsoon" }, C.Cards, C.Recipes, fixed(1))
-		assert(#o == 2)
-		for _, n in o do
-			assert(n ~= "NeighbourAuntie" and n ~= "Monsoon", n)
+	["special cards: none held twice, making up only after a walkout"] = function()
+		local pool = Cards.special(C.Cards.Event, { "Monsoon" }, 0, C.Recipes)
+		assert(
+			not pool.Monsoon and not pool.NeighbourAuntie and not pool.MakeUp and pool.LongHoliday
+		)
+		assert(Cards.special(C.Cards.Event, {}, 1, C.Recipes).MakeUp)
+	end,
+	["a draw gives different cards, fewer when the pool runs out"] = function()
+		local d = Cards.draw({ A = 1, B = 1, C = 0 }, 3, fixed(1))
+		assert(#d == 2 and d[1] == "A" and d[2] == "B")
+		assert(Cards.draw({ A = 1, B = 3 }, 1, fixed(2))[1] == "B") -- 3 of 4 rolls
+	end,
+	["the seller brings what was picked and the burner a known recipe needs, not what is bought out"] = function()
+		local known = { GrilledShrimp = true, BasilSquid = true }
+		local pool = Cards.seller({ Tray = 2, DoorBell = 1 }, known, C.Recipes, function(key)
+			return key ~= "DoorBell"
+		end)
+		assert(pool.Tray == 2 and pool.WokBurner == 1 and not pool.DoorBell)
+	end,
+	["the market sells what the known recipes use, rice always"] = function()
+		local goods = Recipes.goods({ GrilledShrimp = true }, C.Recipes)
+		assert(goods.Shrimp and goods.Rice and not goods.Garlic)
+		assert(Recipes.goods({ BasilSquid = true }, C.Recipes).Garlic)
+	end,
+	["a card's sign reads the real numbers"] = function()
+		local f = CardFacts.event(C.Cards.Event.TouristSeason)
+		assert(#f == 3 and f[1].t == "+30%" and f[3].t == "-15%" and f[3].g == -1)
+		f = CardFacts.event(C.Cards.Event.MorningMarket)
+		assert(f[1].t == "-30%" and f[1].g == 1 and f[2].t == "-30" and f[2].g == -1)
+		for name, event in C.Cards.Event do -- every card that can come up says something
+			assert(event.FreeRice or #CardFacts.event(event) > 0, name)
+		end
+		for _, key in C.Cards.Equipment do
+			local tiers = if key == "ShopLevel" then nil else (C.Shop.Appliances :: any)[key].Tiers
+			local first, last = 0, if tiers then #tiers - 1 else #C.ShopLevels - 1
+			if key == "ShopLevel" then
+				first = 1
+			end
+			for tier = first, last do
+				assert(CardFacts.equipment(key, tier, 9, C)[2].t == "9", key)
+			end
+		end
+		f = CardFacts.dish(C.Recipes.BasilSquid, 80)
+		assert(f[1].t == "+50" and #f[2].a == 4 and f[3].t == "80")
+	end,
+	["the most votes win, an even vote is by lot"] = function()
+		assert(Cards.winner({ "A", "B", "B" }, fixed(1)) == "B")
+		assert(Cards.winner({ "A", "B" }, fixed(1)) == "A")
+		assert(Cards.winner({ "A", "B" }, fixed(2)) == "B")
+		assert(Cards.winner({}, fixed(1)) == nil)
+	end,
+	["every card can be drawn from what exists"] = function()
+		for _, key in C.Cards.Equipment do
+			assert(key == "ShopLevel" or (C.Shop.Appliances :: any)[key], key)
 		end
 	end,
 }

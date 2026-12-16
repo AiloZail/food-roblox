@@ -6,13 +6,16 @@
 -- current phase now (used to play-test a whole day quickly).
 
 local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Knit = require(ReplicatedStorage.Packages.Knit)
 local Net = require(ReplicatedStorage.Shared.Net)
 local C = require(ReplicatedStorage.Shared.Config.GameConfig)
 local L = require(ReplicatedStorage.Shared.Config.Layout)
-local Economy = require(ReplicatedStorage.Shared.Core.Economy)
+local CardFacts = require(ReplicatedStorage.Shared.Core.CardFacts)
+local Cards = require(ReplicatedStorage.Shared.Core.Cards)
+local WoodCards = require(script.Parent.Parent.Lib.WoodCards)
 local World = require(script.Parent.Parent.Lib.World)
 
 local DayCycleService = Knit.CreateService({ Name = "DayCycleService" })
@@ -22,9 +25,8 @@ function DayCycleService:KnitInit()
 	self.Begun = false
 	self.Ready = {} :: { [Player]: boolean }
 	self.Choice = nil :: string?
-	self.Offer = {} :: { string }
-	self._chooseCard = Net.server("ChooseCard")
 	self._franchise = Net.server("Franchise")
+	self.Vote = nil :: ((Player, string) -> ())? -- set while cards are out
 end
 
 function DayCycleService:KnitStart()
@@ -52,9 +54,15 @@ function DayCycleService:KnitStart()
 		self.Ready[p] = nil
 	end)
 
-	self._chooseCard.OnServerEvent:Connect(function(_p: Player, name: unknown)
-		if type(name) == "string" and self.Choice == nil and table.find(self.Offer, name) then
-			self.Choice = name
+	local tokens = WoodCards.walkouts()
+	local function count()
+		tokens(self.Run.Run.walkouts)
+	end
+	self.Run.Changed:Connect(count)
+	count()
+	Net.server("ChooseCard").OnServerEvent:Connect(function(p: Player, name: unknown)
+		if self.Vote and type(name) == "string" then
+			self.Vote(p, name)
 		end
 	end)
 	self._franchise.OnServerEvent:Connect(function(_p: Player, yes: unknown)
@@ -148,6 +156,7 @@ function DayCycleService:_day()
 	self:_publishReady()
 	self.State:SetAttribute("Summary", "")
 	self.Customers:MakeForecast()
+	self.Market:Restock()
 	self.Begun = true
 	local morning = C.Phases.MorningMaxSeconds + self.Run:CardSum("MorningSecondsDelta")
 	self:_setPhase("Morning", morning)
@@ -168,7 +177,7 @@ function DayCycleService:_day()
 	-- SERVICE
 	self:_setPhase("Service", C.Phases.ServiceSeconds)
 	self.Customers:RunService(C.Phases.ServiceSeconds, function()
-		return self.State:GetAttribute("DebugSkip") == true
+		return self.State:GetAttribute("DebugSkip") == true or self.Run:Struck()
 	end)
 
 	-- CLOSE
@@ -187,7 +196,10 @@ function DayCycleService:_day()
 	end
 
 	if run.day % C.Run.CardEveryDays == 0 then
-		self:_offerCards()
+		for _, round in C.Cards.Rounds do
+			self:_offerCards(round)
+		end
+		self.State:SetAttribute("CardOffer", nil)
 	end
 	local franchise = false
 	if run.day >= C.Run.DaysPerRun then
@@ -219,27 +231,117 @@ function DayCycleService:_day()
 	self:_wait(C.Tuning.SummarySeconds)
 end
 
-function DayCycleService:_offerCards()
+--- One round of cards on the screen (GDD 9): everyone votes, it ends when all have or time is up.
+function DayCycleService:_offerCards(round: string)
 	local run = self.Run.Run
-	self.Offer = Economy.offer(run.cards, C.Cards, C.Recipes, World.rng())
-	if #self.Offer == 0 then
+	local pool
+	if round == "Special" then
+		pool = Cards.special(C.Cards.Event, run.cards, run.walkouts, C.Recipes)
+	elseif round == "Menu" then
+		pool = Cards.menu(C.Cards.Menu, run.known, C.Recipes)
+	else
+		pool = {}
+		for _, key in C.Cards.Equipment do
+			if self.Market:NextCost(key) then
+				pool[key] = 1
+			end
+		end
+	end
+	local offer = Cards.draw(pool, C.Cards.Shown, World.rng())
+	if #offer == 0 then
 		return
 	end
-	self.Choice = nil
-	self.State:SetAttribute("CardOffer", table.concat(self.Offer, ","))
-	self:_wait(C.Tuning.CardChoiceSeconds, function()
-		return self.Choice ~= nil
-	end)
-	local pick = self.Choice or self.Offer[1]
-	self.State:SetAttribute("CardOffer", "")
-	self.Offer = {}
-	self.Choice = nil
-	table.insert(run.cards, pick)
-	if C.Recipes[pick] then
-		run.known[pick] = true
+	local fee = if round == "Equipment" then C.Cards.EquipmentFee else nil
+	local seconds = C.Tuning.CardChoiceSeconds
+	local votes: { [Player]: string } = {}
+	local order: { Player } = {} -- who voted first is shown first
+	local facts = {}
+	for _, name in offer do
+		if round == "Special" then
+			facts[name] = CardFacts.event((C.Cards.Event :: any)[name])
+		elseif round == "Equipment" then
+			local tier = if name == "ShopLevel" then run.shopLevel else self.Run:Tier(name)
+			facts[name] = CardFacts.equipment(name, tier, self.Market:NextCost(name), C)
+		else
+			local recipe = (C.Recipes :: any)[name]
+			local need = recipe.RequiresAppliance
+			local stove = if need and self.Run:Tier(need) == 0
+				then self.Market:NextCost(need)
+				else nil
+			facts[name] = CardFacts.dish(recipe, stove)
+		end
 	end
-	print(`[Day] card chosen: {pick}`)
-	World.toast(self.State, "Ready", if C.Recipes[pick] then pick else nil)
+	local show = {
+		facts = facts,
+		round = round,
+		names = offer,
+		fee = fee,
+		seconds = seconds,
+		endsAt = workspace:GetServerTimeNow() + seconds,
+		votes = {} :: { { u: number, n: string } },
+		pick = nil :: string?,
+	}
+	-- the card screen (CardController) draws from this one attribute, so a late joiner sees it too
+	local function publish()
+		show.votes = {}
+		for _, p in order do
+			if votes[p] then
+				table.insert(show.votes, { u = p.UserId, n = votes[p] })
+			end
+		end
+		self.State:SetAttribute("CardOffer", HttpService:JSONEncode(show))
+	end
+	publish()
+	self.Vote = function(p: Player, name: string)
+		local known = table.find(offer, name) or (fee and name == "Skip")
+		if not known or (fee and name ~= "Skip" and run.money < fee) then
+			return
+		end
+		if not table.find(order, p) then
+			table.insert(order, p)
+		end
+		votes[p] = name -- a new click moves the vote
+		publish()
+	end
+	self:_wait(seconds, function()
+		local all = true
+		for p in votes do
+			if not p.Parent then
+				votes[p] = nil
+			end
+		end
+		for _, p in Players:GetPlayers() do
+			all = all and votes[p] ~= nil
+		end
+		return all and next(votes) ~= nil
+	end)
+	self.Vote = nil
+	local cast = {}
+	for _, name in votes do
+		table.insert(cast, name)
+	end
+	-- nobody voted: never spend their money
+	local pick = Cards.winner(cast, World.rng())
+		or (if fee then "Skip" else Cards.winner(offer, World.rng()) :: string)
+	show.pick = pick
+	publish()
+	task.wait(C.Cards.ResultSeconds) -- the winning card is shown to all
+	if fee and pick ~= "Skip" and not self.Run:Spend(fee) then
+		pick = "Skip"
+	end
+	print(`[Day] {round} card: {pick}`)
+	if pick == "Skip" then
+		return
+	elseif round == "Equipment" then
+		run.seller[pick] = (run.seller[pick] or 0) + 1
+	elseif round == "Special" and C.Cards.Event[pick].Forgive then
+		self.Run:Forgive(C.Cards.Event[pick].Forgive)
+	else
+		table.insert(run.cards, pick)
+		if round == "Menu" then
+			run.known[pick] = true
+		end
+	end
 	self.Run:Publish()
 end
 

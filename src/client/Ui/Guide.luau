@@ -177,6 +177,17 @@ function Guide.rub(from: Vector3, to: Vector3)
 	end
 end
 
+--- Round and round: arrows chasing each other on a circle, given as points on it.
+function Guide.round(at: (turn: number) -> Vector3, seconds: number)
+	for i = 1, Look.Arrows do
+		local turn = os.clock() / seconds + i / Look.Arrows
+		local a, b = pixels(at(turn)), pixels(at(turn + 0.02))
+		if a and b then
+			arrow(a, b - a, 0)
+		end
+	end
+end
+
 --- Grab it and flick it up.
 function Guide.flick(at: Vector3)
 	local p = pixels(at)

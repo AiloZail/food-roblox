@@ -126,6 +126,13 @@ return {
 		BasilSquid = "BasilDish", -- a side dish, no rice on it (models/basildish.py)
 		SteamedRice = "RicePlate",
 		TomYumGoong = "TomYumDish",
+		-- after the meal (Core.Plates.dirty): carried and left on tables like a dish, each with what its dish leaves
+		DirtyGrilledShrimp = "LeftPrawn",
+		DirtySaltCrustedSeaBass = "LeftFish",
+		DirtyBasilSquid = "LeftSquid",
+		DirtySteamedRice = "LeftRice",
+		DirtyTomYumGoong = "LeftTomYum",
+		CleanPlate = "PlateClean", -- on the shelf
 	} :: { [string]: string },
 	Glow = {
 		Color = rgb(255, 255, 255),
@@ -156,9 +163,6 @@ return {
 		ChalkDepth = 0.6, -- stand block depth / 2
 		Stall = Vector2.new(3.2, 2.6), -- width, height: market and morning shop, on the ground in front of the box
 		StallFront = 2.2, -- foot this far in front of the box centre
-		Kitchen = Vector2.new(2.6, 1.9), -- on top of grills and fridge crates (3.5 studs apart)
-		KitchenBack = 0.8, -- foot this far behind the top centre, away from the cook
-		FridgeBackRowStand = 2.4, -- back-row crates lift their board over the front row's
 		-- hand-drawn look on chalkboards (user: "too straight, too tidy"): random ranges, degrees or fractions
 		ChalkJitter = {
 			Card = 6, -- whole drawing tilt
@@ -173,26 +177,9 @@ return {
 		},
 		SmudgeTransparency = 0.15, -- eraser smears over a chalkboard face (chalk_smudge.png)
 		ChalkBlack = Color3.fromRGB(34, 36, 38), -- the kitchen menu board (user 2026-12-11)
-		-- paper notes taped over the menu board's chalk (user 2026-12-11): board-centre offset x, y (studs; +x is the
-		-- viewer's left, the board faces -Z), tilt deg,
-		-- the ingredient picture on it; they sit over corner doodles like notes stuck up later
-		MenuPapers = {
-			-- small sticky notes (user: "small, like notes"), each its own colour
-			{ x = 3.85, y = 2.05, tilt = 8, item = "Chili", color = Color3.fromRGB(255, 236, 140) },
-			{ x = 3.0, y = 1.75, tilt = -5, item = "Lime", color = Color3.fromRGB(255, 196, 206) },
-			{
-				x = -3.85,
-				y = -1.85,
-				tilt = -7,
-				item = "HolyBasil",
-				color = Color3.fromRGB(190, 230, 255),
-			},
-		},
-		MenuPaperSize = Vector2.new(0.85, 0.85),
-		Tape = Color3.fromRGB(240, 230, 180),
 		-- wall lamp over the menu board: above its top edge, out from the wall, shade tipped back toward the board
 		MenuLamp = {
-			up = 0.6,
+			up = 0.3,
 			out = 1.8,
 			tilt = math.rad(-35),
 			Range = 12,

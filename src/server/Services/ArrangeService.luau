@@ -103,6 +103,7 @@ end
 function ArrangeService:_wanted(): { string }
 	local lv = C.ShopLevels[self.Run.Run.shopLevel] or C.ShopLevels[1]
 	local ids = { "Fridge", "Trash", "LuckyCat", "Board", "PlateStation", "RiceCooker" }
+	table.move({ "Sink", "PlateShelf", "DirtyRack" }, 1, 3, #ids + 1, ids)
 	for i = 1, lv.Tables do
 		table.insert(ids, `Table{i}`)
 	end

@@ -14,6 +14,7 @@ local Icons = require(ReplicatedStorage.Shared.Config.Icons)
 local Names = require(ReplicatedStorage.Shared.Config.Names)
 local Forecast = require(ReplicatedStorage.Shared.Core.Forecast)
 local Huddle = require(ReplicatedStorage.Shared.Core.Huddle)
+local Plates = require(ReplicatedStorage.Shared.Core.Plates)
 local Recipes = require(ReplicatedStorage.Shared.Core.Recipes)
 local Tickets = require(ReplicatedStorage.Shared.Core.Tickets)
 local Wok = require(ReplicatedStorage.Shared.Core.Wok)
@@ -41,7 +42,7 @@ type Group = {
 	dishLabels: { [string]: Configuration }, -- each guest's own menu pictures while waiting for food, by "guest:nth"
 	ticket: Configuration?, -- the table's order ticket in the kitchen (prompt 33), from ordering until all served
 	ticketDishes: { string },
-	food: { Model }, -- what has been served, standing on the table
+	food: { Model }, -- what has been served, standing on the table; each is one plate
 	greet: ProximityPrompt?,
 	model: Model?,
 	guests: { BasePart },
@@ -57,6 +58,7 @@ type Table = {
 	prompt: ProximityPrompt,
 	open: boolean,
 	group: Group?,
+	dirty: { Model }, -- plates the last group left: nobody sits here until they are taken (GDD 6)
 	stools: { Part },
 	stoolModels: { Model }, -- the look of each stool, parented under its box while the table is open
 }
@@ -183,6 +185,7 @@ function CustomerService:KnitStart()
 			part = part,
 			model = model,
 			open = false,
+			dirty = {},
 			stools = {},
 			stoolModels = {},
 		} :: any
@@ -223,6 +226,7 @@ function CustomerService:KnitStart()
 		World.v(L.ForecastBoardSize),
 		Icons.Sign.ChalkBlack
 	)
+	board.CFrame *= CFrame.Angles(0, -math.pi / 2, 0) -- its face (-Z) to the kitchen
 	World.chalkboard(board, Icons.Sign.ChalkBlack) -- GDD 4: tonight's menu on a black chalkboard in the kitchen
 	World.menuDress(board)
 	self.Board = board
@@ -237,7 +241,7 @@ end
 --- walking a group and how big it is. TableCueController reads these for the free-table cue (night-greet step 5).
 function CustomerService:_markTables()
 	for _, t in self.Tables do
-		t.part:SetAttribute("Free", t.open and t.group == nil)
+		t.part:SetAttribute("Free", t.open and t.group == nil and #t.dirty == 0)
 	end
 	for _, p in Players:GetPlayers() do
 		local g = self:_ledBy(p)
@@ -292,6 +296,9 @@ function CustomerService:MakeForecast()
 		C.Recipes,
 		rng
 	) :: any
+	for _, g in groups do
+		Plates.fit(g, self.Kitchen:PlateTotal(), C.Recipes)
+	end
 	if day == C.Critic.Day then
 		local best, bestPrice = menu[1], -1
 		for _, dish in menu do
@@ -325,8 +332,8 @@ function CustomerService:MakeForecast()
 		table.insert(self.BoardRows, h)
 	end
 	self.Run.State:SetAttribute("Forecast", text)
-	self.Run:StartDay(Forecast.customers(groups))
-	print(`[Customers] forecast day {day}: {#groups} groups, quota {self.Run.Run.quota}`)
+	self.Run:StartDay()
+	print(`[Customers] forecast day {day}: {#groups} groups`)
 end
 
 -- service (evening) -------------------------------------------------------------
@@ -479,6 +486,17 @@ function CustomerService:_leave(g: Group, mood: string?)
 	if i then
 		table.remove(self.Active, i)
 	end
+	for _, m in g.food do -- each dish leaves its plate where it stood
+		local dish = Plates.dirty(m:GetAttribute("Dish") :: string)
+		local left = self.Kitchen:DishModel(dish) :: Model
+		left:SetAttribute("Dish", dish)
+		left:ScaleTo(Look.TableFood.DirtyScale)
+		left:PivotTo(m:GetPivot())
+		left.Parent = World.root()
+		table.insert(self.Tables[g.tableIndex :: number].dirty, left)
+		m:Destroy()
+	end
+	table.clear(g.food)
 	if g.tableIndex then
 		self.Tables[g.tableIndex].group = nil
 	end
@@ -493,9 +511,6 @@ function CustomerService:_leave(g: Group, mood: string?)
 		d:Destroy()
 	end
 	table.clear(g.dishLabels)
-	for _, m in g.food do
-		m:Destroy()
-	end
 	if g.greet then
 		g.greet.Enabled = false
 	end
@@ -537,6 +552,50 @@ function CustomerService:_leave(g: Group, mood: string?)
 	if not self._holdPlace then
 		self:_placeLine()
 	end
+	self:_offerTables()
+end
+
+--- Plates on tables: under food, or left behind (KitchenService counts them).
+function CustomerService:PlatesOut(): number
+	local n = 0
+	for _, g in self.Active do
+		n += #g.food
+	end
+	for _, t in self.Tables do
+		n += #t.dirty
+	end
+	return n
+end
+
+--- The last `n` of the plates left on a table, taken off it.
+function CustomerService:_clear(t: Table, n: number)
+	for _ = 1, n do
+		(table.remove(t.dirty) :: Model):Destroy()
+	end
+end
+
+--- The day is over: nothing stays on the tables.
+function CustomerService:ClearDirty()
+	for _, t in self.Tables do
+		self:_clear(t, #t.dirty)
+	end
+	self:_offerTables()
+end
+
+--- A table nobody sits at: its dirty plates to take, or, empty, a seat while someone is leading a group (the callback
+--- checks who).
+function CustomerService:_offerTables()
+	local leading = false
+	for _, g in self.Active do
+		leading = leading or g.leader ~= nil
+	end
+	for _, t in self.Tables do
+		if t.group == nil then
+			local dirty = #t.dirty > 0
+			t.prompt.Enabled = t.open and (dirty or leading)
+			World.setPrompt(t.prompt, if dirty then "Take" else "Seat", "Table")
+		end
+	end
 	self:_markTables()
 end
 
@@ -549,9 +608,7 @@ function CustomerService:_placeLine()
 end
 
 function CustomerService:_walkout(g: Group)
-	local run = self.Run.Run
-	run.walkouts += 1
-	self.Run:AddStars(if g.critic then C.Stars.CriticMissed else C.Stars.Walkout, "walkout")
+	self.Run:Walkout()
 	print(`[Customers] a group of {g.size} walked out at {g.stage}`)
 	self:_leave(g, "Angry")
 end
@@ -562,7 +619,6 @@ function CustomerService:_pay(g: Group)
 	self.Run:Earn(math.floor(g.bill * mul + 0.5))
 	if g.critic then
 		self.Run.Run.criticServed = true
-		self.Run:AddStars(C.Stars.CriticServed, "critic served")
 	end
 	self:_leave(g)
 end
@@ -722,7 +778,7 @@ function CustomerService:_seatAt(p: Player, i: number, t: Table)
 		World.toast(p, "Wait", "Guest")
 		return
 	end
-	if not t.open or t.group then
+	if not t.open or t.group or #t.dirty > 0 then
 		return
 	end
 	-- the bar the group showed while following: the table's bar refills from it once everyone sits (night-greet
@@ -768,6 +824,7 @@ function CustomerService:_setDown(g: Group, t: Table, k: number, dish: string)
 			* CFrame.new(corner[1] * x, F.Y, corner[2] * F.Z)
 			* CFrame.Angles(0, math.rad(F.Turn[dish] or 0), 0)
 	)
+	m:SetAttribute("Dish", dish)
 	m:SetAttribute("Size", m:GetExtentsSize())
 	CollectionService:AddTag(m, "TableFood") -- TableCueController takes the empty setting under it away
 	m.Parent = World.root()
@@ -776,6 +833,15 @@ end
 
 function CustomerService:_useTable(p: Player, t: Table)
 	local g = t.group
+	if not g and #t.dirty > 0 then
+		local list = {}
+		for _, m in t.dirty do
+			table.insert(list, m:GetAttribute("Dish"))
+		end
+		self:_clear(t, self.Kitchen:TakeDirty(p, list))
+		self:_offerTables()
+		return
+	end
 	if not g then
 		self:_seatAt(p, table.find(self.Tables, t) :: number, t)
 		return
@@ -800,7 +866,7 @@ function CustomerService:_useTable(p: Player, t: Table)
 			return
 		end
 		if not wanted then
-			self.Run:AddStars(C.Stars.WrongDish, "wrong dish")
+			g.patience -= g.patienceMax * C.Customers.WrongDish
 			World.toast(p, "No", dish)
 			return
 		end
@@ -816,22 +882,14 @@ function CustomerService:_useTable(p: Player, t: Table)
 		-- food lost out of the wok (kitchen-steps ✅): paid less, and the guest may mind
 		local price = Wok.pay(C.Recipes[dish].Price, lost)
 		if Wok.upset(lost, math.random()) then
-			self.Run:AddStars(C.Stars.Spilled, "short plate")
+			g.patience -= g.patienceMax * C.Customers.ShortPlate
 			World.toast(p, "No", dish)
 		end
 		g.bill += price + Forecast.tip(price, left, C.Customers.MaxTipFraction) * self.Run:CardMul(
 			"TipMul"
 		)
-		if not C.Recipes[dish].Side then -- the quota counts guests, not their rice
+		if not C.Recipes[dish].Side then -- guests, not their rice
 			self.Run.Run.served += 1
-		end
-		local reviewer = self.Run:CardSum("FastServeStars")
-		if reviewer ~= 0 then
-			if left >= C.Tuning.FastServePatienceFraction then
-				self.Run:AddStars(reviewer, "fast serve")
-			else
-				self.Run:AddStars(self.Run:CardSum("SlowServeStars"), "slow serve")
-			end
 		end
 		self.Run:Publish()
 		if #g.orders == 0 then
@@ -942,11 +1000,9 @@ function CustomerService:_refreshLabel(g: Group)
 end
 
 function CustomerService:_tick(dt: number)
-	local leading = false
 	for _, g in self.Active do
 		if g.leader then
 			self:_follow(g)
-			leading = leading or g.leader ~= nil
 		end
 	end
 	-- groups that go this tick all go from where they stand: the line moves up once, after the last of them (moved
@@ -981,14 +1037,7 @@ function CustomerService:_tick(dt: number)
 	if #self.Active ~= gone then
 		self:_placeLine()
 	end
-	-- an empty open table offers a seat while someone is leading a group (the callback checks who)
-	for _, t in self.Tables do
-		if t.group == nil then
-			t.prompt.Enabled = leading and t.open
-			World.setPrompt(t.prompt, "Seat", "Table")
-		end
-	end
-	self:_markTables()
+	self:_offerTables()
 end
 
 --- Runs the evening. Yields until every group has arrived and left.

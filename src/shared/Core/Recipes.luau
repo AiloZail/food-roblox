@@ -77,6 +77,44 @@ function Recipes.menu(
 	return out
 end
 
+--- What the market sells: the ingredients of every known recipe and of the sides.
+function Recipes.goods(known: { [string]: boolean }, recipes: any): { [string]: boolean }
+	local out = {}
+	for dish, r in recipes do
+		if known[dish] or r.Side then
+			for _, list in { r.Ingredients, r.Extras or {} } do
+				for _, item in list do
+					out[item] = true
+				end
+			end
+		end
+	end
+	return out
+end
+
+--- The least money that still makes one dish of `menu`, buying only what `stock` lacks. More than the shop has = it
+--- can never earn again, the run is lost (user 2026-12-16 "ให้แพ้ไปเลย").
+function Recipes.cheapest(
+	menu: { string },
+	recipes: any,
+	stock: { [string]: number },
+	price: (string) -> number
+): number
+	local least = math.huge
+	for _, dish in menu do
+		local cost = 0
+		for _, list in { recipes[dish].Ingredients, recipes[dish].Extras or {} } do
+			for _, item in list do -- a dish never takes two of one thing
+				if (stock[item] or 0) <= 0 then
+					cost += price(item)
+				end
+			end
+		end
+		least = math.min(least, cost)
+	end
+	return least
+end
+
 --- The dish the hands are closest to (most of its ingredients held, then fewest missing), and its first missing
 --- ingredient (nil = complete); a tie goes by name. nil when the hands hold nothing for any dish.
 function Recipes.nearest(hand: { string }, needs: { [string]: { string } }): (string?, string?)

@@ -114,10 +114,14 @@ end
 local function step(dt: number)
 	local cam = workspace.CurrentCamera
 	if aimDot then
-		-- the mouse arrow is hidden everywhere: when the mouse is free (the kitchen close-ups) the dot follows it
+		-- the mouse arrow is hidden everywhere: when the mouse is free (the kitchen close-ups, the card screen) the dot follows it
 		-- (user 2026-12-15 "ไม่เห็นมีจุดเลยจุดที่เอาไว้บอกเมาส์อะ")
 		local m = UserInputService:GetMouseLocation() -- screen space, as the dot's gui (IgnoreGuiInset)
-		aimDot.Position = if UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter
+		-- the card screen frees the mouse with a Modal button, which leaves MouseBehavior at LockCenter
+		local gs = ReplicatedStorage:FindFirstChild("GameState")
+		local cards = gs ~= nil and gs:GetAttribute("CardOffer") ~= nil
+		aimDot.Position = if not cards
+				and UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter
 			then UDim2.fromScale(0.5, 0.5)
 			else UDim2.fromOffset(m.X, m.Y)
 	end

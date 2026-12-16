@@ -1,6 +1,6 @@
 --!strict
--- MarketService - the market stall (every ingredient) and the morning shop catalogue
--- (appliances, dive upgrades, shop level). Every purchase is checked against money
+-- MarketService - the market stall (the ingredients of every known recipe) and the equipment stall
+-- (what the seller brought today, GDD 9). Every purchase is checked against money
 -- and phase on the server; the prompts are only the request.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,12 +9,14 @@ local Knit = require(ReplicatedStorage.Packages.Knit)
 local C = require(ReplicatedStorage.Shared.Config.GameConfig)
 local L = require(ReplicatedStorage.Shared.Config.Layout)
 local Economy = require(ReplicatedStorage.Shared.Core.Economy)
+local Cards = require(ReplicatedStorage.Shared.Core.Cards)
+local Recipes = require(ReplicatedStorage.Shared.Core.Recipes)
 local World = require(script.Parent.Parent.Lib.World)
 local Icons = require(ReplicatedStorage.Shared.Config.Icons)
 
 local MarketService = Knit.CreateService({ Name = "MarketService" })
 
-type Offer = { key: string, tiers: { number }, prompt: ProximityPrompt, sign: Configuration }
+type Offer = { part: BasePart, prompt: ProximityPrompt, sign: Configuration }
 
 function MarketService:KnitStart()
 	self.Run = Knit.GetService("RunStateService")
@@ -30,14 +32,11 @@ function MarketService:KnitStart()
 	self:_refresh()
 end
 
-function MarketService:_price(base: number): number
-	return math.ceil(base * self.Run:CardMul("MarketPriceMul"))
-end
-
 function MarketService:_buildMarket()
 	local m = L.Market
 	local i = 0
-	self.MarketPrompts = {}
+	self.MarketPrompts = {} :: { [string]: ProximityPrompt }
+	self.MarketParts = {} :: { [string]: BasePart }
 	self.MarketSigns = {} :: { [string]: Configuration }
 	local items = {}
 	for item in C.Market do
@@ -45,13 +44,13 @@ function MarketService:_buildMarket()
 	end
 	table.sort(items)
 	for _, item in items do
-		local price = C.Market[item]
 		local part = World.part(
 			`Market_{item}`,
 			Vector3.new(m.x, m.y, m.z0 + i * m.dz),
 			Vector3.new(3, 3, 3),
 			Color3.fromRGB(250, 200, 90)
 		)
+		self.MarketParts[item] = part
 		local S = Icons.Sign -- the chalkboard stands in front of the box, facing +X, the road
 		self.MarketSigns[item] = World.chalk(part, Vector3.new(S.StallFront, -1.5, 0), 0, S.Stall)
 		self.MarketPrompts[item] = World.prompt(part, "Buy", item, function(p)
@@ -59,7 +58,7 @@ function MarketService:_buildMarket()
 				World.toast(p, "No", item)
 				return
 			end
-			local cost = self:_price(price)
+			local cost = self.Run:MarketPrice(item)
 			if not self.Run:Spend(cost) then
 				World.toast(p, "No", "Coin")
 				return
@@ -75,55 +74,55 @@ function MarketService:_buildMarket()
 end
 
 function MarketService:_buildShop()
-	local keys = {}
-	for k, v in C.Shop.Appliances do
-		table.insert(keys, { k, v.Tiers })
-	end
-	for k, v in if C.Phases.DiveSeconds > 0 then C.Shop.DiveUpgrades else {} do
-		table.insert(keys, { k, v.Tiers })
-	end
-	table.sort(keys, function(a, b)
-		return a[1] < b[1]
-	end)
-	table.insert(keys, { "ShopLevel", C.Shop.ShopLevelCost })
 	local s = L.ShopRow
-	for i, kt in keys do
-		local key, tiers = kt[1], kt[2]
+	for i = 1, C.Shop.StallSlots do
 		local part = World.part(
-			`Shop_{key}`,
+			`Shop_{i}`,
 			Vector3.new(s.x0 + (i - 1) * s.dx, s.y, s.z),
 			Vector3.new(3, 3, 3),
 			Color3.fromRGB(120, 200, 230)
 		)
 		-- faces +Z, where players walk up from the restaurant
-		local offer: Offer = {
-			key = key,
-			tiers = tiers,
-			sign = World.chalk(
-				part,
-				Vector3.new(0, -1.5, Icons.Sign.StallFront),
-				-math.pi / 2,
-				Icons.Sign.Stall
-			),
-		} :: any
-		offer.prompt = World.prompt(part, "Buy", key, function(p)
-			self:_buy(p, offer)
-		end)
-		table.insert(self.Offers, offer)
+		local foot = Vector3.new(0, -1.5, Icons.Sign.StallFront)
+		self.Offers[i] = {
+			part = part,
+			sign = World.chalk(part, foot, -math.pi / 2, Icons.Sign.Stall),
+			prompt = World.prompt(part, "Buy", nil, function(p)
+				self:_buy(p, self.Run.Run.stall[i])
+			end),
+		}
 	end
 end
 
---- Tier owned for a catalogue key. Shop level counts from 1, so level 1 = tier 1 owned.
-function MarketService:_owned(key: string): number
-	return if key == "ShopLevel" then self.Run.Run.shopLevel else self.Run:Tier(key)
+--- The price of the next tier of a piece of equipment, nil when there is none. Shop level counts from 1 = the first tier owned.
+function MarketService:NextCost(key: string): number?
+	if key == "ShopLevel" then
+		return Economy.nextCost(C.Shop.ShopLevelCost, self.Run.Run.shopLevel)
+	end
+	return Economy.nextCost((C.Shop.Appliances :: any)[key].Tiers, self.Run:Tier(key))
 end
 
-function MarketService:_buy(p: Player, offer: Offer)
-	if self.Day.Phase ~= "Morning" then
-		World.toast(p, "No", offer.key)
+--- A new morning: the seller brings other things (GDD 9).
+function MarketService:Restock()
+	local run = self.Run.Run
+	local picked = table.clone(run.seller)
+	picked.PlateSet = math.max(picked.PlateSet or 0, 1) -- plates are always worth bringing
+	local pool = Cards.seller(picked, run.known, C.Recipes, function(key)
+		return self:NextCost(key) ~= nil
+	end)
+	run.stall = Cards.draw(pool, C.Shop.StallSlots, World.rng())
+	self:_refresh()
+end
+
+function MarketService:_buy(p: Player, key: string?)
+	if not key then
 		return
 	end
-	local cost = Economy.nextCost(offer.tiers, self:_owned(offer.key))
+	if self.Day.Phase ~= "Morning" then
+		World.toast(p, "No", key)
+		return
+	end
+	local cost = self:NextCost(key)
 	if cost == nil then
 		return
 	end
@@ -131,12 +130,12 @@ function MarketService:_buy(p: Player, offer: Offer)
 		World.toast(p, "No", "Coin")
 		return
 	end
-	if offer.key == "ShopLevel" then
+	if key == "ShopLevel" then
 		self.Run.Run.shopLevel += 1
 	else
-		self.Run.Run.owned[offer.key] = self:_owned(offer.key) + 1
+		self.Run.Run.owned[key] = self.Run:Tier(key) + 1
 	end
-	print(`[Shop] {p.Name} bought {offer.key} for {cost}`)
+	print(`[Shop] {p.Name} bought {key} for {cost}`)
 	self.Run:Publish()
 	self.Kitchen:RefreshStations()
 	self.Customers:RefreshTables()
@@ -144,16 +143,21 @@ end
 
 function MarketService:_refresh()
 	local morning = self.Day.Phase == "Morning"
-	for _, o in self.Offers do
-		local cost = Economy.nextCost(o.tiers, self:_owned(o.key))
-		World.setPrompt(o.prompt, "Buy", o.key, cost)
-		World.setLabel(o.sign, nil, o.key, cost)
+	for i, o in self.Offers do
+		local key = self.Run.Run.stall[i]
+		local cost = if key then self:NextCost(key) else nil
+		World.show(o.part, cost ~= nil)
+		World.setPrompt(o.prompt, "Buy", key, cost)
+		World.setLabel(o.sign, nil, key, cost)
 		o.prompt.Enabled = morning and cost ~= nil
 	end
+	local goods = Recipes.goods(self.Run.Run.known, C.Recipes)
 	for item, prompt in self.MarketPrompts do
-		prompt.Enabled = morning
-		World.setPrompt(prompt, "Buy", item, self:_price(C.Market[item]))
-		World.setLabel(self.MarketSigns[item], nil, item, self:_price(C.Market[item]))
+		local sold = goods[item] == true
+		World.show(self.MarketParts[item], sold)
+		prompt.Enabled = morning and sold
+		World.setPrompt(prompt, "Buy", item, self.Run:MarketPrice(item))
+		World.setLabel(self.MarketSigns[item], nil, item, self.Run:MarketPrice(item))
 	end
 end
 

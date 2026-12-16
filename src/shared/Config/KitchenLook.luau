@@ -695,6 +695,50 @@ local KitchenLook = {
 		ZoomBack = 2.9,
 		ZoomLook = Vector3.new(0.1, 0.3, 0.2),
 	},
+	-- washing up (Ui/WashGame), on the sink's counter: round and round with the sponge, foam grows where it went
+	-- (design/refs/kitchen/wash-ABC.webp, the owner picked row A)
+	Wash = {
+		PlateAt = CFrame.new(-0.8, 0.95, 0.25) * CFrame.Angles(0.3, 0, 0),
+		Reach = 1, -- studs round the plate's middle that count
+		Plate = 0.15, -- the plate's top over its middle
+		SpongeScale = 0.8,
+		Sponge = 0.42, -- how near the sponge's middle foams
+		SpongeAt = Vector3.new(1.25, 0, 0.35), -- waiting beside the plate, on it
+		Spots = { 1, 7, 15 }, -- foam: how many on each ring from the middle out
+		Rings = { 0, 0.32, 0.64 },
+		Foam = { 0.28, 0.44 }, -- studs across, smallest and biggest
+		FoamColors = { Color3.fromRGB(255, 255, 255), Color3.fromRGB(226, 240, 250) },
+		Done = 0.9, -- of the foam out: clean
+		GrowSeconds = 0.18,
+		RinseSeconds = 0.35, -- the foam goes, the clean plate is under it
+		ShowSeconds = 0.55, -- it glints
+		Glint = {
+			Size = 0.34,
+			At = { Vector2.new(-0.55, -0.5), Vector2.new(0.6, -0.3), Vector2.new(0.3, 0.5) },
+		},
+		Circle = { R = 0.5, Seconds = 1.6 }, -- the guide's arrows go round this
+		ZoomUp = 4.2,
+		ZoomBack = 3.4,
+		ZoomLook = Vector3.new(-0.4, 0.8, 0.2),
+	},
+	-- plates on the shelf and in the basin (models/washkit.py), from the furniture's foot
+	PlatePile = {
+		Thick = 0.15,
+		Columns = { -- one set each
+			Vector3.new(-0.8, 2.32, 0),
+			Vector3.new(0.8, 2.32, 0),
+			Vector3.new(-0.8, 0.72, 0),
+			Vector3.new(0.8, 0.72, 0),
+		},
+		DirtyScale = 0.75, -- as on the tables
+		Basin = {
+			CFrame.new(0, 2.3, 0) * CFrame.Angles(0.1, 0.4, 0),
+			CFrame.new(-0.15, 2.48, 0.1) * CFrame.Angles(-0.12, 2, 0.16),
+			CFrame.new(0.2, 2.68, -0.05) * CFrame.Angles(0.1, 3.6, -0.2),
+			CFrame.new(-0.1, 2.9, 0.05) * CFrame.Angles(0.22, 5, 0.1),
+			CFrame.new(0.1, 3.1, 0) * CFrame.Angles(-0.14, 0.9, -0.1),
+		},
+	},
 }
 
 return KitchenLook

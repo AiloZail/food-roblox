@@ -392,6 +392,7 @@ return {
 			TomYumGoong = 0.65,
 			SteamedRice = 0.48,
 		},
+		DirtyScale = 0.75, -- a plate left behind, as the empty setting's (PlateRound above)
 		Turn = { SaltCrustedSeaBass = 90 }, -- degrees: the long plate lies along the table
 	},
 	-- a new group joins the queue (night-greet step 2, user 2026-12-13 "เอานี่แหละ"): the counter bell on the host

@@ -22,7 +22,7 @@ ITEMS = {
     "HolyBasil": "BasilBunch", "Chili": "ChiliPile", "Lime": "Limes", "Rice": "RiceSack", "Salt": "SaltJar",
     "GrilledShrimp": "GrilledPrawns", "SaltCrustedSeaBass": "SaltFish", "BasilSquid": "BasilDish", "SteamedRice": "RicePlate", "RiceCooker": "RiceCooker",
     "CharcoalGrill": "Grill", "Wok": "WokStove", "WokBurner": "WokStove", "CharcoalGrillExtra": "LongGrill",
-    "RiceCookerBig": "BigRiceCooker", "Tray": "Trays", "DoorBell": "CounterBell", "SharpKnife": "ChefKnife",
+    "RiceCookerBig": "BigRiceCooker", "Tray": "Trays", "PlateSet": "PlateStack", "DoorBell": "CounterBell", "SharpKnife": "ChefKnife",
     "FridgeByStove": "SideFridge", "OxygenTank": "ScubaTank", "Bag": "CatchBag", "BoatHold": "LongtailBoat",
     "Fins": "Fins", "ShopLevel": "Shop5FullK",
     "Garlic": "GarlicPile", "Lemongrass": "IconLemongrass", "Mushroom": "IconMushroom", "Milk": "IconMilk", "Paste": "IconPaste",

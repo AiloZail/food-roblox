@@ -1,14 +1,13 @@
 --!strict
 -- InteractController - input only. World actions are ProximityPrompts handled on
--- the server; this controller owns the two choices that need buttons: the card
--- offer and the franchise offer. It sends requests; the server validates them.
+-- the server; this controller owns the one choice that needs buttons: the
+-- franchise offer. It sends requests; the server validates them.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Knit = require(ReplicatedStorage.Packages.Knit)
 local Net = require(ReplicatedStorage.Shared.Net)
-local Names = require(ReplicatedStorage.Shared.Config.Names)
 
 local InteractController = Knit.CreateController({ Name = "InteractController" })
 
@@ -41,8 +40,8 @@ function InteractController:KnitStart()
 		task.spawn(noJump, player.Character)
 	end
 	local gs = ReplicatedStorage:WaitForChild("GameState", 20) :: Folder?
-	local choose, franchise = Net.client("ChooseCard"), Net.client("Franchise")
-	if not gs or not choose or not franchise then
+	local franchise = Net.client("Franchise")
+	if not gs or not franchise then
 		return -- fail inert: the server picks the default after its timeout
 	end
 	local gui = Instance.new("ScreenGui")
@@ -74,21 +73,7 @@ function InteractController:KnitStart()
 
 	local function refresh()
 		clear()
-		local offer = gs:GetAttribute("CardOffer")
-		if type(offer) == "string" and offer ~= "" then
-			title.Text = "🃏 เลือกการ์ด 1 ใบ"
-			for i, name in string.split(offer, ",") do
-				button(
-					panel,
-					Names[name] or name,
-					UDim2.fromOffset((i - 1) * 230 + 5, 40),
-					function()
-						choose:FireServer(name)
-					end
-				)
-			end
-			panel.Visible = true
-		elseif gs:GetAttribute("FranchiseOffer") then
+		if gs:GetAttribute("FranchiseOffer") then
 			title.Text =
 				"รอดครบแล้ว! เปิดสาขาใหม่ไหม?"
 			button(
@@ -107,7 +92,6 @@ function InteractController:KnitStart()
 			panel.Visible = false
 		end
 	end
-	gs:GetAttributeChangedSignal("CardOffer"):Connect(refresh)
 	gs:GetAttributeChangedSignal("FranchiseOffer"):Connect(refresh)
 	refresh()
 end

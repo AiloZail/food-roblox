@@ -83,7 +83,7 @@ return {
 
 	["a quarter turn swaps width and depth"] = function()
 		local x0, z0, x1, z1 = Arrange.rect(spec, item("Board", 0, 0, 1))
-		assert(x1 - x0 == 4 and z1 - z0 == 7)
+		assert(x1 - x0 == 4 and z1 - z0 == 8)
 	end,
 
 	["the walk route goes round a table, never through it"] = function()

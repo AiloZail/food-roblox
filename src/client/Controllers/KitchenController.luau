@@ -42,6 +42,7 @@ local PourGame = require(script.Parent.Parent.Ui.PourGame)
 local PrawnGame = require(script.Parent.Parent.Ui.PrawnGame)
 local RiceGame = require(script.Parent.Parent.Ui.RiceGame)
 local SquidGame = require(script.Parent.Parent.Ui.SquidGame)
+local WashGame = require(script.Parent.Parent.Ui.WashGame)
 local WokGame = require(script.Parent.Parent.Ui.WokGame)
 
 local KitchenController = Knit.CreateController({ Name = "KitchenController" })
@@ -77,6 +78,7 @@ local STATIONS: { [string]: any } = {
 	Pot = { mod = PotGame, look = Look.TomYum.Pot, tag = "PotSlot" },
 	Plate = { mod = PourGame, look = Look.Basil.Pour },
 	Rice = { mod = RiceGame, look = Look.Rice },
+	Wash = { mod = WashGame, look = Look.Wash },
 }
 
 -- distance along a ray to a box, or nil (the skewer's parts are CanQuery off, so no Raycast)
@@ -187,7 +189,6 @@ function KitchenController:KnitStart()
 	local press: Vector2? = nil
 	local shelves: FridgeShelves.Shelves? = nil
 	local board: Play? = nil -- the board close-up's game
-	local sign: Instance? = nil -- the grill's chalkboard, taken away on this client while zoomed: it hid the food
 	local zoomCF = CFrame.identity -- held every frame: the camera scripts move a Scriptable camera once on a mode change
 	local stockConn: RBXScriptConnection? = nil
 	local remote = Net.client("Kitchen")
@@ -228,13 +229,8 @@ function KitchenController:KnitStart()
 		if board and board.look and not STATIONS[board.kind].tag then
 			board.mod.destroy(board.game)
 		end
-		local zoomed = zoom
 		zoom, press, board = nil, nil, nil
 		glow.Enabled = false
-		if sign then
-			sign.Parent = zoomed
-			sign = nil
-		end
 		if shelves then
 			FridgeShelves.close(shelves)
 			shelves = nil
@@ -316,10 +312,6 @@ function KitchenController:KnitStart()
 			top.Position + away * 0.3 - Vector3.yAxis * 0.2
 		)
 		cam.CFrame = zoomCF
-		sign = slot:FindFirstChild("Sign")
-		if sign then
-			sign.Parent = nil
-		end
 		if slot:GetAttribute("Zoom") == "Board" then -- played from the cook's side
 			local old = boards[slot]
 			-- a half salted fish stays as it was left, unless the cook now stands on the other side
@@ -489,6 +481,7 @@ function KitchenController:KnitStart()
 					or (board.kind == "Pot" and carry == nil and not zoom:GetAttribute("PotStep"))
 					or (board.kind == "Pot" and PotGame.fetch(board.game))
 					or (board.kind == "Plate" and carry ~= "BasilPan") -- poured
+					or (board.kind == "Wash" and zoom:GetAttribute("Dirty") == nil)
 					or (board.kind == "Rice" and player:GetAttribute("Holding") ~= holding) -- scooped
 				elseif shelves then type(full) == "number"
 					and full >= GameConfig.Tuning.HandCapacity

@@ -13,12 +13,14 @@ local Names = require(ReplicatedStorage.Shared.Config.Names)
 local Grill = require(ReplicatedStorage.Shared.Core.Grill)
 local Recipes = require(ReplicatedStorage.Shared.Core.Recipes)
 local Rack = require(ReplicatedStorage.Shared.Core.Rack)
+local Plates = require(ReplicatedStorage.Shared.Core.Plates)
 local Pot = require(ReplicatedStorage.Shared.Core.Pot)
 local Store = require(ReplicatedStorage.Shared.Core.Store)
 local Wok = require(ReplicatedStorage.Shared.Core.Wok)
 local Net = require(ReplicatedStorage.Shared.Net)
 local World = require(script.Parent.Parent.Lib.World)
 local Icons = require(ReplicatedStorage.Shared.Config.Icons)
+local Look = require(ReplicatedStorage.Shared.Config.KitchenLook)
 local Models = ReplicatedStorage.Shared.Models
 local ModelBuild = require(Models.ModelBuild) :: any
 
@@ -42,7 +44,6 @@ type Slot = {
 	part: Part,
 	model: Model?, -- the real station model (Layout.Shop.Bodies); the part is then its invisible box
 	prompt: ProximityPrompt,
-	label: Configuration,
 	enabled: boolean,
 	skewer: Skewer?, -- the food on this grill slot (design/kitchen-port.md)
 	pan: Wok.Pan?, -- the wok: what is in it (nil = empty), and since when it was last tossed (os.clock)
@@ -60,6 +61,7 @@ type Skewer = {
 	items: { string }?,
 	pan: Wok.Pan?,
 }
+-- a plate in the hands: with food on it, or dirty (Core.Plates); both may share the tray
 type Plate = { dish: string, lost: number } -- lost: share of the food that flew out of the wok (paid less)
 -- a counter the player arranges, with its model on top (Board, PlateStation)
 type Counter = {
@@ -68,6 +70,8 @@ type Counter = {
 	prompt: ProximityPrompt,
 	model: Model,
 	food: string?, -- the board: what lies on it (KINDS)
+	pile: Model?, -- the clean shelf and the dirty rack: their plates, and what is drawn now
+	piled: string?,
 }
 type Pass = { part: Part, prompt: ProximityPrompt, plate: Plate?, model: Model?, shown: string? }
 
@@ -143,9 +147,8 @@ for kind, k in KINDS do
 	NEEDS[kind] = k.needs
 end
 local RICE = "SteamedRice"
+local NO_PLATES = "PlateSet" -- the picture on the toast when the clean ones are out
 local PLATE_PICTURE = KINDS.Skewer.dish -- what the plate counter's prompt shows
-local SIGN = Icons.Sign
-local FACE = -math.pi / 2 -- signs in the kitchen face +Z, toward the kitchen door
 
 local function near(p: Player, part: BasePart): boolean
 	local root = World.rootPart(p)
@@ -158,6 +161,16 @@ local function dishes(plates: { Plate }): { string }
 		table.insert(out, plate.dish)
 	end
 	return out
+end
+
+-- where the first plate with food on it is
+local function firstFood(plates: { Plate }): number?
+	for i, plate in plates do
+		if not Plates.isDirty(plate.dish) then
+			return i
+		end
+	end
+	return nil
 end
 
 local function nameList(list: { string }): string
@@ -176,6 +189,7 @@ function KitchenService:KnitInit()
 	self.Skewers = {} :: { [Player]: Skewer } -- what is being cooked, in the hands
 	self.DishModels = {} :: { [string]: Model } -- built once, cloned onto the hatch and the tables
 	self.Counters = {} :: { [string]: Counter }
+	self.Pile = {} :: { string } -- dirty plates put down to be washed, the last on top
 	Players.PlayerRemoving:Connect(function(p)
 		self:_drop(p)
 		self.Hand[p], self.Plates[p] = nil, nil
@@ -186,6 +200,7 @@ function KitchenService:KnitStart()
 	self.Run = Knit.GetService("RunStateService")
 	self.Arrange = Knit.GetService("ArrangeService")
 	self.Store = Knit.GetService("StoreService")
+	self.Customers = Knit.GetService("CustomerService")
 	self:_buildFridge()
 	self:_buildStations()
 	self:_buildCounters()
@@ -201,6 +216,8 @@ function KitchenService:KnitStart()
 				self:_pour(p)
 			elseif action == "Take" and part == c.RiceCooker.part then
 				self:_riceTake(p)
+			elseif action == "Take" and part == c.Sink.part then -- one plate rubbed clean
+				self:_washed(p)
 			elseif wok and part == wok.part and type(action) == "string" then
 				self:_wokAction(p, wok, action, speed)
 			elseif pot and part == pot.part and type(action) == "string" then
@@ -297,7 +314,7 @@ function KitchenService:_publishHeld(p: Player)
 	p:SetAttribute("HandCount", if #hand > 0 then #hand else nil) -- the fridge close-up closes when the hands are full
 	p:SetAttribute("Hand", if #hand > 0 then table.concat(hand, ",") else nil)
 	p:SetAttribute("Plates", if #plates > 0 then table.concat(dishes(plates), ",") else nil)
-	if #plates == 0 then
+	if not firstFood(plates) then
 		p:SetAttribute("Fresh", nil)
 	end
 	if held then
@@ -321,10 +338,10 @@ end
 --- Serve: take the first plate the group wants. Returns (dish, wasWanted, share of it lost) or nil if no plates.
 function KitchenService:TakePlateFor(p: Player, wanted: { string }): (string?, boolean, number)
 	local plates = self:Plates_(p)
-	if #plates == 0 then
+	local at = firstFood(plates)
+	if not at then
 		return nil, false, 0
 	end
-	local at = 1
 	for i, plate in plates do
 		if table.find(wanted, plate.dish) then
 			at = i
@@ -346,7 +363,9 @@ function KitchenService:ReadyDishes(): { string }
 	end
 	for _, plates in self.Plates do
 		for _, plate in plates do
-			table.insert(out, plate.dish)
+			if not Plates.isDirty(plate.dish) then
+				table.insert(out, plate.dish)
+			end
 		end
 	end
 	local skewers = {}
@@ -398,6 +417,137 @@ function KitchenService:ClearAll()
 		s.plate = nil
 	end
 	self:_refreshPass()
+	self.Pile = {} -- washed up overnight (draft)
+	self.Customers:ClearDirty()
+	self:_refreshPlates()
+end
+
+-- plates (Core.Plates, GDD 6) ------------------------------------------------
+
+function KitchenService:PlateTotal(): number
+	return Plates.total(self.Run:Tier("PlateSet"), C.Plates.PerSet)
+end
+
+--- Clean plates on the shelf: all that are nowhere else.
+function KitchenService:CleanPlates(): number
+	local out = #self.Pile + self.Customers:PlatesOut()
+	for _, s in self.Pass do
+		out += if s.plate then 1 else 0
+	end
+	for _, plates in self.Plates do
+		out += #plates
+	end
+	return Plates.clean(self:PlateTotal(), out)
+end
+
+--- Is there a clean plate to serve on? Says so when there is none.
+function KitchenService:_plateFor(p: Player): boolean
+	if self:CleanPlates() > 0 then
+		return true
+	end
+	World.toast(p, "No", NO_PLATES)
+	return false
+end
+
+--- Dirty plates into the hands, from the end of `list`, as many as the tray still holds. Returns how many.
+function KitchenService:TakeDirty(p: Player, list: { string }): number
+	local plates = self:Plates_(p)
+	local n = math.min(#list, self:PlateCapacity() - #plates)
+	if n <= 0 or (#plates == 0 and not self:FreeHands(p)) then
+		World.toast(p, "No", "Tray")
+		return 0
+	end
+	for i = #list, #list - n + 1, -1 do
+		table.insert(plates, { dish = list[i], lost = 0 })
+	end
+	self:_publishHeld(p)
+	self:_refreshPlates()
+	return n
+end
+
+--- The dirty plates in the hands onto the pile to be washed; food stays on the tray.
+function KitchenService:_dropDirty(p: Player): boolean
+	local plates = self:Plates_(p)
+	local before = #self.Pile
+	for i = #plates, 1, -1 do
+		if Plates.isDirty(plates[i].dish) then
+			table.insert(self.Pile, (table.remove(plates, i) :: Plate).dish)
+		end
+	end
+	if #self.Pile == before then
+		return false
+	end
+	self:_publishHeld(p)
+	self:_refreshPlates()
+	return true
+end
+
+--- The sink takes what the hands bring and washes the whole pile, plate by plate, in its close-up (Ui/WashGame). Food in
+--- the hands does not matter: with every plate dirty, a cook holding cooked food could do nothing else.
+function KitchenService:_useSink(p: Player, c: Counter)
+	self:_dropDirty(p)
+	if #self.Pile > 0 then
+		self.Zoom:FireClient(p, c.part)
+	else
+		World.toast(p, "No", NO_PLATES)
+	end
+end
+
+-- shortcut: the client says when a plate is clean, as in the other close-ups; a cheat could only wash faster
+function KitchenService:_washed(p: Player)
+	if #self.Pile > 0 and near(p, self.Counters.Sink.part) then
+		table.remove(self.Pile)
+		self:_refreshPlates()
+	end
+end
+
+--- The plates on the shelf and in the basin, and for the clients how many are clean and what waits at the sink (the last
+--- one is next; nil = none).
+function KitchenService:_refreshPlates()
+	local P = Look.PlatePile
+	local clean = self:CleanPlates()
+	local waiting = table.concat(self.Pile, ",")
+	local shelf, rack = {}, {}
+	for i = 0, clean - 1 do
+		local col = P.Columns[math.min(i // C.Plates.PerSet + 1, #P.Columns)]
+		table.insert(shelf, {
+			dish = "CleanPlate",
+			at = CFrame.new(col) * CFrame.new(0, i % C.Plates.PerSet * P.Thick, 0),
+		})
+	end
+	-- shortcut: the basin shows the last few put in; more than that only wait their turn
+	for i, at in P.Basin do
+		local dish = self.Pile[math.max(0, #self.Pile - #P.Basin) + i]
+		if dish then
+			table.insert(rack, { dish = dish, at = at, scale = P.DirtyScale })
+		end
+	end
+	for id, now in
+		{
+			PlateShelf = { key = tostring(clean), plates = shelf },
+			DirtyRack = { key = waiting, plates = rack },
+		}
+	do
+		local c = self.Counters[id]
+		if c.piled == now.key then
+			continue
+		end
+		c.piled = now.key
+		if c.pile then
+			c.pile:Destroy()
+		end
+		local pile = Instance.new("Model")
+		for _, plate in now.plates do
+			local m = self:DishModel(plate.dish) :: Model
+			m:ScaleTo(plate.scale or 1)
+			m:PivotTo(c.model:GetPivot() * plate.at)
+			m.Parent = pile
+		end
+		pile.Parent = c.model
+		c.pile = pile
+	end
+	self.Counters.PlateShelf.part:SetAttribute("Clean", clean)
+	self.Counters.Sink.part:SetAttribute("Dirty", if #self.Pile > 0 then waiting else nil)
 end
 
 -- fridge --------------------------------------------------------------------
@@ -435,7 +585,10 @@ end
 function KitchenService:_useTrash(p: Player)
 	self:_drop(p)
 	self.Store:PutBack(p) -- the basket is never thrown away
-	self.Hand[p], self.Plates[p] = {}, {}
+	self.Hand[p] = {}
+	for _, plate in self:Plates_(p) do -- only the food goes
+		plate.dish, plate.lost = Plates.dirty(plate.dish), 0
+	end
 	self:_publishHeld(p)
 end
 
@@ -475,20 +628,13 @@ end
 function KitchenService:_newSlot(station: string, id: string, color: Color3, idx: number)
 	local part = World.part(`{station}_{idx}`, Vector3.zero, Vector3.one * BOX, color)
 	mark(part, id)
+	part:SetAttribute("NoTag", true) -- no picture on it (user 2026-12-16): its look waits for a new design
 	local model = dress(part, station, id)
-	-- the wok's knobs face the room (Layout rot 2), so its far side is +Z
-	local back = if station == "CharcoalGrill" then -1 else 1
 	local slot: Slot = {
 		station = station,
 		id = id,
 		part = part,
 		model = model,
-		label = World.chalk(
-			part,
-			Vector3.new(0, part.Size.Y / 2, SIGN.KitchenBack * back),
-			FACE * -back,
-			SIGN.Kitchen
-		),
 		enabled = false,
 	} :: any
 	slot.prompt = World.prompt(part, "Put", station, function(p)
@@ -557,6 +703,9 @@ function KitchenService:_buildCounters()
 			{ "PlateStation", "PlateRoundData" },
 			{ "RiceCooker", "RiceCookerData" },
 			{ "SpiceRack", "SpiceRackData" },
+			{ "Sink", "SinkData" },
+			{ "PlateShelf", "" }, -- stands on the floor, no counter under it
+			{ "DirtyRack", "" },
 		}
 	do
 		local id = spec[1]
@@ -572,15 +721,22 @@ function KitchenService:_buildCounters()
 			part:SetAttribute("Zoom", "Rice")
 		elseif id == "PlateStation" then
 			part:SetAttribute("Zoom", "Plate")
+		elseif id == "Sink" then
+			part:SetAttribute("Zoom", "Wash")
 		end
-		local model =
-			ModelBuild(require(Models.CounterData) :: any, CFrame.new(), "Counter") :: Model
-		local top = ModelBuild(
-			require(Models:FindFirstChild(spec[2]) :: any) :: any,
-			CFrame.new(),
-			id
-		) :: Model
-		top.Parent = model
+		local model: Model, top: Model
+		if spec[2] == "" then
+			model = ModelBuild(
+				require(Models:FindFirstChild(id .. "Data") :: any) :: any,
+				CFrame.new(),
+				"Counter"
+			)
+		else
+			model = ModelBuild(require(Models.CounterData) :: any, CFrame.new(), "Counter")
+			top =
+				ModelBuild(require(Models:FindFirstChild(spec[2]) :: any) :: any, CFrame.new(), id)
+			top.Parent = model
+		end
 		if id == "SpiceRack" then -- the client draws the sauce bottle: it leaves the shelf (Ui/WokGame)
 			CollectionService:AddTag(top, "SpiceRack")
 			for _, b in top:GetChildren() do
@@ -610,7 +766,13 @@ function KitchenService:_buildCounters()
 				self:_useRice(p, c)
 			elseif id == "SpiceRack" then
 				self:_useRack(p, c)
-			else
+			elseif id == "Sink" then
+				self:_useSink(p, c)
+			elseif id == "DirtyRack" then
+				if not self:_dropDirty(p) then
+					World.toast(p, "No", NO_PLATES)
+				end
+			elseif id == "PlateStation" then
 				self:_usePlate(p, c)
 			end
 		end)
@@ -640,6 +802,7 @@ function KitchenService:_refreshCounters()
 	if self.Counters.SpiceRack then
 		World.setPrompt(self.Counters.SpiceRack.prompt, "Take", "Sauce")
 	end
+	self:_refreshPlates()
 end
 
 --- One shrimp from the fridge is one skewer's worth of prawns (C.Grill.SkewerPrawns), a fish goes down with its salt; an
@@ -713,7 +876,9 @@ function KitchenService:_usePlate(p: Player, c: Counter)
 	local kind = KINDS[sk.kind]
 	if sk.pan then
 		if Wok.state(sk.pan, C.Wok) == "done" then
-			self.Zoom:FireClient(p, c.part)
+			if self:_plateFor(p) then
+				self.Zoom:FireClient(p, c.part)
+			end
 		else
 			World.toast(p, "No", "Trash")
 		end
@@ -722,6 +887,9 @@ function KitchenService:_usePlate(p: Player, c: Counter)
 	local st = if kind.cfg then Grill.state(sk.sides, kind.cfg) else "raw"
 	if st ~= "cooked" then
 		World.toast(p, "No", if st == "burnt" then "Trash" else kind.dish)
+		return
+	end
+	if not self:_plateFor(p) then
 		return
 	end
 	self.Skewers[p] = nil
@@ -735,7 +903,7 @@ function KitchenService:_pour(p: Player)
 	if not (sk and sk.pan and near(p, self.Counters.PlateStation.part)) then
 		return
 	end
-	if Wok.state(sk.pan, C.Wok) ~= "done" then
+	if Wok.state(sk.pan, C.Wok) ~= "done" or not self:_plateFor(p) then
 		return
 	end
 	local plate = { dish = KINDS[sk.kind].dish, lost = sk.pan.lost }
@@ -753,7 +921,7 @@ function KitchenService:_useRice(p: Player, c: Counter)
 		World.toast(p, "No", "Tray")
 	elseif (self.Run.Run.fridge.Rice or 0) <= 0 then
 		World.toast(p, "No", "Rice")
-	else
+	elseif self:_plateFor(p) then
 		self:FreeHands(p) -- loose ingredients go back; plates stay, the rice goes on the tray with them
 		self.Zoom:FireClient(p, c.part)
 	end
@@ -765,6 +933,7 @@ function KitchenService:_riceTake(p: Player)
 		full
 		or self.Store:Carrying(p)
 		or not near(p, self.Counters.RiceCooker.part)
+		or not self:_plateFor(p)
 		or not self.Run:FridgeTake("Rice")
 	then
 		return
@@ -890,6 +1059,9 @@ end
 --- Its prep plate, or a pot with something in it, opens the close-up (Ui/PotGame).
 function KitchenService:_usePot(p: Player, s: Slot)
 	local held = self.Skewers[p]
+	if s.pot and Pot.state(s.pot, C.Pot) == "done" and not self:_plateFor(p) then
+		return
+	end
 	if (held and held.kind == "TomYum") or (not held and s.pot and self:FreeHands(p)) then
 		self.Zoom:FireClient(p, s.part)
 	else
@@ -916,7 +1088,7 @@ function KitchenService:_potAction(p: Player, s: Slot, action: string)
 			self:_publishHeld(p)
 		end
 	elseif action == "Take" then
-		if Pot.state(pot, C.Pot) ~= "done" or self:Busy(p) then
+		if Pot.state(pot, C.Pot) ~= "done" or self:Busy(p) or not self:_plateFor(p) then
 			return
 		end
 		s.pot, s.at = nil, nil
@@ -1034,9 +1206,9 @@ function KitchenService:_lab(p: Player)
 end
 
 --- Studio-only test hook (MCP scripts cannot reach Knit): ServerStorage.DevKitchen:Invoke(cmd, a, b), first player.
---- "stock" item n · "use" Fridge:item | Store:item | Fridge (the basket) | Board | PlateStation | RiceCooker | SpiceRack | Wok | Pot | Grill<i> | Pass<i> | Trash (what a click
+--- "stock" item n · "use" Fridge:item | Store:item | Fridge (the basket) | Board | PlateStation | RiceCooker | SpiceRack | Sink | DirtyRack | Wok | Pot | Grill<i> | Pass<i> | Trash (what a click
 --- there does) · "wok" action speed (the wok close-up: Paste, Squid, Sauce, Basil, Toss, Take) · "pour" · "rice"
---- · "pot" action (the pot close-up: a C.Pot.Steps name, Take, Dump)
+--- · "wash" (one plate rubbed clean) · "pot" action (the pot close-up: a C.Pot.Steps name, Take, Dump)
 --- · "stab" (the board close-up done: its food into the hand) · "flip" / "take" Grill<i> (a tap / a drag in the grill close-up) · "age" seconds (every skewer on a grill cooked
 --- that much longer) · "lab" (the kitchen lab, _lab) · "state" -> a line describing hands and stations
 function KitchenService:_devHook()
@@ -1086,6 +1258,10 @@ function KitchenService:_devHook()
 				self:_useRice(p, self.Counters.RiceCooker)
 			elseif a == "SpiceRack" then
 				self:_useRack(p, self.Counters.SpiceRack)
+			elseif a == "Sink" then
+				self:_useSink(p, self.Counters.Sink)
+			elseif a == "DirtyRack" then
+				self:_dropDirty(p)
 			elseif a == "Board" then
 				self:_useBoard(p, self.Counters.Board)
 			elseif a == "PlateStation" then
@@ -1104,6 +1280,8 @@ function KitchenService:_devHook()
 			self:_potAction(p, self:_slotOf("Pot") :: Slot, a)
 		elseif cmd == "pour" and p then
 			self:_pour(p)
+		elseif cmd == "wash" and p then
+			self:_washed(p)
 		elseif cmd == "rice" and p then
 			self:_riceTake(p)
 		elseif cmd == "lab" and p then
@@ -1179,6 +1357,10 @@ function KitchenService:_devHook()
 		for i, s in self.Pass do
 			table.insert(out, `pass{i}={if s.plate then s.plate.dish else "-"}`)
 		end
+		table.insert(
+			out,
+			`clean={self:CleanPlates()}/{self:PlateTotal()} pile={table.concat(self.Pile, ",")}`
+		)
 		table.insert(out, `ready={table.concat(self:ReadyDishes(), ",")}`)
 		return table.concat(out, " | ")
 	end
@@ -1191,9 +1373,9 @@ end
 function KitchenService:_buildPass()
 	local s = L.Shop.Pass
 	for i = 1, C.Tuning.PassSlots do
-		local pos = Vector3.new(s.x0 + (i - 1) * s.dx, s.y, s.z)
+		local pos = Vector3.new(s.x, s.y, s.z0 + (i - 1) * s.dz)
 		local part =
-			World.part(`Pass_{i}`, pos, Vector3.new(2.6, 0.4, 2), Color3.fromRGB(245, 245, 240))
+			World.part(`Pass_{i}`, pos, Vector3.new(2, 0.4, 2.6), Color3.fromRGB(245, 245, 240))
 		part:SetAttribute("NoTag", true) -- the plate model shows what waits here (GDD 4)
 		CollectionService:AddTag(part, "PassSlot")
 		local slot: Pass = { part = part } :: any
@@ -1228,7 +1410,12 @@ function KitchenService:_usePass(p: Player, slot: Pass)
 			slot.plate = nil
 		end
 	elseif #plates > 0 then
-		slot.plate = table.remove(plates, 1)
+		local i = firstFood(plates)
+		if not i then
+			World.toast(p, "No", "Tray") -- dirty plates go to the wash, not onto the hatch
+			return
+		end
+		slot.plate = table.remove(plates, i)
 	else
 		return
 	end
@@ -1281,7 +1468,6 @@ function KitchenService:RefreshStations()
 		s.enabled = on
 		place(s.part, s.model, cf)
 		s.prompt.Enabled = on
-		s.label:SetAttribute("Hidden", not on)
 	end
 	place(self.FridgePart, self.FridgeModel, self.Arrange:CFrameOf("Fridge"))
 	self:_refreshFridge()
@@ -1321,7 +1507,8 @@ function KitchenService:RefreshStations()
 		c.model.Parent = if cf then World.root() else nil
 		-- in the wok's reach there is nothing to fetch, but the fish sauce for the pot
 		local idle = id == "SpiceRack" and inReach and not self.Arrange:CFrameOf("Pot")
-		c.prompt.Enabled = cf ~= nil and not idle
+		-- nothing to do at the shelf: plates come off it and go back by themselves (draft)
+		c.prompt.Enabled = cf ~= nil and not idle and id ~= "PlateShelf"
 	end
 end
 
@@ -1339,6 +1526,7 @@ function KitchenService:_use(p: Player, s: Slot)
 end
 
 function KitchenService:_tick()
+	self:_refreshPlates()
 	for _, s in self.Slots do
 		local act, item = "Put", s.station
 		if s.skewer then
@@ -1365,7 +1553,6 @@ function KitchenService:_tick()
 				if st == "cooking" then "Wait" elseif st == "done" then "Take" else "Trash",
 				KINDS.TomYum.dish
 		end
-		World.setLabel(s.label, act, item)
 		World.setPrompt(s.prompt, act, item)
 	end
 end

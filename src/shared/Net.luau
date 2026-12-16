@@ -18,14 +18,16 @@ local CLIENT_WAIT_TIMEOUT = 10
 
 -- Every remote in the game is declared here. A name not on this list is a bug.
 export type EventName =
-	"ChooseCard" -- client -> server: (cardName: string) pick one of GameState.CardOffer
-	| "Franchise" -- client -> server: (yes: boolean) open a new branch, or keep playing
+	"Franchise" -- client -> server: (yes: boolean) open a new branch, or keep playing
+	| "ChooseCard" -- client -> server: (name: string) vote for a card on the card screen, or "Skip"
 	| "ArrangeDone" -- client -> server: () leave arrange mode
 	| "Arrange" -- client -> server: (id: string, x: number, z: number, rot: number) move a shop item (morning, arranging)
 	| "GuestArrived" -- server -> all clients: () a new group joined the door queue (bell + lucky cat)
 	| "GuestsSat" -- client -> server: (tableIndex: number) every guest of that table is down on its stool
 	| "KitchenZoom" -- server -> client: (slot: BasePart) empty hands clicked a grill or board with food on it: close-up on it
 	| "Kitchen" -- client -> server: (action: "Flip" | "Take", slot: BasePart) in the close-up: tap flips, drag takes
+	| "Sign" -- client -> server: (stroke: buffer, or nil for the whole picture); server -> clients: ("Stroke" | "All", buffer)
+	| "SignOpen" -- server -> client: () the paint box was clicked: start painting the shop sign
 	| "Dev" -- client -> server, Studio only: ("Stock" | "Clear" | "Lab") food into the fridge / empty board and hands / the kitchen lab (DevLabController)
 
 local Net = {}
