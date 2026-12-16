@@ -610,7 +610,7 @@ local GameConfig = {
 		TickSeconds = 0.25,
 		GrillSlotsBase = 1,
 		PassSlots = 4,
-		SummarySeconds = 8,
+		SummarySeconds = 30, -- the receipt stays up until everyone ticks it, at most this long (draft)
 		LoseSeconds = 60, -- the losing scene (17 s) waits this long for every player to press play again
 	},
 	UpgradeEffects = {

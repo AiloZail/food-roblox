@@ -3,6 +3,7 @@
 -- the local player's attributes; never decides anything.
 -- Placeholder look for section 2; section 3 restyles it. The text panels are off (Icons.TextPanels).
 
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -12,6 +13,8 @@ local Names = require(ReplicatedStorage.Shared.Config.Names)
 local Icons = require(ReplicatedStorage.Shared.Config.Icons)
 local Toast = require(ReplicatedStorage.Shared.Core.Toast)
 local Card = require(script.Parent.Parent.Ui.Card)
+local Receipt = require(script.Parent.Parent.Ui.Receipt)
+local Net = require(ReplicatedStorage.Shared.Net)
 local OxygenGauge = require(script.Parent.Parent.Ui.OxygenGauge)
 
 local HudController = Knit.CreateController({ Name = "HudController" })
@@ -102,6 +105,27 @@ function HudController:KnitStart()
 	toastFrame.Parent = gui
 	local toastCard = Card.new(toastFrame)
 	toastCard.root.Active = false
+
+	-- the day's bill (prompt 59): the server's facts plus this player's own chef level
+	local done = Net.client("ReceiptDone")
+	local function receipt()
+		local json = gs:GetAttribute("Receipt")
+		local ok, f = pcall(HttpService.JSONDecode, HttpService, json or "")
+		if not (ok and type(f) == "table") then
+			Receipt.close()
+			return
+		end
+		f.level = player:GetAttribute("ChefLevel") or 1
+		f.levelXp = player:GetAttribute("ChefXp") or 0
+		f.levelNext = player:GetAttribute("ChefXpNext") or 0
+		Receipt.show(f, function()
+			if done then
+				done:FireServer()
+			end
+		end)
+	end
+	gs:GetAttributeChangedSignal("Receipt"):Connect(receipt)
+	receipt()
 
 	local edgeGui = Instance.new("ScreenGui")
 	edgeGui.Name = "KruaAirEdge"

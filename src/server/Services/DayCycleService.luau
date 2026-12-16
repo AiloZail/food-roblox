@@ -25,6 +25,7 @@ function DayCycleService:KnitInit()
 	self.Begun = false
 	self.Ready = {} :: { [Player]: boolean }
 	self.Again = {} :: { [Player]: boolean } -- pressed play again on the losing scene
+	self.Read = nil :: { [Player]: boolean }? -- ticked the day's receipt, while it is up
 	self.Choice = nil :: string?
 	self._franchise = Net.server("Franchise")
 	self.Vote = nil :: ((Player, string) -> ())? -- set while cards are out
@@ -70,6 +71,11 @@ function DayCycleService:KnitStart()
 	Net.server("ChooseCard").OnServerEvent:Connect(function(p: Player, name: unknown)
 		if self.Vote and type(name) == "string" then
 			self.Vote(p, name)
+		end
+	end)
+	Net.server("ReceiptDone").OnServerEvent:Connect(function(p: Player)
+		if self.Read then
+			self.Read[p] = true
 		end
 	end)
 	self._franchise.OnServerEvent:Connect(function(_p: Player, yes: unknown)
@@ -214,6 +220,9 @@ function DayCycleService:_day()
 		return
 	end
 
+	-- the receipt's facts, before a new branch resets the run (prompt 59, version 3)
+	local receipt =
+		{ day = run.day, served = run.served, walkouts = run.walkouts, earned = run.earnedToday }
 	if run.day % C.Run.CardEveryDays == 0 then
 		for _, round in C.Cards.Rounds do
 			self:_offerCards(round)
@@ -239,15 +248,22 @@ function DayCycleService:_day()
 		self.Run:Publish()
 	end
 	local xp = self.Progress:DayEnded(served, critic, self.Run.Run.franchises, self.Run:Snapshot())
-	self.State:SetAttribute(
-		"Summary",
-		summary
-			.. `\nXP เชฟ +{xp}`
-			.. (if franchise then "\nเปิดสาขาใหม่!" else "")
-	)
+	receipt.money, receipt.xp, receipt.maxWalkouts = self.Run.Run.money, xp, C.Lose.Walkouts
 	self.Kitchen:RefreshStations()
 	self.Customers:RefreshTables()
-	self:_wait(C.Tuning.SummarySeconds)
+	-- up until everyone ticks it, or the time runs out
+	self.Read = {}
+	self.State:SetAttribute("Receipt", HttpService:JSONEncode(receipt))
+	self:_wait(C.Tuning.SummarySeconds, function()
+		for _, p in Players:GetPlayers() do
+			if not (self.Read :: any)[p] then
+				return false
+			end
+		end
+		return true
+	end)
+	self.Read = nil
+	self.State:SetAttribute("Receipt", nil)
 end
 
 --- One round of cards on the screen (GDD 9): everyone votes, it ends when all have or time is up.

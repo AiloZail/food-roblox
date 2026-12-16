@@ -122,6 +122,7 @@ local function step(dt: number)
 		local free = gs ~= nil
 				and (gs:GetAttribute("CardOffer") ~= nil or gs:GetAttribute("Lost") ~= nil)
 			or player.PlayerGui:FindFirstChild("InfoCard") ~= nil -- the stall's big card (Ui/InfoCard)
+			or player.PlayerGui:FindFirstChild("Receipt") ~= nil -- the day's bill (Ui/Receipt)
 		aimDot.Position = if not free
 				and UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter
 			then UDim2.fromScale(0.5, 0.5)

@@ -29,6 +29,7 @@ export type EventName =
 	| "Kitchen" -- client -> server: (action: "Flip" | "Take", slot: BasePart) in the close-up: tap flips, drag takes
 	| "Sign" -- client -> server: (stroke: buffer, or nil for the whole picture); server -> clients: ("Stroke" | "All", buffer)
 	| "SignOpen" -- server -> client: () the paint box was clicked: start painting the shop sign
+	| "ReceiptDone" -- client -> server: () the day's receipt was read (the tick)
 	| "Dev" -- client -> server, Studio only: ("Stock" | "Clear" | "Lab") food into the fridge / empty board and hands / the kitchen lab (DevLabController)
 
 local Net = {}
