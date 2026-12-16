@@ -256,6 +256,23 @@ return {
 		GoodsMax = 1.6,
 		GoodsAt = { -0.7, -0.8 },
 	},
-	Market = { x = -125, y = 2, z0 = -6, dz = 4 },
+	Market = {
+		x = -125,
+		y = 2,
+		z0 = -6,
+		dz = 4,
+		-- the fresh market stall (models/freshmarket.py, prompt 61): one long counter, its front facing +X (the road),
+		-- 13 slots of dz studs, the seafood at the z0 end. Heights are studs above Ground; x offsets from x, toward the front
+		Ground = 0.5,
+		Top = 3.38, -- greens and dry goods stand in the woven basket of their slot
+		SeaTop = 3.76, -- seafood stands on the ice in its tray
+		Veg = 10, -- the first Veg slots are the counter, the rest the seafood table (alphabetical: seafood last)
+		-- what is for sale, scaled to fit W x D studs (at most Max times its size), at GoodsAt { x, z } from the slot
+		GoodsW = 2.0,
+		GoodsD = 1.6,
+		GoodsMax = 1.6,
+		GoodsAt = { 0.58, 0.6 },
+		CardAt = { 1.2, -1.2 }, -- its price card, at the counter's front edge right of the goods (seen from the road)
+	},
 	Garden = { x0 = -160, z0 = -20, dx = 8, dz = 10, cols = 2, y = 0.5 },
 }

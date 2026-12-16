@@ -14,6 +14,7 @@ local Cards = require(ReplicatedStorage.Shared.Core.Cards)
 local CardFacts = require(ReplicatedStorage.Shared.Core.CardFacts)
 local Recipes = require(ReplicatedStorage.Shared.Core.Recipes)
 local World = require(script.Parent.Parent.Lib.World)
+local Piece = require(script.Parent.Parent.Lib.Piece)
 local Icons = require(ReplicatedStorage.Shared.Config.Icons)
 local Models = ReplicatedStorage.Shared.Models
 local ModelBuild = require(Models.ModelBuild) :: any
@@ -42,28 +43,67 @@ function MarketService:KnitStart()
 	self:_refresh()
 end
 
+-- something for sale standing with its feet at `at`, turned by `turn`: its long side along the row, scaled to fit
+-- w x d studs (at most max times its size)
+local function stand(m: Model, at: Vector3, turn: CFrame, w: number, d: number, max: number)
+	local _, size = m:GetBoundingBox()
+	if size.Z > size.X then
+		m:PivotTo(CFrame.Angles(0, math.pi / 2, 0) * m:GetPivot())
+		size = Vector3.new(size.Z, size.Y, size.X)
+	end
+	m:ScaleTo(m:GetScale() * math.min(max, w / size.X, d / size.Z))
+	local box, scaled = m:GetBoundingBox()
+	local feet = CFrame.new(box.X, box.Y - scaled.Y / 2, box.Z)
+	m:PivotTo(CFrame.new(at) * turn * feet:Inverse() * m:GetPivot())
+end
+
 function MarketService:_buildMarket()
 	local m = L.Market
 	local i = 0
 	self.MarketPrompts = {} :: { [string]: ProximityPrompt }
 	self.MarketParts = {} :: { [string]: BasePart }
 	self.MarketSigns = {} :: { [string]: Configuration }
+	self.MarketGoods = {} :: { [string]: Model }
 	local items = {}
 	for item in C.Market do
 		table.insert(items, item)
 	end
 	table.sort(items)
+	-- the stall's middle under the middle of the row; its front (model -Z) turned to +X
+	local face = CFrame.Angles(0, -math.pi / 2, 0)
+	ModelBuild(
+		require(Models:FindFirstChild("FreshMarketData") :: ModuleScript),
+		CFrame.new(m.x, m.Ground, m.z0 + (#items - 1) * m.dz / 2) * face,
+		"FreshMarket"
+	).Parent =
+		World.root()
 	for _, item in items do
+		local z = m.z0 + (#items - 1 - i) * m.dz -- the stall's seafood table is its z0 end
+		local top = m.Ground + (if i < m.Veg then m.Top else m.SeaTop)
+		-- invisible box round the goods: pointing at it glows them (PromptController "Drawn")
 		local part = World.part(
 			`Market_{item}`,
-			Vector3.new(m.x, m.y, m.z0 + i * m.dz),
+			Vector3.new(m.x + m.GoodsAt[1], top + 1.5, z + m.GoodsAt[2]),
 			Vector3.new(3, 3, 3),
 			Color3.fromRGB(250, 200, 90)
 		)
-		part:SetAttribute("Bare", true) -- the easel sign is the stall (user 2026-12-16)
+		part:SetAttribute("Bare", true)
 		self.MarketParts[item] = part
-		local S = Icons.Sign -- the chalkboard stands in front of the box, facing +X, the road
-		self.MarketSigns[item] = World.priceCard(part, Vector3.new(S.StallFront, -1.5, 0), 0)
+		local goods = Piece.put(Icons.ItemModel[item], CFrame.identity, World.root())
+		stand(
+			goods,
+			Vector3.new(part.Position.X, top, part.Position.Z),
+			face,
+			m.GoodsW,
+			m.GoodsD,
+			m.GoodsMax
+		)
+		self.MarketGoods[item] = goods
+		local drawn = Instance.new("ObjectValue")
+		drawn.Name, drawn.Value, drawn.Parent = "Drawn", goods, part
+		-- the card stands on the counter's front edge, facing +X, the road
+		local foot = Vector3.new(m.CardAt[1] - m.GoodsAt[1], -1.5, m.CardAt[2] - m.GoodsAt[2])
+		self.MarketSigns[item] = World.priceCard(part, foot, 0)
 		self.MarketPrompts[item] = World.prompt(part, "Buy", item, function(p)
 			if self.Day.Phase ~= "Morning" then
 				World.toast(p, "No", item)
@@ -147,22 +187,14 @@ function MarketService:_goods(o: Offer, key: string?)
 	end
 	local s = L.ShopRow
 	local m = ModelBuild(require(data :: ModuleScript), CFrame.new(), name) :: Model
-	local _, size = m:GetBoundingBox()
-	if size.Z > size.X then
-		m:PivotTo(CFrame.Angles(0, math.pi / 2, 0) * m:GetPivot())
-		size = Vector3.new(size.Z, size.Y, size.X)
-	end
-	m:ScaleTo(math.min(s.GoodsMax, s.GoodsW / size.X, s.GoodsD / size.Z))
 	for _, p in m:GetDescendants() do
 		if p:IsA("BasePart") then
 			p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
 		end
 	end
 	-- its feet on the deck, turned to face +Z like the card
-	local box, scaled = m:GetBoundingBox()
 	local deck = o.part.Position + Vector3.new(s.GoodsAt[1], s.CardFoot[2], s.GoodsAt[2])
-	local feet = CFrame.new(box.X, box.Y - scaled.Y / 2, box.Z)
-	m:PivotTo(CFrame.new(deck) * CFrame.Angles(0, math.pi, 0) * feet:Inverse() * m:GetPivot())
+	stand(m, deck, CFrame.Angles(0, math.pi, 0), s.GoodsW, s.GoodsD, s.GoodsMax)
 	m.Parent = World.root()
 	o.goods = m
 	drawn.Value = m
@@ -304,6 +336,7 @@ function MarketService:_refresh()
 	for item, prompt in self.MarketPrompts do
 		local sold = goods[item] == true
 		World.show(self.MarketParts[item], sold)
+		self.MarketGoods[item].Parent = if sold then World.root() else nil -- only what can be bought stands on the stall
 		prompt.Enabled = morning and sold
 		World.setPrompt(prompt, "Buy", item, self.Run:MarketPrice(item))
 		World.setLabel(self.MarketSigns[item], nil, item, self.Run:MarketPrice(item))
