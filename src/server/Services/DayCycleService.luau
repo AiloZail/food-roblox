@@ -1,6 +1,6 @@
 --!strict
 -- DayCycleService - the day: Morning -> (Dive, paused) -> Service -> Close, the day counter,
--- the ready bell, card offers every N days, franchise after the last day, Game Over.
+-- the start lobby (LobbyService), the ready bell, card offers every N days, franchise after the last day, Game Over.
 --
 -- Debug: set ReplicatedStorage.GameState attribute DebugSkip = true to end the
 -- current phase now (used to play-test a whole day quickly).
@@ -12,10 +12,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Knit = require(ReplicatedStorage.Packages.Knit)
 local Net = require(ReplicatedStorage.Shared.Net)
 local C = require(ReplicatedStorage.Shared.Config.GameConfig)
+local LC = require(ReplicatedStorage.Shared.Config.Lobby)
 local L = require(ReplicatedStorage.Shared.Config.Layout)
 local CardFacts = require(ReplicatedStorage.Shared.Core.CardFacts)
 local Cards = require(ReplicatedStorage.Shared.Core.Cards)
 local WoodCards = require(script.Parent.Parent.Lib.WoodCards)
+local Piece = require(script.Parent.Parent.Lib.Piece)
 local World = require(script.Parent.Parent.Lib.World)
 
 local DayCycleService = Knit.CreateService({ Name = "DayCycleService" })
@@ -38,6 +40,8 @@ function DayCycleService:KnitStart()
 	self.Kitchen = Knit.GetService("KitchenService")
 	self.Market = Knit.GetService("MarketService")
 	self.Progress = Knit.GetService("ProgressService")
+	self.Lobby = Knit.GetService("LobbyService")
+	self.Arrange = Knit.GetService("ArrangeService")
 	self.State = self.Run.State :: Folder
 
 	local bell = World.part(
@@ -47,11 +51,14 @@ function DayCycleService:KnitStart()
 		Color3.fromRGB(255, 215, 0)
 	)
 	self.BellPrompt = World.prompt(bell, "Ready", "DoorBell", function(p)
-		if self.Phase == "Morning" then
+		if self.Phase == "Morning" and self.Arrange:EssentialsLeft() > 0 then -- ✅ 5: the must-haves first
+			World.toast(p, "No")
+		elseif self.Phase == "Morning" then
 			self.Ready[p] = not self.Ready[p]
 			self:_publishReady()
 		end
 	end)
+	self:_bellBoxes(bell)
 	Players.PlayerRemoving:Connect(function(p)
 		self.Ready[p] = nil
 		self.Again[p] = nil
@@ -90,6 +97,7 @@ function DayCycleService:KnitStart()
 
 	task.spawn(function()
 		self:_waitForFirstPlayer()
+		self:_lobby()
 		while true do
 			local ok, err = pcall(self._day, self)
 			if not ok then
@@ -117,6 +125,45 @@ function DayCycleService:_waitForFirstPlayer()
 		end
 		task.wait(0.25)
 	end
+end
+
+--- The lobby until the host's go, then Phase "Departing" until the truck cutscene sets
+--- GameState.RideDone = true (CutsceneService contract) or RideMaxSeconds pass, then day 1.
+function DayCycleService:_lobby()
+	self.State:SetAttribute("RideDone", nil)
+	self:_setPhase("Lobby", nil)
+	self.Lobby:Wait()
+	self:_setPhase("Departing", LC.RideMaxSeconds)
+	self:_wait(LC.RideMaxSeconds, function()
+		return self.State:GetAttribute("RideDone") == true
+	end)
+end
+
+-- ✅ 15: on the bell, a little box and the number of must-have boxes still closed; gone once they are all out
+function DayCycleService:_bellBoxes(bell: BasePart)
+	local top = bell.CFrame * CFrame.new(0, bell.Size.Y / 2 + 0.1, 0)
+	local box = Piece.put("ShopBox/root", top, workspace, 0.35)
+	local tag = Instance.new("BillboardGui")
+	tag.Size = UDim2.fromScale(2.2, 2.2)
+	tag.StudsOffsetWorldSpace = Vector3.new(0, 1.9, 0)
+	tag.Adornee = box.PrimaryPart or box:FindFirstChildWhichIsA("BasePart", true)
+	local num = Instance.new("TextLabel")
+	num.Size = UDim2.fromScale(1, 1)
+	num.BackgroundTransparency = 1
+	num.Font = Enum.Font.FredokaOne
+	num.TextScaled = true
+	num.TextColor3 = Color3.new(1, 1, 1)
+	num.TextStrokeTransparency = 0
+	num.Parent = tag
+	tag.Parent = box
+	local function show()
+		local n = self.State:GetAttribute("BoxesLeft") or 0
+		num.Text = tostring(n)
+		box.Parent = if n > 0 and self.Phase == "Morning" then World.root() else nil
+	end
+	self.State:GetAttributeChangedSignal("BoxesLeft"):Connect(show)
+	self.State:GetAttributeChangedSignal("Phase"):Connect(show)
+	show()
 end
 
 function DayCycleService:_publishReady()
@@ -172,11 +219,13 @@ function DayCycleService:_day()
 	self.Market:Restock()
 	self.Begun = true
 	local morning = C.Phases.MorningMaxSeconds + self.Run:CardSum("MorningSecondsDelta")
-	self:_setPhase("Morning", morning)
-	self:_wait(morning, function()
+	local first = run.day == 1 -- ✅ 6: the first morning (unboxing) has no clock; it ends when everyone is ready
+	self:_setPhase("Morning", if first then nil else morning)
+	self:_wait(if first then math.huge else morning, function()
 		local n = self:_publishReady()
-		return n > 0 and n >= #Players:GetPlayers()
+		return n > 0 and n >= #Players:GetPlayers() and self.Arrange:EssentialsLeft() == 0
 	end)
+	self.Arrange:UnboxAll() -- ✅ 5: the boxes nobody opened stand on their spots
 
 	-- DIVE
 	if C.Phases.DiveSeconds > 0 then
@@ -217,6 +266,7 @@ function DayCycleService:_day()
 		self.Run:Reset()
 		self.Kitchen:RefreshStations()
 		self.Customers:RefreshTables()
+		self:_lobby() -- inside the pcall: a lobby error starts the next day rather than stopping the loop
 		return
 	end
 
@@ -233,7 +283,6 @@ function DayCycleService:_day()
 	if run.day >= C.Run.DaysPerRun then
 		franchise = self:_offerFranchise()
 	end
-	local served, critic = run.served, run.criticServed == true
 	if franchise then
 		local keep = table.move(
 			run.cards,
@@ -247,8 +296,8 @@ function DayCycleService:_day()
 		run.day += 1
 		self.Run:Publish()
 	end
-	local xp = self.Progress:DayEnded(served, critic, self.Run.Run.franchises, self.Run:Snapshot())
-	receipt.money, receipt.xp, receipt.maxWalkouts = self.Run.Run.money, xp, C.Lose.Walkouts
+	self.Progress:DayEnded(self.Run:Snapshot())
+	receipt.money, receipt.maxWalkouts = self.Run.Run.money, C.Lose.Walkouts
 	self.Kitchen:RefreshStations()
 	self.Customers:RefreshTables()
 	-- up until everyone ticks it, or the time runs out

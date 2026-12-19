@@ -124,9 +124,11 @@ function WorldService:KnitInit()
 	spawn.Color = WOOD
 	spawn.Parent = World.root()
 
+	task.wait() -- yield between big builds so KnitInit never runs into Script timeout
 	WorldService.StoreHomes = Shop.build(World.root())
-
+	task.wait()
 	buildBeach()
+	task.wait()
 	local P = L.Pier
 	local pier = place(P.Model, CFrame.new(World.v(P.Root)))
 	walkBox(pier, "CollideDeck", P.Deck)

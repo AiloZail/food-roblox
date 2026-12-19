@@ -76,9 +76,6 @@ function CardFacts.equipment(key: string, tier: number, cost: number, cfg: any):
 	if key == "ShopLevel" then
 		a = { "item_Table" }
 		t = signed(cfg.ShopLevels[tier + 1].Tables - cfg.ShopLevels[tier].Tables)
-	elseif key == "Tray" then
-		a = { "card_Tray" }
-		t = signed(E.TrayPlatesByTier[tier + 2] - E.TrayPlatesByTier[tier + 1])
 	elseif key == "RiceCookerBig" then
 		a = { "item_SteamedRice" }
 		t = signed(E.RicePortionsByTier[tier + 2] - E.RicePortionsByTier[tier + 1])

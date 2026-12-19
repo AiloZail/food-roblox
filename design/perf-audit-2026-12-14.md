@@ -146,3 +146,9 @@
 7. ข้อ 8-10: LOD ของ PropController, early-out ของ OxygenGauge, cache part ใน CameraController
 
 ข้อที่ต้องวัดจริงก่อนตัดสิน (ไม่แน่ใจ): ต้นทุนจริงของ `Transform` ที่ค่าเท่าเดิม, Future lighting บนมือถือ, ผลของ Atomic streaming เมื่อไม่ได้เปิด StreamingEnabled, ปลาใน Dive ว่า Anchored หรือไม่ แนะนำเปิด MicroProfiler ตอนร้านเต็มแล้วดู label ของ Heartbeat/RenderStepped และ `Render` ก่อนลงมือ
+
+## 5. ผลแก้ 2026-12-18: ย้ายห้องทดลองออกจากตอนเล่น
+- ย้าย `Lab_KitchenA/B/C`, `Lab_Skewer`, `Cap_GrillSkewer` (~14,700 ชิ้น) จาก Workspace ไป `ServerStorage.DevLabs` (ไม่ลบ ไม่ส่งไป client) · เอากลับมาใช้: ลากโมเดลกลับเข้า Workspace (ปุ่ม DevLab จะขึ้นเอง) · เซฟลง `KruaRimLe.rbxl` แล้ว (ไฟล์ local)
+- วัดใน Play (ตัวจับเวลาชั่วคราวใน Workspace ลบแล้ว): เซิร์ฟเวอร์ถึงล็อบบี้ 15.4 วิ → 15.7 วิ (เท่าเดิม) · part ฝั่งเซิร์ฟเวอร์ 19,084 → 11,748 · ของใน Workspace ฝั่ง client 44,905 → 30,198 · fps 60 ทั้งก่อนและหลัง
+- สรุป: ห้องทดลองไม่ใช่ตัวทำให้เข้าเกมช้า ~15 วิ มาจากการสร้างแมพใน `WorldService:KnitInit` (ยังไม่ได้วัดว่าส่วนไหน) · zfight_scan หลังย้าย hits=0 · ภาพ `refs/shop/labs-out-lobby-2026-12-18.jpg`
+- ขั้นต่อไป: วัดเวลาทีละขั้นใน `WorldService`/`Shop.build` ว่าอะไรกิน 15 วิ

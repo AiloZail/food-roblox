@@ -76,6 +76,7 @@ function GreetService:KnitStart()
 			hit.CFrame = cf * CFrame.new(0, size.Y / 2, 0)
 		end
 		hit.CanQuery = cf ~= nil
+		cat.Parent = if cf then World.root() else nil -- still in its box (shop-unbox)
 	end
 	self.Arrange.Changed:Connect(place)
 	place()

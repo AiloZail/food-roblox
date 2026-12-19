@@ -12,7 +12,7 @@ local GameConfig = {
 	},
 	Run = {
 		DaysPerRun = 15,
-		CardEveryDays = 3,
+		CardEveryDays = 1, -- every day (user 2026-12-19)
 		FranchiseKeepCards = 3,
 		StartMoney = 100,
 	},
@@ -93,6 +93,11 @@ local GameConfig = {
 		Shrimp = 7,
 		SeaBass = 15,
 		Squid = 12,
+		-- the basil meats (design/prompts/62-basil-meats.md, drafts); prawns are Shrimp
+		Pork = 6,
+		Chicken = 6,
+		Beef = 10,
+		CrispyPork = 10,
 		HolyBasil = 3,
 		Chili = 2,
 		Lime = 3,
@@ -116,6 +121,7 @@ local GameConfig = {
 			},
 			Station = "CharcoalGrill",
 			Price = 20,
+			WaitSeconds = 35, -- the WaitFood patience this dish adds (lobby-balance.md)
 		},
 		SaltCrustedSeaBass = {
 			Ingredients = {
@@ -124,6 +130,7 @@ local GameConfig = {
 			},
 			Station = "CharcoalGrill",
 			Price = 45,
+			WaitSeconds = 45, -- the WaitFood patience this dish adds (lobby-balance.md)
 			RiceChance = 0.4, -- a guest who orders this also orders steamed rice this often (kitchen-steps ✅ "ใช้ตามนี้")
 		},
 		BasilSquid = {
@@ -138,6 +145,82 @@ local GameConfig = {
 			},
 			Station = "Wok",
 			Price = 50,
+			WaitSeconds = 40, -- the WaitFood patience this dish adds (lobby-balance.md)
+			RiceChance = 0.8,
+			RequiresAppliance = "WokBurner",
+		},
+		BasilPork = { -- design/prompts/62-basil-meats.md, price a draft
+			Ingredients = {
+				"Pork",
+				"HolyBasil",
+				"Chili",
+			},
+			Extras = {
+				"Garlic",
+			},
+			Station = "Wok",
+			Price = 40,
+			WaitSeconds = 40, -- the WaitFood patience this dish adds (lobby-balance.md)
+			RiceChance = 0.8,
+			RequiresAppliance = "WokBurner",
+		},
+		BasilChicken = { -- design/prompts/62-basil-meats.md, price a draft
+			Ingredients = {
+				"Chicken",
+				"HolyBasil",
+				"Chili",
+			},
+			Extras = {
+				"Garlic",
+			},
+			Station = "Wok",
+			Price = 40,
+			WaitSeconds = 40, -- the WaitFood patience this dish adds (lobby-balance.md)
+			RiceChance = 0.8,
+			RequiresAppliance = "WokBurner",
+		},
+		BasilBeef = { -- design/prompts/62-basil-meats.md, price a draft
+			Ingredients = {
+				"Beef",
+				"HolyBasil",
+				"Chili",
+			},
+			Extras = {
+				"Garlic",
+			},
+			Station = "Wok",
+			Price = 60,
+			WaitSeconds = 40, -- the WaitFood patience this dish adds (lobby-balance.md)
+			RiceChance = 0.8,
+			RequiresAppliance = "WokBurner",
+		},
+		BasilShrimp = { -- design/prompts/62-basil-meats.md, price a draft
+			Ingredients = {
+				"Shrimp",
+				"HolyBasil",
+				"Chili",
+			},
+			Extras = {
+				"Garlic",
+			},
+			Station = "Wok",
+			Price = 55,
+			WaitSeconds = 40, -- the WaitFood patience this dish adds (lobby-balance.md)
+			RiceChance = 0.8,
+			RequiresAppliance = "WokBurner",
+		},
+		BasilCrispy = { -- design/prompts/62-basil-meats.md, price a draft
+			Ingredients = {
+				"CrispyPork",
+				"HolyBasil",
+				"Chili",
+			},
+			Extras = {
+				"Garlic",
+			},
+			Station = "Wok",
+			Price = 60,
+			WaitSeconds = 40, -- the WaitFood patience this dish adds (lobby-balance.md)
 			RiceChance = 0.8,
 			RequiresAppliance = "WokBurner",
 		},
@@ -155,6 +238,7 @@ local GameConfig = {
 			},
 			Station = "Pot",
 			Price = 70, -- draft (GDD: "แพง"), the owner has not set it
+			WaitSeconds = 50, -- the WaitFood patience this dish adds (lobby-balance.md)
 			RiceChance = 0.8, -- draft, as the basil squid
 		},
 		-- a side: nobody orders it alone, it comes with another dish (RiceChance)
@@ -164,28 +248,66 @@ local GameConfig = {
 			},
 			Station = "RiceCooker",
 			Price = 10, -- draft, the owner has not set it
+			WaitSeconds = 10, -- the WaitFood patience this dish adds (lobby-balance.md)
 			Side = true,
 		},
 	},
+	-- the seafood dip (prompt 79, grill beta): blended in a batch at the dip counter, kept in the pot, ladled into a cup
+	-- beside each grilled plate. Drafts, the owner has not set them; blending costs no ingredient yet
+	Dip = {
+		Batch = 8, -- cups in one blended pot
+		-- the close-up's steps in order (Core.Dip, Ui/DipGame; nam jim seafood: chillies and garlic pounded smooth, then lime,
+		-- fish sauce and sugar), the props to drag in are KitchenLook.Dip.Items
+		Steps = { "Chili", "Garlic", "Blend", "Lime", "FishSauce", "Sugar", "Pulse", "Pour" },
+		Blends = { -- seconds held in all: let go after Good, held to Over the lid pops and the jar is lost
+			Blend = { Good = 1.6, Over = 3.4 },
+			Pulse = { Good = 0.6, Over = 1.8 },
+		},
+		MinSeconds = 4, -- the server takes no pot sooner than this after the close-up opened
+		ScoopSeconds = 1.2, -- the pot's Scoop clip after each cup
+		Pay = 5, -- added to the bill for a plate served with its dip
+		Dishes = { "GrilledShrimp" }, -- the plates that take a cup (SaltFishPlate has its dip drawn on it)
+	},
 	-- the stir-fry wok (Core.Wok, kitchen-steps ผัดกะเพราหมึก ✅): what goes in, in order, and how many tosses each needs
 	Wok = {
+		-- per dish (Pan.dish): "Meat" is what the board cut, off the prep plate (design/prompts/62-basil-meats.md, drafts)
 		Steps = {
-			{
-				Add = "Paste",
-				Toss = 1,
+			BasilSquid = {
+				{ Add = "Paste", Toss = 1 },
+				{ Add = "Meat", Toss = 2 },
+				{ Add = "Sauce", Toss = 1 },
+				{ Add = "Basil", Toss = 1 },
 			},
-			{
-				Add = "Squid",
-				Toss = 2,
-			},
-			{
-				Add = "Sauce",
-				Toss = 1,
-			},
-			{
-				Add = "Basil",
-				Toss = 1,
-			},
+			BasilPork = {
+				{ Add = "Paste", Toss = 1 },
+				{ Add = "Meat", Toss = 2 },
+				{ Add = "Sauce", Toss = 1 },
+				{ Add = "Basil", Toss = 1 },
+			}, -- until it crumbles
+			BasilChicken = {
+				{ Add = "Paste", Toss = 1 },
+				{ Add = "Meat", Toss = 3 },
+				{ Add = "Sauce", Toss = 1 },
+				{ Add = "Basil", Toss = 1 },
+			}, -- cooked through
+			BasilBeef = {
+				{ Add = "Paste", Toss = 1 },
+				{ Add = "Meat", Toss = 1 },
+				{ Add = "Sauce", Toss = 1 },
+				{ Add = "Basil", Toss = 1 },
+			}, -- hot and fast
+			BasilShrimp = {
+				{ Add = "Paste", Toss = 1 },
+				{ Add = "Meat", Toss = 1 },
+				{ Add = "Sauce", Toss = 1 },
+				{ Add = "Basil", Toss = 1 },
+			}, -- curled and red is enough
+			BasilCrispy = {
+				{ Add = "Paste", Toss = 1 },
+				{ Add = "Sauce", Toss = 1 },
+				{ Add = "Meat", Toss = 1 },
+				{ Add = "Basil", Toss = 1 },
+			}, -- after the sauce, so the crackling stays crisp
 		},
 		-- how fast the handle is flicked up, screen heights per second
 		FlickMin = 0.8, -- slower: the food only slides, no toss
@@ -253,20 +375,18 @@ local GameConfig = {
 			Seconds = 5, -- after they have sat down (draft from the menu-think brief, 4-8 s)
 			MaxWait = 20, -- from the click, if the seater's screen never says they sat (left the game, lag)
 		},
-		PatienceSecondsPerStage = {
-			60,
-			45,
-			35,
-			35,
-		},
+		-- the same for every player count (lobby-balance.md: more players get more groups, not less patience)
+		PatienceSecondsPerStage = 60,
+		-- WaitFood is its own: this plus each ordered dish's WaitSeconds (user 2026-12-18: cooking could not keep up)
+		WaitFoodBaseSeconds = 30,
 		Stages = {
 			"WaitTable",
 			"WaitOrder",
 			"WaitFood",
 		},
 		MaxTipFraction = 0.5,
-		GroupsDay1 = 4,
-		GroupsDay15 = 14,
+		GroupsDay1 = 2, -- grill-only beta: few guests on day 1 (user 2026-12-19)
+		GroupsDay15 = 10,
 		GroupSizeMaxByDay = {
 			{
 				FromDay = 1,
@@ -283,17 +403,18 @@ local GameConfig = {
 		},
 		PlayerCountMultiplier = {
 			1,
-			1.5,
-			2,
-			2.5,
+			1.6,
+			2.2,
+			2.8,
 		},
 		ForecastVariancePerDish = 1,
 	},
+	-- pay per guest is the same for any player count (lobby-balance.md); more players earn more through more guests
 	RewardMultiplier = {
 		1,
-		1.5,
-		2,
-		2,
+		1,
+		1,
+		1,
 	},
 	ShopLevels = {
 		{
@@ -327,15 +448,6 @@ local GameConfig = {
 			UpgradeCost = 1800,
 		},
 	},
-	ChefXp = {
-		PerDaySurvived = 50,
-		PerDishServed = 5,
-		PerRareItem = 20,
-		XpToNextLevelPerLevel = 100,
-		MaxLevel = 20,
-		FranchiseXpMultiplier = 1.5,
-		CriticXpMultiplier = 2,
-	},
 	StarterKit = {
 		Appliances = {
 			"CharcoalGrill",
@@ -345,8 +457,7 @@ local GameConfig = {
 			"ServingCounter",
 		},
 		Recipes = {
-			"GrilledShrimp",
-			"SaltCrustedSeaBass",
+			"GrilledShrimp", -- grill-only beta: day 1 is grilled shrimp alone (user 2026-12-19)
 		},
 	},
 	Shop = {
@@ -355,15 +466,14 @@ local GameConfig = {
 				Tiers = {
 					80,
 				},
-				Effect = "unlocks BasilSquid",
+				Effect = "unlocks the basil stir-fries",
 			},
 			CharcoalGrillExtra = {
 				Tiers = {
 					60,
 					150,
-					300,
 				},
-				Effect = "+1 grill slot per tier",
+				Effect = "+1 place on the one charcoal grill per tier (2 -> 4, kitchen-steps แบบ B)",
 			},
 			RiceCookerBig = {
 				Tiers = {
@@ -371,13 +481,6 @@ local GameConfig = {
 					120,
 				},
 				Effect = "rice portions per cook 4 -> 8 -> 12",
-			},
-			Tray = {
-				Tiers = {
-					70,
-					180,
-				},
-				Effect = "carry 2 -> 3 plates",
 			},
 			DoorBell = {
 				Tiers = {
@@ -460,6 +563,49 @@ local GameConfig = {
 			{ Weight = 1 },
 		} :: { { Below: number?, Weight: number } },
 	},
+	-- unboxing the shop (design/shop-unbox.md ✅ 1-16): every new item arrives as a ShopBox in the pile out front;
+	-- click it this many times (anyone may help), it bursts and the item is in the clicker's hands to put down
+	Unbox = {
+		Clicks = { Small = 6, Mid = 10, Big = 14 }, -- ✅ 14
+		Scale = { Small = 0.75, Mid = 1, Big = 1.35 }, -- box size by the item's size (✅ 8), on the 2.3-stud ShopBox
+		-- kind (Arrange.kindOf) -> box size; anything else is Small
+		Size = {
+			Fridge = "Big",
+			Table = "Big",
+			Counter = "Mid",
+			Grill = "Mid",
+			Sink = "Mid",
+			Wok = "Mid",
+			Pot = "Mid",
+			PlateShelf = "Mid",
+			DirtyRack = "Mid",
+		} :: { [string]: string },
+		-- kind -> front sticker (ShopBox bones iCook iTable iFridge iWash iDecor); anything else is Decor
+		Sticker = {
+			Grill = "Cook",
+			Wok = "Cook",
+			Pot = "Cook",
+			RiceCooker = "Cook",
+			DipStation = "Cook",
+			DipBlender = "Cook",
+			Board = "Cook",
+			SpiceRack = "Cook",
+			Table = "Table",
+			Counter = "Table",
+			PlateStation = "Table",
+			Fridge = "Fridge",
+			Sink = "Wash",
+			DirtyRack = "Wash",
+			PlateShelf = "Wash",
+			Trash = "Wash",
+		} :: { [string]: string },
+		Essentials = { "Fridge", "Grill1", "Table1", "PlateStation", "Sink" }, -- ✅ 5: must be out before the bell
+		MaxClicksPerSecond = 12, -- per player, anti-cheat; faster clicks are ignored
+		EssentialGlow = { 255, 196, 40 }, -- ✅ 15: the gold rim on the essentials' boxes
+		ShakeStuds = 0.15, -- a click jolts the box this far
+		Puff = 0.15, -- the box swells up to this much bigger on its last click (✅ 2)
+		BurstSeconds = 2.5, -- the foam and scraps are gone after this (✅ 13)
+	},
 	-- shop decorations (GDD 12, user 2026-12-16 A): bought with run money on the morning stall, one of each, gone with the
 	-- shop at Game Over; every piece owned adds a little to the tip. Footprints in Layout.Shop.Sizes, pictures prompt 52
 	Decor = {
@@ -507,14 +653,11 @@ local GameConfig = {
 			"RiceCookerBig",
 			"SharpKnife",
 			"ShopLevel",
-			"Tray",
 		},
+		-- grill-only beta (user 2026-12-19): grilled dishes only; basil, tom yum and the rest are out of the deck, their
+		-- recipes stay in Recipes. Grilled squid and grilled shellfish join once their pictures are approved
 		Menu = {
-			"BasilSquid",
-			"TomYumGoong",
-			"PapayaCrabSalad",
-			"ShrimpFriedRice",
-			"FriedMackerel",
+			"SaltCrustedSeaBass",
 		},
 		Event = {
 			TouristSeason = {
@@ -548,29 +691,6 @@ local GameConfig = {
 				SameOrder = true,
 			},
 		},
-	},
-	ChefUnlocks = {
-		"",
-		"",
-		"Lemongrass",
-		"Recipe:TomYumGoong",
-		"Cosmetic:ChefOutfitColor",
-		"Zone:Deep",
-		"Crab+Papaya",
-		"Recipe:PapayaCrabSalad",
-		"Egg+FishSauce",
-		"Recipe:ShrimpFriedRice",
-		"Mussel",
-		"Cosmetic:Lanterns",
-		"Card:FriedMackerel",
-		"Cosmetic:Apron",
-		"Card:Monsoon",
-		"Cosmetic:ShopSign",
-		"Card:HighTide",
-		"Cosmetic:Hat",
-		"Card:RegularGuest",
-		"Cosmetic:BoatPaint",
-		"Cosmetic:GoldenWok",
 	},
 	Critic = {
 		Day = 15,
@@ -608,8 +728,9 @@ local GameConfig = {
 		FishRespawnSeconds = 8,
 		PromptDistance = 14,
 		TickSeconds = 0.25,
-		GrillSlotsBase = 1,
+		GrillSlotsBase = 2, -- places on the one charcoal grill at the start (draft, user 2026-12-19 แบบ B)
 		PassSlots = 4,
+		TrayPlates = 4, -- plates carried at once, fixed: no tray upgrade (user 2026-12-17)
 		SummarySeconds = 30, -- the receipt stays up until everyone ticks it, at most this long (draft)
 		LoseSeconds = 60, -- the losing scene (17 s) waits this long for every player to press play again
 	},
@@ -620,11 +741,6 @@ local GameConfig = {
 		FinsSpeedPerTier = 0.1,
 		SharpKnifeCookFasterPerTier = 0.15,
 		DoorBellSecondsPerTier = 10,
-		TrayPlatesByTier = {
-			1,
-			2,
-			3,
-		},
 		RicePortionsByTier = {
 			4,
 			8,

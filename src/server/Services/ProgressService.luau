@@ -1,23 +1,29 @@
 --!strict
--- ProgressService - what survives a Game Over: chef XP and level, unlocks, the
--- ingredient collection book. Also holds the end-of-day run save so leaving
--- mid-run is not a loss. DataStore failures warn and fail inert (Studio without
+-- ProgressService - what survives a Game Over: the ingredient collection book and
+-- settings (no chef level or XP: a run ends and nothing else carries over, user
+-- 2026-12-17). Also holds the end-of-day run save so leaving mid-run is not a loss. DataStore failures warn and fail inert (Studio without
 -- API access still plays).
 
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local HttpService = game:GetService("HttpService")
 local Knit = require(ReplicatedStorage.Packages.Knit)
-local C = require(ReplicatedStorage.Shared.Config.GameConfig)
-local Economy = require(ReplicatedStorage.Shared.Core.Economy)
+local Net = require(ReplicatedStorage.Shared.Net)
+local Settings = require(ReplicatedStorage.Shared.Core.Settings)
+local SettingsCfg = require(ReplicatedStorage.Shared.Config.Settings)
 local World = require(script.Parent.Parent.Lib.World)
 
 local ProgressService = Knit.CreateService({ Name = "ProgressService" })
 
 local STORE_NAME = "KruaRimLe_v1"
 
-type Profile = { level: number, xp: number, book: { [string]: boolean }, run: any? }
+type Profile = {
+	book: { [string]: boolean },
+	run: any?,
+	settings: { [string]: any },
+}
 
 function ProgressService:KnitInit()
 	self.Profiles = {} :: { [Player]: Profile }
@@ -32,6 +38,14 @@ end
 function ProgressService:KnitStart()
 	self.Run = Knit.GetService("RunStateService")
 	self.Day = Knit.GetService("DayCycleService")
+	-- settings from the client: cleaned here (trust boundary) and kept in the profile, which saves on leave or at day end,
+	-- so a burst of changes costs no DataStore writes (the client also waits Config.Settings.SaveDelay before sending)
+	Net.server("Settings").OnServerEvent:Connect(function(p: Player, raw: unknown)
+		local prof = self.Profiles[p]
+		if prof then
+			prof.settings = Settings.sanitize(raw, SettingsCfg)
+		end
+	end)
 	Players.PlayerAdded:Connect(function(p)
 		self:_load(p)
 	end)
@@ -51,14 +65,14 @@ function ProgressService:KnitStart()
 end
 
 function ProgressService:_load(p: Player)
-	local prof: Profile = { level = 1, xp = 0, book = {} }
+	local prof: Profile = { book = {}, settings = Settings.sanitize(nil, SettingsCfg) }
 	if self.Store then
 		local ok, data = pcall(self.Store.GetAsync, self.Store, `p{p.UserId}`)
 		if ok and type(data) == "table" then
-			prof.level = tonumber(data.level) or 1
-			prof.xp = tonumber(data.xp) or 0
+			-- old saves may still hold level/xp: read nothing from them
 			prof.book = if type(data.book) == "table" then data.book else {}
 			prof.run = data.run
+			prof.settings = Settings.sanitize(data.settings, SettingsCfg)
 		elseif not ok then
 			-- never save defaults over a profile we could not read: this session plays unsaved
 			warn(`[Progress] load {p.Name} failed, saving off this session: {data}`)
@@ -70,6 +84,7 @@ function ProgressService:_load(p: Player)
 		return
 	end
 	self.Profiles[p] = prof
+	p:SetAttribute("Settings", HttpService:JSONEncode(prof.settings)) -- SettingsController reads it once
 	self:_publish(p)
 	-- the first player into a fresh server resumes their saved run (start of that day)
 	if prof.run and self.Day:IsFreshRun() then
@@ -98,9 +113,6 @@ function ProgressService:_publish(p: Player)
 	for _ in prof.book do
 		n += 1
 	end
-	p:SetAttribute("ChefLevel", prof.level)
-	p:SetAttribute("ChefXp", prof.xp)
-	p:SetAttribute("ChefXpNext", C.ChefXp.XpToNextLevelPerLevel * prof.level)
 	p:SetAttribute("BookCount", n)
 end
 
@@ -114,38 +126,12 @@ function ProgressService:Collect(p: Player, item: string)
 	end
 end
 
---- End of a survived day: XP for everyone, and the run saved at the start of the next day.
-function ProgressService:DayEnded(
-	served: number,
-	criticServed: boolean,
-	franchises: number,
-	runSave: any
-)
-	local xp = C.ChefXp.PerDaySurvived + C.ChefXp.PerDishServed * served
-	if franchises > 0 then
-		xp *= C.ChefXp.FranchiseXpMultiplier
-	end
-	if criticServed then
-		xp *= C.ChefXp.CriticXpMultiplier
-	end
-	xp = math.floor(xp)
+--- End of a survived day: the run saved at the start of the next day.
+function ProgressService:DayEnded(runSave: any)
 	for p, prof in self.Profiles do
-		local before = prof.level
-		prof.level, prof.xp = Economy.addXp(
-			prof.level,
-			prof.xp,
-			xp,
-			C.ChefXp.XpToNextLevelPerLevel,
-			C.ChefXp.MaxLevel
-		)
 		prof.run = runSave
-		if prof.level > before then
-			World.toast(p, "Ready", nil, prof.level)
-		end
-		self:_publish(p)
 		task.spawn(self._save, self, p)
 	end
-	return xp
 end
 
 function ProgressService:ClearRunSaves()

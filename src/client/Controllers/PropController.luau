@@ -39,6 +39,13 @@ local function add(inst: Instance)
 			anim:Play(loop, true, 0)
 		end
 		running[inst] = anim
+		inst:GetAttributeChangedSignal("Clip")
+			:Connect(function() -- the server switches the loop (the dip counter)
+				local now = loopOf(inst)
+				if running[inst] == anim and anim.Clips[now] then
+					anim:Play(now, true, 0.15)
+				end
+			end)
 	end)
 	if not ok then
 		warn(`[Props] {kind} failed: {err}`)

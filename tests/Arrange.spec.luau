@@ -13,7 +13,9 @@ end
 local function defaults(): { Arrange.Item }
 	local out = {}
 	for id, d in spec.Default do
-		table.insert(out, item(id, d[1], d[2], d[3]))
+		if not spec.Tops[id] then -- the gear stands in a counter spot, not on the floor
+			table.insert(out, item(id, d[1], d[2], d[3]))
+		end
 	end
 	return out
 end
@@ -77,12 +79,12 @@ return {
 	end,
 
 	["a counter fits turned sideways in the middle of the kitchen"] = function()
-		local ok, why = Arrange.check(spec, {}, item("Board", -48, -17, 1))
+		local ok, why = Arrange.check(spec, {}, item("Counter1", -48, -17, 1))
 		assert(ok, `refused: {why}`)
 	end,
 
 	["a quarter turn swaps width and depth"] = function()
-		local x0, z0, x1, z1 = Arrange.rect(spec, item("Board", 0, 0, 1))
+		local x0, z0, x1, z1 = Arrange.rect(spec, item("Counter1", 0, 0, 1))
 		assert(x1 - x0 == 4 and z1 - z0 == 8)
 	end,
 
@@ -103,5 +105,32 @@ return {
 		local x, z = Arrange.findSpot(mini, { t1 }, item("Table2", 20, 15))
 		assert(x and z, "no spot")
 		assert((Arrange.check(mini, { t1 }, item("Table2", x :: number, z :: number))))
+	end,
+
+	["gear takes the free counter spot nearest it, and moves with its counter"] = function()
+		local offs = { -1.8, 1.8 }
+		local map: { [string]: { number } } = { Counter1 = { 10, 0, 0 }, Counter2 = { 30, 0, 1 } }
+		local a = Arrange.freeSpot(offs, map, 7, 0) :: { number }
+		assert(a[1] == 8.2 and a[2] == 0 and a[4] == 1 and a[5] == 1, "nearest spot")
+		map.Board = a
+		local b = Arrange.freeSpot(offs, map, 7, 0) :: { number }
+		assert(b[4] == 1 and b[5] == 2, "the taken spot is skipped")
+		map.Rice = b
+		assert(
+			Arrange.freeSpot(offs, map, 10, 0, nil, 4) == nil,
+			"counter 1 full, counter 2 out of reach"
+		)
+		assert(
+			(Arrange.freeSpot(offs, map, 10, 0, "Board", 4) :: { number })[5] == 1,
+			"its own spot stays free to it"
+		)
+		assert(#Arrange.fromLayout(map) == 2, "gear is not a floor item")
+		map.Counter1 = { 10, 5, 0 }
+		assert(Arrange.settle(offs, map) and map.Board[2] == 5, "moved along with its counter")
+		map.Counter1 = nil
+		assert(
+			Arrange.settle(offs, map) and map.Board == nil and map.Rice == nil,
+			"gone with its counter"
+		)
 	end,
 }

@@ -126,6 +126,12 @@ return {
 		-- the host stand: "จัดร้าน" prompt to start; clicking it while arranging finishes
 		Host = { -93, 4.6, 29 },
 		HostSize = { 3.6, 3.8, 2.7 },
+		-- the unbox pile on the sand below the front rail, morning only (shop-unbox.md): clicking it starts arranging.
+		-- Inside, every free spot near the host stand is a table's default footprint, so it sits outside the zones.
+		HostPileAt = { -99.5, 0, 36.5 }, -- x, ground y, z: west of the front steps and the potted plant (x -92.4)
+		-- the pile's cells: Cols x Rows on the sand, Step studs apart, boxes stacked in each (Core.Unbox.pile);
+		-- the stickers face the beach (+z) with a little Yaw wobble (✅ 4 "ซ้อนมั่วๆ")
+		BoxPile = { Cols = 4, Rows = 2, Step = 3.1, Yaw = 12, Height = 2.46 }, -- Height: the ShopBox with its sticker (2.44 tall at most at scale 1) + a 0.02 gap
 		-- serving hatch shelf: plates wait here for whoever serves
 		Pass = { x = -56.5, y = 7.1, z0 = -9, dz = 3.4 },
 		-- kind -> footprint {w, d} studs (a table's footprint covers its seated guests) and the zone it may stand in
@@ -137,12 +143,15 @@ return {
 			Trash = { 3, 3 },
 			Fridge = { 5, 5 }, -- the two-door Fridge model, 4.14 x 4.81
 			LuckyCat = { 3, 3 }, -- the waving cat on its stand (approved design/refs/greet/luckycat-A.jpg)
-			-- grilled prawns (design/kitchen-port.md): each comes on its own counter until counter tops can be arranged
-			-- the Counter model is 3.8 to one side, so 8 wide: two side by side never run into each other
-			Board = { 8, 4 }, -- skewer the prawns
-			PlateStation = { 8, 4 }, -- the cooked skewer goes onto a plate
-			RiceCooker = { 8, 4 }, -- steamed rice onto its own plate
-			SpiceRack = { 8, 4 }, -- the condiments, on their own counter
+			-- a bare counter (GDD ✅ "ช่องวางบนโต๊ะ"): the Counter model is 7.3 long, so 8 wide: two side by side never run into each other
+			Counter = { 8, 4 },
+			-- the gear stands in a counter's spot (Tops): its footprint is the spot, for the arrange ghost and its prompt box
+			Board = { 3.6, 4 }, -- skewer the prawns
+			PlateStation = { 3.6, 4 }, -- the cooked skewer goes onto a plate
+			RiceCooker = { 3.6, 4 }, -- steamed rice onto its own plate
+			DipStation = { 3.6, 4 }, -- the seafood dip's pot (prompt 79)
+			DipBlender = { 3.6, 4 }, -- its blender, a piece of its own
+			SpiceRack = { 3.6, 4 }, -- the condiments
 			-- the plates (GDD 6)
 			Sink = { 8, 4 },
 			PlateShelf = { 4, 3 },
@@ -176,10 +185,7 @@ return {
 			Trash = "Kitchen",
 			Fridge = "Kitchen",
 			LuckyCat = "Kitchen", -- it tells the cook guests have come in, so it stands where the cook looks
-			Board = "Kitchen",
-			PlateStation = "Kitchen",
-			RiceCooker = "Kitchen",
-			SpiceRack = "Kitchen",
+			Counter = "Kitchen",
 			Sink = "Kitchen",
 			PlateShelf = "Kitchen",
 			DirtyRack = "Kitchen",
@@ -202,16 +208,25 @@ return {
 			-- kitchen: back wall = prep, an island facing the hatch = fire, the plates under the hatch. The right side stays
 			-- free for more, the back left corner for the plates' wash. Only a starting point, the player moves everything
 			Fridge = { -50, -28, 2 }, -- doors to the room
-			RiceCooker = { -43.5, -28.6, 2 },
-			Board = { -35.5, -28.6, 2 }, -- the counter's front to the room (user 2026-12-15 "โต๊ะหันกลับด้าน")
-			PlateStation = { -54, 8.6, 3 }, -- under the hatch, right of the waiting plates
+			-- bare counters: their front to the room (user 2026-12-15 "โต๊ะหันกลับด้าน"); Counter5 comes with the spice rack
+			Counter1 = { -43.5, -28.6, 2 },
+			Counter2 = { -35.5, -28.6, 2 },
+			Counter3 = { -19.5, -18, 3 }, -- the free right wall of the kitchen
+			Counter4 = { -54, 8.6, 3 }, -- under the hatch, right of the waiting plates
+			Counter5 = { -38, -10, 1 }, -- beside the wok
+			-- the gear (Tops): a point, not a spot; it takes the free counter spot nearest it
+			RiceCooker = { -43.5, -28.6 },
+			Board = { -35.5, -28.6 },
+			DipStation = { -19.5, -16 },
+			DipBlender = { -19.5, -20 },
+			PlateStation = { -54, 8.6 },
+			SpiceRack = { -38, -12 }, -- the end nearest the wok
 			-- the plates' wash, back left corner
 			Sink = { -54, -21.5, 3 },
 			DirtyRack = { -54.5, -15.5, 3 },
 			PlateShelf = { -54.5, -11.5, 3 },
 			Trash = { -54.4, 14.6, 3 }, -- between the hatch and the kitchen door
 			Wok = { -38, -16, 1 }, -- knobs to the hatch
-			SpiceRack = { -38, -10, 1 }, -- beside the wok, in its reach
 			Pot = { -38, -4, 1 },
 			Grill1 = { -38, 1.3, 1 },
 			Grill2 = { -38, 7.4, 1 },
@@ -223,7 +238,21 @@ return {
 		Lab = { -46, 2.7, 0 }, -- Studio only: where the kitchen lab puts the cook (middle of the room)
 		-- the condiment rack (Core.Rack): how far it slides along its counter from the middle, how far back it stands; from the
 		-- stove it is reached this far sideways and front to back (middle to middle)
-		Rack = { Slide = 1.8, Back = 1.1, Reach = 5, Deep = 1.5 },
+		Rack = { Slide = 0, Back = 1.1, Reach = 5, Deep = 1.5 }, -- Slide 0: it stands in its counter spot (Tops)
+		-- counter spots (GDD ✅ "ช่องวางบนโต๊ะ"): bare counters (CountersBase, one more with the spice rack), each with a spot at
+		-- these offsets along its length; the gear (Tops) stands in any free spot. A dropped piece takes the free spot within
+		-- SpotReach studs of the pointer
+		CountersBase = 4,
+		CounterSpots = { -1.8, 1.8 },
+		SpotReach = 4,
+		Tops = {
+			Board = true,
+			PlateStation = true,
+			RiceCooker = true,
+			DipStation = true,
+			DipBlender = true,
+			SpiceRack = true,
+		},
 		CounterTop = 3.72, -- the Counter model's top above the floor (Board, PlateStation stand on it)
 		-- stations drawn with their real model: an invisible box of the model's size carries the prompt and collides,
 		-- the model stands on the floor at the item's spot (sizes measured from the built models, studs)

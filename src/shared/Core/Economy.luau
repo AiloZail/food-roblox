@@ -1,30 +1,11 @@
 --!strict
--- Shop tiers, chef XP and card multipliers.
+-- Shop tiers and card multipliers.
 
 local Economy = {}
 
 --- Cost of the next tier, or nil when maxed. `owned` is the tier already bought (0 = none).
 function Economy.nextCost(tiers: { number }, owned: number): number?
 	return tiers[owned + 1]
-end
-
---- Add XP; returns (level, xpIntoLevel). Next level needs perLevel * level.
-function Economy.addXp(
-	level: number,
-	xp: number,
-	gain: number,
-	perLevel: number,
-	maxLevel: number
-): (number, number)
-	xp += gain
-	while level < maxLevel and xp >= perLevel * level do
-		xp -= perLevel * level
-		level += 1
-	end
-	if level >= maxLevel then
-		xp = 0
-	end
-	return level, xp
 end
 
 --- Product of `key` across held event cards (cards without it count as 1).

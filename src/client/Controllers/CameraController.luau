@@ -25,6 +25,7 @@ local roll, dip, dipVel = 0, 0, 0
 local headOffset: Vector3? = nil -- smoothed head position relative to the root
 local vignette: { Frame } = {}
 local aimDot: Frame? = nil
+local shake = 1 -- 0 when the player turned camera bob off (SettingsController)
 
 local function hidden(part: BasePart, head: BasePart?): boolean
 	if part == head then
@@ -80,9 +81,8 @@ local function buildVignette()
 	gui.Parent = player:WaitForChild("PlayerGui")
 end
 
-local function applyLook()
-	workspace.CurrentCamera.FieldOfView = Cfg.Fov
-	local edge = 1 - Cfg.Vignette * 0.85
+local function applyVignette()
+	local edge = 1 - Cfg.Vignette * shake * 0.85
 	for _, f in vignette do
 		local g = f:FindFirstChildOfClass("UIGradient") :: UIGradient
 		g.Transparency = NumberSequence.new({
@@ -91,6 +91,11 @@ local function applyLook()
 			NumberSequenceKeypoint.new(1, 1),
 		})
 	end
+end
+
+local function applyLook()
+	workspace.CurrentCamera.FieldOfView = Cfg.Fov
+	applyVignette()
 end
 
 local function onCharacter(char: Model)
@@ -123,6 +128,8 @@ local function step(dt: number)
 				and (gs:GetAttribute("CardOffer") ~= nil or gs:GetAttribute("Lost") ~= nil)
 			or player.PlayerGui:FindFirstChild("InfoCard") ~= nil -- the stall's big card (Ui/InfoCard)
 			or player.PlayerGui:FindFirstChild("Receipt") ~= nil -- the day's bill (Ui/Receipt)
+			or player.PlayerGui:FindFirstChild("LobbyBill") ~= nil -- the lobby (LobbyController)
+			or player.PlayerGui:FindFirstChild("SettingsBill") ~= nil -- the settings (Ui/SettingsBill)
 		aimDot.Position = if not free
 				and UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter
 			then UDim2.fromScale(0.5, 0.5)
@@ -150,9 +157,12 @@ local function step(dt: number)
 	if grounded then
 		phase += flatVel.Magnitude * dt * Cfg.BobFreq * TAU
 	end
-	local bobY = -math.abs(math.sin(phase)) * Cfg.BobAmp * ratio
-		+ math.sin(t * 1.6) * Cfg.BreathAmp * (1 - math.min(ratio, 1))
-	local bobX = math.cos(phase) * Cfg.BobAmp * 0.5 * ratio
+	local bobY = shake
+		* (
+			-math.abs(math.sin(phase)) * Cfg.BobAmp * ratio
+			+ math.sin(t * 1.6) * Cfg.BreathAmp * (1 - math.min(ratio, 1))
+		)
+	local bobX = shake * math.cos(phase) * Cfg.BobAmp * 0.5 * ratio
 
 	local rot = cam.CFrame.Rotation
 	local right = rot.RightVector
@@ -171,8 +181,8 @@ local function step(dt: number)
 	-- push the eye forward only when looking down, so looking ahead keeps the hands in front of the eye
 	local forward = Cfg.Forward * math.clamp(-lookVec.Y * 2, 0, 1)
 	local base = root.Position + off + Vector3.new(0, 0.15, 0)
-	local pos = base + flatLook * forward + right * bobX + Vector3.new(0, bobY + dip, 0)
-	cam.CFrame = CFrame.new(pos) * rot * CFrame.Angles(0, 0, math.rad(roll))
+	local pos = base + flatLook * forward + right * bobX + Vector3.new(0, bobY + dip * shake, 0)
+	cam.CFrame = CFrame.new(pos) * rot * CFrame.Angles(0, 0, math.rad(roll * shake))
 	cam.Focus = CFrame.new(pos + lookVec * 2)
 
 	-- the swim animation raises the arms (and any hand accessory) across the eye, so hide the whole body underwater
@@ -184,6 +194,12 @@ local function step(dt: number)
 			p.LocalTransparencyModifier = if gone or hidden(p, head) then 1 else 0
 		end
 	end
+end
+
+--- Settings "CameraBob": off stills the bob, breathing, strafe tilt, landing dip and the dark screen edges.
+function CameraController:SetShake(on: boolean)
+	shake = if on then 1 else 0
+	applyVignette() -- not the FOV: a cooking close-up may be holding its own
 end
 
 function CameraController:KnitStart()

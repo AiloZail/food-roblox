@@ -34,7 +34,10 @@ local FOODS: { [string]: any } = {
 	Fish = { model = FishModel, hand = CFrame.fromMatrix(Look.Fish.HandAt, FISH_X, FISH_Y) },
 }
 -- the prep plates, by Carry
-local PREP: { [string]: any } = { Basil = Look.Basil.Prep, TomYum = Look.TomYum.Prep }
+local PREP: { [string]: any } = { TomYum = Look.TomYum.Prep }
+for dish in require(game:GetService("ReplicatedStorage").Shared.Config.GameConfig).Wok.Steps do
+	PREP[dish] = Look.Basil.Prep -- the stir-fries' (Carry = the dish)
+end
 
 type Placed = { m: Model, at: CFrame } -- in the frame of the whole
 export type View = {
@@ -57,9 +60,12 @@ local function sized(cf: CFrame, k: number): CFrame
 end
 
 -- finished dishes: one in the hand, more on the steel tray in a row
+-- `list`: "dish,dish|1,0" (KitchenService Plates and Dips): a 1 sets a cup of seafood dip beside that plate
 local function dishes(list: string, size: number): { Placed }
 	local D = Look.HandDishes
-	local names = string.split(list, ",")
+	local parts = string.split(list, "|")
+	local names = string.split(parts[1], ",")
+	local dips = if parts[2] then string.split(parts[2], ",") else {}
 	local out = {}
 	local at, scale = CFrame.identity, D.Scale * size
 	if #names > 1 then
@@ -75,6 +81,16 @@ local function dishes(list: string, size: number): { Placed }
 			m:ScaleTo(scale)
 			local x = (i - (#names + 1) / 2) * D.TrayStep * size
 			table.insert(out, { m = m, at = at * CFrame.new(x, 0, 0) })
+			if dips[i] == "1" then
+				local cup = Pieces.prop("SeafoodDipCup")
+				cup:ScaleTo(scale)
+				local c = Look.Dip.Cup.Position * scale
+				-- pivots are not at the bottom: the cup's bottom level with the dish's (both upright, under the camera)
+				local db, ds = m:GetBoundingBox()
+				local cb, cs = cup:GetBoundingBox()
+				local dy = (db.Y - ds.Y / 2 - m:GetPivot().Y) - (cb.Y - cs.Y / 2 - cup:GetPivot().Y)
+				table.insert(out, { m = cup, at = at * CFrame.new(x + c.X, dy + c.Y, c.Z) })
+			end
 		end
 	end
 	return out
@@ -173,6 +189,10 @@ function HeldView.step(v: View, who: Player, root: BasePart?, inGame: boolean, d
 	keep(v, "Load", load, basket, size("Load"), basketAt)
 
 	local plates = who:GetAttribute("Plates") :: string?
+	local dips = who:GetAttribute("Dips") :: string?
+	if plates and dips then
+		plates ..= "|" .. dips
+	end
 	if plates then
 		local D = Look.HandDishes
 		local many = string.find(plates, ",") ~= nil
@@ -193,7 +213,7 @@ function HeldView.step(v: View, who: Player, root: BasePart?, inGame: boolean, d
 	end
 	if lay then
 		local scale = Look.Basil.HandScale * size("Prep")
-		local prep = v.prep or PrepPlate.new(scale, lay)
+		local prep = v.prep or PrepPlate.new(scale, lay, carry)
 		v.prep, v.prepOf = prep, carry
 		local items = string.split((who:GetAttribute("Items") or "") :: string, ",")
 		local width = PLATE_HALF * lay.Scale * scale

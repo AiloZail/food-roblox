@@ -1,104 +1,60 @@
 <!-- section: 2 -->
-# HANDOFF: section 2 of 6 closed (Code and the playable loop)
+# HANDOFF ครัวริมเล (อัปเดต 2026-12-19)
 
-Game: `D:\Roblox\food`
-Written: 2026-12-09T03:39:25+07:00
+เกม: `D:\Roblox\food` · section 3 (โลกและภาพ) ยังไม่ปิด · HANDOFF เก่าทั้งไฟล์: `design/handoffs/HANDOFF-old-2026-12-19.md` · รายละเอียดเก่า: `design/handoffs/HANDOFF-details.md` (ใช้ Grep อย่าอ่านทั้งไฟล์)
 
-## ตอนนี้อยู่ตรงไหน (2026-12-15)
-Section 3 (World and visuals) ยังไม่ปิด · บันทึกเต็มก่อนหน้านี้ทั้งหมดอยู่ที่ `design/handoffs/HANDOFF-log-2026-12-15.md` (259 KB **อย่าอ่านทั้งไฟล์** ใช้ Grep หาหัวข้อที่ต้องการ)
+## เริ่ม session
+1. `git pull` → อ่านไฟล์นี้ → อ่าน `design/BRIEF-ALL.md` (กติกาผู้ใช้ทั้งหมด)
+2. Studio: เปิด `KruaRimLe.rbxl` แล้วรัน `rojo serve default.project.json` (port 34872) ใน background แล้วให้ผู้ใช้กด Connect · เช็กว่า sync แล้วด้วย execute_luau อ่าน Source ของไฟล์ที่เพิ่งแก้
+3. เทสต์ 2 คน: ผู้ใช้กด Test > Clients and Servers > 2 Players > Start · ได้ Studio id 3 ตัว (server 1, client 2) ใช้ `get_studio_state` ดูว่าตัวไหนเป็นอะไร · Knit service เรียกจาก execute_luau ไม่ได้ (คนละ VM) ให้ใช้ attribute ของ `GameState` และ remote ใน `Net`
+4. **ประหยัด token:** ทำตามหัวข้อ "ประหยัด token" ใน `CLAUDE.md`
 
-| เรื่อง | สถานะ | รายละเอียดอยู่ที่ |
+## ตอนนี้อยู่ตรงไหน
+| เรื่อง | สถานะ | ไฟล์ |
 |---|---|---|
-| ครัว: กุ้งเผา, ปลาเผาเกลือ | เล่นได้ทั้งวงจร ปลาเผาผู้ใช้ "ผ่าน" | `design/kitchen-port.md` รอบ 1–6 |
-| ครัว: กะเพราหมึก + ข้าว | เล่นได้ทั้งวงจร ผ่านพร้อมรอบ 8 | `kitchen-port.md` รอบ 7 |
-| ครัว รอบ 8: เครื่องหมายบอกวิธีทำทุกจอ + หั่นตามจังหวะ | ✅ ผู้ใช้ "ผ่าน" (2026-12-15) · โค้ดอยู่ใน place และเซฟแล้ว · commit แล้ว | `kitchen-port.md` รอบ 8 |
-| รับแขกขั้น 1–7, ใบสั่ง, เก้าอี้ | อยู่ในเกมแล้ว | `design/night-greet.md` |
-| ร้าน + แผง | ร้าน 96x66 ✅ · ของแต่ง 18 ชิ้น ✅ รอโมเดลจากเพื่อน · รถเข็นคันยาว ป้ายราคา โปร การ์ดข้อมูล ✅ · ระบบเล็ง รอผู้ใช้ผ่าน · หลังคารถเข็น ✅ · Market_* = แผงตลาดสด `models/fm_*.py` อยู่ในเกม รอผู้ใช้ผ่าน | `design/shop-notes.md` |
+| ครัว: กุ้งเผา ปลาเผาเกลือ กะเพราหมึก ต้มยำ ล้างจาน ชั้นเครื่องปรุง | ✅ ผู้ใช้ผ่าน เล่นได้ทั้งวงจร | `design/kitchen-port.md` |
+| รับแขก ใบสั่ง เก้าอี้ อาหารบนโต๊ะ | ✅ ในเกม | `design/night-greet.md` |
+| ร้าน ของแต่ง รถเข็น ป้ายราคา หลังคา ไฟกลางวัน | ✅ · ระบบเล็ง + แผงตลาดสด `Market_*` รอผู้ใช้ผ่าน | `design/shop-notes.md` |
+| จอสรุปวัน (บิลเสียบเหล็กแหลม) · cutscene ตอนแพ้ | ✅ | `Ui/Receipt`, `Ui/LoseScene` |
+| ล็อบบี้บนรถสองแถว + ตั้งค่า + cutscene รถไปร้าน | โค้ดครบ ✅ commit แล้ว 2026-12-19 (ยังไม่ push) · เทสต์ 2 คนผ่านเกือบหมด | `design/lobby-balance.md` ท้ายไฟล์ |
+| รถสองแถวตัวใหม่ (Blender stud 516 ชิ้น) | ✅ ผู้ใช้ผ่าน อยู่ในเกม ที่นั่งเป็น Seat จริง | `design/songthaew-model.md` |
+| จอ clean แบบ 2 (ป้ายเงิน นาฬิกา วัน/15) | ✅ 2026-12-19 ลองใน Play ผ่าน 5/6 ข้อ · ข้อ 6 มือถือยังไม่เปิด Device Simulator · รูปพระจันทร์ต่อแล้ว | `Ui/HudCorner.luau`, `lobby-balance.md` |
+| texture ซ้อน | ✅ แมพและรถ = 0 จุด | `design/mock/zfight_scan.luau` |
 
-วิธีลอง: Play ใน Studio แล้วกด K (ครัวทดลอง) · `SkewerPlayLab` ใน place ปิดไว้แล้ว เพราะแย่งกล้อง (จะใช้ห้องทดลองเสียบไม้ของ Mac ให้เปิดคืน) · หลัง Studio อัปเดต ต้องคัดลอก `assets/icons` ไป `content/textures/KruaIcons` ของเวอร์ชันใหม่ แล้วปิดเปิด Studio
+## ต้องทำต่อ (เรียงตามลำดับ)
+1. ✅ 2026-12-19 เทสต์ 2 คน: ลงรถพร้อมกัน ไม่โดนดึงกลับ · รถออก 4.3 วิหลังลง · กล้องรอเพื่อนย้ายไป z 2.7 (ลอดระหว่างแถวห่วง ดูด้วย probe แล้ว) ยังไม่ได้ดูใน Play รอบใหม่
+2. ✅ 2026-12-19 ลอง Play (คนเดียว): จอ clean ผ่าน 1-5 (เช้า/เชือกในครัว/วงหด+แดง ≤30/ป้ายเด้ง/Close-Lobby ซ่อน) · ข้อ 6 ไม่ชนปุ่ม Roblox (ใต้ inset 58) แต่ยังไม่ลอง Device Simulator มือถือ
+2a. ✅ 2026-12-19 SkipRide: go → Departing → RideDone 0.3 วิ → Morning 0.6 วิ ไม่มี RideStart ลงที่ร้าน · แก้บั๊กกล้องค้าง Scriptable หลังข้ามรถ (`LobbyRideController` stop คืนกล้องเมื่อ SkipRide) ลองแล้วผ่าน
+2b. ✅ 2026-12-19 กล้องรอเพื่อน z 2.7: ภาพ Play ห่วงจับอยู่เหนือหัว ไม่บังหน้า (ดูแค่ภาพนิ่ง 1 ภาพ ยังไม่ได้ดูตอนรถเด้ง/2 คน)
+3. ยังไม่ได้ลอง 2 คน: เสิร์ฟจริง (ต้องให้คนเล่น), แพ้แล้วเล่นใหม่, วันการ์ด, วันที่ 15
+3a. **เบต้าร้านย่างล้วน** (ผู้ใช้ตัดสิน 2026-12-19, GDD ข้อ 3 และ 9): วันแรกมีแค่กุ้งเผา ลูกค้าน้อย · การ์ด 3 รอบทุกวัน · การ์ดเมนูเป็นของย่างเท่านั้น · น้ำจิ้มปั่นรวมแล้วตักแยก (ต้องค้นสูตรจริง และให้ผู้ใช้ผ่านรูปเครื่องปั่น/ถ้วยก่อน) · หมึกย่างกับหอยเผาต้องผ่านรูปก่อนปั้น
+   - มินิเกมน้ำจิ้ม 2026-12-19: จอใกล้แบบเกมเก่า (`Ui/DipGame`, `Core/Dip`) ลากพริก/กระเทียม → กดค้างปั่น → มะนาว/น้ำปลา/น้ำตาล → ปั่นสั้น → ลากโถเทลงหม้อ · ปั่นนานไปฝาเด้งเลอะ · ของฟรี · น้ำจิ้มเป็นน้ำแล้ว (ผู้ใช้ติ) · ลองใน Play ผ่าน รอผู้ใช้ดูภาพ ([prompts/79](design/prompts/79-seafood-dip.md))
+   - ✅ 2026-12-19 ช่องวางบนโต๊ะ (GDD แบบ A): เคาน์เตอร์เปล่า `Counter1-4` (+5 มากับถาดเครื่องปรุง) โต๊ะละ 2 ช่อง (3 ช่องไม่พอสำหรับเขียง/ถาดเครื่องปรุงกว้าง 2.7-3.2) · เขียง จาน หม้อข้าว หม้อน้ำจิ้ม เครื่องปั่น ถาดเครื่องปรุง เป็นชิ้นแยก วางช่องว่างไหนก็ได้ ย้ายโต๊ะแล้วของตามไปด้วย · ช่องว่างเป็นกรอบเขียวเรืองแสงตอนจัดร้าน · ปั่นห่างหม้อ = จอใกล้โชว์หม้อของตัวเองข้างเครื่องปั่น · แก้หม้อน้ำจิ้มลอย 1.2 stud · แถววัตถุดิบในจอใกล้เลื่อนให้อยู่บนโต๊ะเสมอ ล้ำไปช่องข้างได้ (ผู้ใช้เลือก) ของในช่องนั้นซ่อนชั่วคราว ยกเว้นหม้อจริง · gate 136 ผ่าน zfight=0 · ยังไม่ได้ลากด้วยเมาส์จริง (ลองผ่าน remote) และยังไม่ได้ดูภาพจอใกล้ตอนหม้อห่าง (กล้องล็อบบี้แย่ง) · `Core/Arrange.freeSpot/settle`, `Layout.Shop.Tops`
+   - ✅ 2026-12-19 Config เบต้า: เริ่มกุ้งเผาอย่างเดียว · `GroupsDay1`=2 · `CardEveryDays`=1 · `Cards.Menu`={ปลาเผาเกลือ} · gate 132 ผ่าน · Play: วัน 1 Known=กุ้งเผา, จบวัน 1 การ์ดขึ้นครบ 3 รอบ ได้ปลาเผาเกลือ ไปวัน 2 ได้ (กองว่างข้ามรอบเอง)
+   - น้ำจิ้ม: สูตรจริงใน `menu-minigames.md` · ผู้ใช้สั่งทำทีละเยอะใส่ถังแล้วตักแยก · รูป `refs/food/seafood-dip-tub-ABC.jpg` (Helium สูง) ✅ ผู้ใช้เลือก: ถัง C (หม้อสแตนเลส) + ถ้วย B (กระเบื้องขาว) + เครื่องปั่น C · รูปรวมชุด `seafood-dip-set.jpg` + มินิเกมปั่น 6 ช่อง (มีขั้นบีบมะนาว) `seafood-dip-blend-states-v2.jpg` ✅ ผู้ใช้ผ่าน 2026-12-19 · ชิ้น 1 เครื่องปั่น `models/dipblender.py` เสร็จ ✅ ผู้ใช้ผ่าน (`refs/food/dipblender-compare-v4.jpg`) · ชิ้น 2 หม้อ `AluPot` ของเพื่อนทำให้กลวง + น้ำจิ้ม + กระบวยสแตนเลสใหม่ `models/dippot.py` (`DipPot`) ✅ ผู้ใช้ผ่าน (`refs/food/dippot-compare-v5.jpg`) · ชิ้น 3 ถ้วยครีม `models/seafooddipcup.py` (`SeafoodDipCup`) ✅ ผู้ใช้ผ่าน 2026-12-19 (`refs/food/seafooddipcup-compare-v4.jpg`) → ครบ 3 ชิ้น ต่อ: วางในเกม + ลองใน Studio · `prompts/79`
+   - ✅ 2026-12-19 ชุดน้ำจิ้มเข้าเกม: เคาน์เตอร์ `DipStation` (ผนังขวาครัว) กด E ปั่น → กดอีกที (2-6 วิ) เทลงหม้อ 8 ถ้วย / นานเกินเสีย → ถือจานกุ้งเผามากด = ตักถ้วยข้างจาน → โต๊ะ +5 บาท · Play ผ่านครบ zfight=0 · ยังขาด: ใช้วัตถุดิบ, ฉากพลาดฝาเด้ง, ระดับน้ำจิ้ม · `prompts/79` ท้ายไฟล์
+   - หมึกย่าง/หอยเผา: prompt `prompts/80-grilled-squid-shellfish.md` (ยังไม่เจน ยังไม่ปั้น ต้องค้นวิธีทำจริงก่อน)
+   - ✅ 2026-12-19 เตาแบบ B ทำแล้ว: `Grill1` ตัวเดียว ตะแกรงแบ่งช่องเท่ากัน (`GrillSlotsBase`=2, `CharcoalGrillExtra` 2 ขั้น 60/150 → 4) · คลิกช่องเต็ม = ลงช่องว่าง · จอซูมเห็นทั้งเตา คลิก/ลากชิ้นที่ชี้ · Play ผ่าน (dev hook `tier` ใหม่) · ✅ ช่องว่าง แบบ C (ผู้ใช้เลือก): ถือกุ้ง/ปลา = กรอบเรืองบนช่องว่าง (`KitchenLook.FreeSlot`, [prompts/81](design/prompts/81-grill-empty-slots.md)) · แก้ช่อง 2-4 โผล่เป็นกล่องทึบ (`Bare`) · Play ผ่าน zfight เตา=0 · ปลา 2 ตัวที่ 4 ช่องเกยกันนิด
+   - ยังขาด: ลูกค้าสุ่มจำนวนไม้ (ยังไม่ได้เช็ก) · การ์ดมรสุมโชว์ไอคอนต้มยำ ไม่เข้ากับร้านย่าง
+4. ระบบห้อง/เข้าตี้/รหัส: ออกแบบเสร็จ แบบ 1 กระดานชอล์ก · โค้ด 10 งาน ต้องแยก 2 place และ publish ก่อนลอง · `design/party-join.md`
+4a. ✅ 2026-12-19 จัดร้าน: ตอนจัดร้าน ของที่เล็งอยู่ (หยิบได้) เรืองขาวแบบเดียวกับนอกโหมด (`ArrangeController.hover`) · หยิบ/วางด้วยคลิกลองแล้วใช้ได้ · ทางเข้า: แท่นมีกริ่ง (-93, 29) หรือกองกล่องบนทราย (-99.5, 36.5) ข้อ 5
+5. แกะกล่องจัดร้าน: ✅ 2026-12-19 โมเดล `ShopBox` v3 ผู้ใช้ผ่าน · ระบบจริงข้อ 1-7 (กล่องต่อชิ้น คลิกรัวแตก ถือวาง กริ่งรอของจำเป็น) Play ผ่านด้วย dev hook zfight=0 · ยังไม่คลิกเมาส์จริง · ต่อ: ปั้นท่าแตก (เทปขาด ฝาเปิด สปริง) ใน Blender ตามรูป 74 · `design/shop-unbox.md`
+6. ระบบอื่นที่ยังขาด: `PLAN.md` หัวข้อ "ระบบที่ยังขาด" · บอร์ดงาน: `design/task-board.md`
+7. **commit:** เมื่อผู้ใช้สั่งเท่านั้น
 
-## ต้องทำอะไรต่อ
-0. เล่นได้ทั้งวงจร · ร้านเดียวไปก่อน, ล็อบบี้ทำหลังจอครบ (ผู้ใช้) · ✅ จอสรุปวัน = บิลเสียบเหล็กแหลม + จอวันที่ 15 (prompt 59 แบบ 3, `Ui/Receipt`, ไอคอน `design/mock/receipt_icons.py` เครื่องใหม่ต้องรันเพื่อคัดลอกเข้า Studio) ลองใน Play แล้ว รอผู้ใช้ผ่าน · ⏸️ รอรูป prompt 60 เล่นต่อ/ตั้งค่า · ⏸️ Lv เชฟต้องออกแบบใหม่เพราะไม่มีดำน้ำ
-1. **ต้มยำกุ้ง** เล่นได้ทั้งเมนูแล้ว (`design/prompts/41-tom-yum.md`) ✅ ผู้ใช้ "ผ่าน" (2026-12-15) · commit แล้ว · วงจรลูกค้าจริงผ่าน (กุ้งเผา ปลาเผาด้วย) · เพิ่มอาหารวางบนโต๊ะจนลูกค้าลุก (`CustomerLook.TableFood`, ✅ ผู้ใช้ "ผ่าน" เซฟ place แล้ว) · ร่าง: ราคา 70, ตะไคร้/เห็ด/พริกเผา/นมแจกฟรี, แถวหลังครัวขยับซ้าย ~2 studs
-- **cutscene ตอนแพ้** ✅ ผู้ใช้ "ผ่าน" (2026-12-16) อยู่ใน `src/` และ `KruaRimLe.rbxl` แล้ว (`Controllers/LoseController`, `Ui/LoseScene`, `GameState.Lost`) · ลองครบทั้งแพ้เพราะลูกค้าและเงินหมด ข้าม เล่นใหม่ · ยังไม่ได้ลอง: หลายคน มือถือ
-- **หลังคาและไฟร้านตอนกลางวัน** ✅ ผู้ใช้ "ผ่าน" (2026-12-16 `refs/shop/shop-ceiling-day-ingame.jpg`): เพดานไม้ใต้หลังคา (`ShopLook.Soffit`) กลางวันโคมดับและห้องสว่างขึ้น (`Atmosphere` Day) · อยู่ใน place แล้ว
-- **texture ซ้อนทั้งแมพ** (2026-12-16 ผู้ใช้เจอที่ราวระเบียง): แก้ 1,185 จุดในแมพเหลือ 0 (`design/mock/zfight_scan.luau` สแกนใน Play) · `ModelBuild` แก้คู่สีเดียวกันด้วย, `Shop.luau` เพิ่ม `unfight()` + กระเบื้องหน้าจั่ว, ตะกร้าห้องเก็บของกลางยก 0.02, แขนโคมกระดาน 0.18 · fps 60 เท่าเดิม · ภาพ `refs/shop/zfight-before-after.jpg` · ยังไม่แก้: ห้องทดลอง `Lab_*` ในไฟล์ place (ต้อง rebuild ใน Edit), โมเดลทั้ง 258 ตัวใน `Models` สแกนแยกทีละตัวได้ 0 แต่ยังไม่ได้สแกนตอนของซ้อนกันระหว่างเล่น (จานบนโต๊ะ ของในตู้)
-   - **จานจำกัดและล้างจาน** (GDD ข้อ 6): เล่นครบวงจรใน Play แล้ว (`Core/Plates`, `KitchenService` ส่วน plates, `Ui/WashGame`) ยังไม่ลอง 2 ผู้เล่น · ✅ เลือกรูปแล้ว (P1 = B, P2 = A) โมเดลจริงกับท่าถูอยู่ในเกมแล้ว คราบต่างกันตามเมนู ✅ ผู้ใช้ "ผ่าน" 2026-12-16 · เอาป้ายบนเตากับกระดาษรูปบนกระดานเมนูออกแล้ว รอแบบใหม่ · กันของซ้อน: เคาน์เตอร์กว้าง 8, กระดานเมนูและโคมยกสูงขึ้น · เซฟ place แล้ว commit แล้ว
-2b. ⏸️ เกมวุ่นวายแต่สมจริง: ผลค้นเว็บ `design/research-real-kitchen.md`, `research-chaos-fun.md` รอผู้ใช้เลือกไอเดีย · ⏸️ กะเพราหลายเนื้อ (ผู้ใช้ 2026-12-17): ตอนนี้มีแค่ `BasilSquid` รอเลือกว่าเนื้อไหนบ้าง
-3. ระบบที่ยังขาด (ล็อบบี้ ตี้ settings เซฟ ฯลฯ) และลำดับที่จะทำ: `PLAN.md` หัวข้อ "ระบบที่ยังขาด" · Section 3 ที่เหลือ: แมพเต็มด้วย `roblox-map`, UI จาก Stud UI, ออกแบบร้านใหม่ให้อัปเกรดขนาดได้ (ดู `PLAN.md`)
-4. ⏸️ ท่าไหว้ของกลุ่มเบื่อ/โกรธ: รอไฟล์ `design/refs/greet/take/wai-moods-sheet.jpg` และคำอนุมัติ
-5. พักไว้: คนเดินชนกัน (ผู้ใช้บอกไม่ใช่ปัญหาใหญ่) · ท่าหาวกับชูกำปั้นไม่เล่นในคิวเพราะแขนเหวี่ยงไกล
+## พักไว้ / ตัดสินแล้ว
+- ⏸️ cutscene รถไปร้านตอนต้น: ตัดไว้ก่อน (ผู้ใช้ 2026-12-19) `Cutscene.SkipRide = true` กด go แล้วไปถึงร้านทันที · เปิดคืนแค่ตั้ง false (ยังไม่ได้ลองใน Play)
+- ⏸️ เมนูใหม่ทั้งหมด (ทำ gameplay ก่อน) · กะเพราหลายเนื้อเริ่มใหม่หมด (อ่าน ⛔ บนสุด `prompts/62-basil-meats.md`)
+- ⏸️ รถการ์ตูนใน cutscene (ถนนลูกคลื่น ลอย ดริฟต์): ลองแล้วผู้ใช้ไม่ผ่าน เอาออกแล้ว · ทำใหม่ต้องเริ่มจากหน้ามังงะ `prompts/75`, `76`
+- เสียง: ทำทีเดียวท้ายสุดด้วย ElevenLabs · ไม่มี Lv เชฟ · ถาด 4 จาน · ข้ามความวุ่นวาย · เลิกท่าไหว้ · คนเดินชนกันพักไว้
 
-✅ **เสียงทำทีเดียวท้ายสุด ด้วย ElevenLabs** (ผู้ใช้ 2026-12-15) ระหว่างนี้ไม่ต้องทำหรือเสนอเสียงทีละส่วน
+## ใครถืออะไร
+- **เจ้าของเกม (Windows):** กะเพรา 5 เนื้อ + เมนูเดิม + ระบบทั้งหมดที่ไม่ใช่เมนูของเพื่อน
+- **เพื่อน (Mac):** 4 เมนูใหม่ ยำมาม่าทะเล ส้มตำปู หอยแมลงภู่อบหม้อดิน ปลาหมึกทอดกระเทียม (`design/menu-minigames.md`)
+- **ไฟล์กลาง บอกอีกคนก่อนแก้:** `GameConfig`, `KitchenLook`, `Icons`, `KitchenService`, `ModelBuild`, `ModelAnimator`, `models/basilset.py`, `KruaRimLe.rbxl` (แก้ทีละคน commit ทันทีที่เซฟ)
 
-❓ รอผู้ใช้ตัดสิน: ถาดจุกี่จาน (GDD 4 แต่ Config อัปเกรด 1/2/3) · อารมณ์ตอนกิน (`night-greet.md` ข้อ 5) · สถานะวัตถุดิบ (ข้อ 7)
-
-## กติกาของไฟล์นี้
-เก็บแค่สถานะปัจจุบันกับงานถัดไป **ไม่เกินราว 25 KB** · รายละเอียดของแต่ละรอบเขียนในไฟล์ของเรื่องนั้นใน `design/` แล้วใส่ลิงก์ที่นี่ · งานจบแล้วแก้บรรทัดเดิม ไม่ต่อท้าย
-
-## ใครถืออะไร (ตกลง 2026-12-12)
-- **เพื่อน: งานโมเดล** (section 3 ข้อ 5 meshes + colour + materials)
-  - แก้ได้: `models/*.py`, `models/stand/` (StandItems, StandBuild), `src/shared/Models/*Data.luau` และ `*Clips.luau` (ไฟล์ที่ได้จากการสร้างโมเดล), prompt โมเดลใน `design/prompts/` และรูปใน `design/refs/`
-  - ต้องคุยกับเจ้าของเกมก่อน: แก้ `src/shared/Models/ModelBuild.luau` หรือ `ModelAnimator.luau` (โค้ดเกมเรียกใช้)
-  - กติกาเดิมยังใช้: ทุกโมเดลต้องมีรูปที่**เจ้าของเกมอนุมัติ**ก่อนสร้าง (ดู CLAUDE.md)
-- **เจ้าของเกม (AiloZail): ที่เหลือทั้งหมด** ได้แก่ แมพและทะเล, UI, โค้ดใน `src/` (services, controllers, Config) รวมถึงการนำโมเดลไปวางในเกม (`WorldService`, `Icons.DishModel`) และไอคอน (`design/mock/make_icons.py`, `chalk_icons.py`)
-- **ครัว (ตกลง 2026-12-15):** เครื่องเจ้าของเกม (Windows) ถือ **กุ้งเผาครบวงจรในเกมจริง** (`src/`: เขียง เตา จัดจาน ถาด เสิร์ฟถึงโต๊ะลูกค้า ย้ายจากห้องทดลอง `design/mock/skewer_play_lab.client.luau` + `plate_station_lab.luau`) · **Mac ไม่แก้ห้องทดลองกุ้งเผาแล้ว** ไปทำมินิเกมเมนูอื่นในห้องทดลองต่อ **ยกเว้นปลาเผาเกลือ (เสร็จแล้ว) และผัดกะเพราหมึก: เครื่องเจ้าของเกมถือแล้ว** (ผู้ใช้ 2026-12-15 ต้องบอกเพื่อน) · เมนูที่ยังไม่มีมินิเกมยังใช้แบบกด E เดิมไปก่อน
-- **`KruaRimLe.rbxl` แก้ได้ทีละคน:** บอกอีกคนก่อนเปิดแก้ แล้ว commit ทันทีที่เซฟ
-
-A cleared session starts from this file alone. Read it in full, then run:
-
-```bash
-python ~/.claude/skills/create-roblox-game/scripts/section.py resume --dir "D:\Roblox\food"
-```
-
-## Where things are
-- `src/shared/Config/GameConfig.luau`: แก้มือ **ห้ามรัน `gen_config.py`** (`design/game.json` เก่าแล้ว จะทับกติกาใหม่) · เพิ่มส่วน `Tuning` และ `UpgradeEffects` ใน game.json (ตัวเลขการเล่นที่โค้ดต้องใช้)
-- `src/shared/Config/Layout.luau`: ตำแหน่งทุกอย่างในแมพบล็อกเอาต์ (บก x<0 ทะเล x>0 ผิวน้ำ y=0) · `Names.luau`: ชื่อภาษาไทย
-- `src/shared/Core/` (pure + spec): `Strikes` (ลูกค้าเดินออก) `Dive` (โซน ออกซิเจน น้ำหนัก ฝากของ) `Recipes` (จับคู่สูตร เมนูคืนนี้) `Forecast` (จำนวนกลุ่ม ขนาด ออร์เดอร์ ความอดทน ทิป กระดานพยากรณ์) `Economy` (ราคาขั้นถัดไป XP การ์ด)
-- `tests/Rules.spec.luau`: 28 spec
-- `src/server/Services/`: `RunStateService` `DayCycleService` `DiveService` `GardenService` `MarketService` (ตลาด + ร้านค้าตอนเช้า) `KitchenService` `CustomerService` `ProgressService` (DataStore) `WorldService` (บล็อกเอาต์) · `src/server/Lib/World.luau` (part/label/prompt)
-- `src/client/Controllers/`: `HudController` (แสดงผลอย่างเดียว) `InteractController` (ปุ่มเลือกการ์ดและเปิดสาขา)
-- `src/shared/Net.luau`: remote 2 ตัว `ChooseCard` `Franchise` · การกระทำในโลกทั้งหมดใช้ ProximityPrompt (ฝั่งเซิร์ฟเวอร์ตรวจ)
-- ลบตัวอย่าง scaffold: ExampleService, ExampleController, Health + spec
-- Studio: Rojo 7.4.1 (port 34872) เชื่อมแล้ว · แมพสร้างตอนรันใน `Workspace.KruaMap` + Terrain (ไม่มีอะไรวางมือใน place)
-
-## Debts
-- Fallback (OPEN): มินิเกมทำอาหาร (หั่น พลิก ผัด) ยังไม่ได้ทำ การทำอาหารเป็นแค่ตัวจับเวลา ต้องทำคู่กับท่าทำอาหารใน section 4
-- Fallback (OPEN): `save_place` ทาง MCP ถูก permission classifier ปฏิเสธอีกครั้ง → place ไม่ได้บันทึกใน session นี้ ไม่มีอะไรหาย เพราะโค้ดอยู่บนดิสก์ผ่าน Rojo และแมพสร้างตอนรัน · แก้ได้โดยผู้ใช้อนุญาต `mcp__Roblox_Studio__save_place`
-- Note: แมพ section นี้เป็นบล็อกเอาต์ตอนรัน (`WorldService` + `Layout.luau`) ยังไม่ผ่าน prover ของ `roblox-map` ซึ่งเป็นงาน section 3
-- Intervention 1 (healed): ผู้ใช้ไม่ชอบ emoji และหน้าตา UI กล่องเทา → ลบ emoji ออกจากข้อความในเกมทั้งหมดแล้ว (ตรวจในเกม: 35 ป้าย ไม่มี emoji) ส่วนหน้าตา UI ยกไป section 3
-- Intervention 3: ผู้ใช้ติชมทะเล สัตว์ และแมพหลังลองเล่น → เพิ่มสัตว์ 2 เท่าแล้ว ส่วนหน้าตายกไป section 3
-- Stall: 0
-- Debts เก่าจาก section 1 (#8–#11 design-spec) ยัง OPEN ใน `run_log.py debts` เป็นการตัดสินใจของผู้ใช้ผ่าน grilling ตาม CLAUDE.md
-
-## Ledger
-
-Initialised once in section 1. Never run `init` again.
-
-```bash
-python ~/.claude/skills/roblox-build-orchestrator/scripts/run_log.py counter --dir "D:\Roblox\food\build-runs" --run "kruarimle"
-```
-
-## Place
-- `D:\Roblox\food\KruaRimLe.rbxl` ไฟล์ในเครื่อง บันทึกล่าสุด 2026-12-09 02:55 (ก่อน section นี้) · section นี้ไม่ได้บันทึก (ดู Debts) · ไม่จำเป็นต่อการเล่น เพราะ Rojo sync โค้ดทุกครั้งที่เชื่อม (Studio ถูกเปิดใหม่ระหว่าง session และ place ไม่มีโค้ด ต้องกด Connect ใหม่ ซึ่งยืนยันว่าต้องพึ่ง Rojo)
-- ยังไม่มี universe หรือ place id · ห้ามกด Ctrl+S ให้ใช้ File > Save to File As
-- เริ่มทำงานใน Studio: `rojo serve default.project.json` ใน `D:\Roblox\food` แล้วกด Connect ที่แผง Rojo (เชื่อมได้ทีละ 1 session)
-
-## Rules
-
-1. ONE SECTION PER SESSION. Finish this section's whole scope, then stop. Inside a section the skill's 'the run does not stop' rule applies in full; `section.py close N` passing is the only place you stop. Never start the next section's work, even with budget left.
-2. STAY INSIDE CLAUDE CODE AND ROBLOX STUDIO. Work through the skills, MCPs and CLIs. No browser-driving tools (browser pane, Chrome), no web-GUI generators. WebSearch and WebFetch inside Claude Code are fine. Screen access is for Roblox Studio only.
-3. NOTHING IN STUDIO BY THE USER'S HAND. Never ask the user to place, type, edit or configure anything in Studio, and never ask them to leave Claude Code or Studio. You may ask for: pressing Play or Stop, clicking Publish, approving a tool call, restarting a stuck MCP, or something purely mechanical no API or screen action of yours can reach.
-4. LOG INTERVENTIONS AS THEY HAPPEN (run_log.py event --kind intervention): the user writes or edits code, makes a design or art decision (a genre named in the section 1 prompt is the brief, not an intervention), chooses between options, tells you WHAT is wrong rather than THAT something is wrong, or does something in Studio by hand. So never offer options: decide, and say why.
-5. TIER 2 FIRST, fallback pre-authorised: take it without asking and log it as a fallback. 30-minute stall rule: one problem eats 30 minutes, fall back, log it, keep moving.
-6. EVERY SESSION: ask for Roblox Studio screen access first (a grant does not survive a cleared session). 'Continue with the development of the <genre> game' means `section.py resume --game "<genre>"`: it finds the game and says which section is next.
-7. THE LEDGER IS INITIALISED ONCE, in section 1. Every later call passes the --dir and --run recorded in HANDOFF.md. Bracket each ledger stage with start/end.
-8. BEFORE CLOSING: save the place, write HANDOFF.md with `section.py handoff N`, replace every placeholder, run `section.py close N`. Then stop and ask the user to approve. Approval is free. If the user asks for changes, make them, log an intervention if they named what was wrong, update HANDOFF.md and close again. When the user approves ("approved", "yes that's all good"), run `section.py approve N` and say it is safe to clear the chat. Do not start the next section.
-
-## Earlier handoffs
-
-- `D:\Roblox\food\design\handoffs\HANDOFF-section-1.md`
-- `D:\Roblox\food\design\handoffs\HANDOFF-section-unknown.md`
-- `design/handoffs/HANDOFF-log-2026-12-15.md` (บันทึกเต็มของ section 2 ถึง 3 ก่อนย่อ รวม Done this section, Decisions and why, Unproven, Loop playtest)
-
-- ✅ ชั้นเครื่องปรุงข้างเตา (2026-12-15): ผ่าน เซฟลง place แล้ว commit แล้ว · กติกา `Core/Rack.luau` · ยังไม่ลอง: ลากย้ายตอนจัดร้าน, 2 คน
+## โค้ดอยู่ไหน
+- Knit: `src/server/Services`, `src/client/Controllers`, `src/client/Ui`, `src/shared/Config` (ตัวเลขทุกตัว), `src/shared/Core` (กติกาที่คำนวณได้ + spec ใน `tests/`)
+- gate: `python ~/.claude/skills/roblox-code/scripts/check.py` ต้องผ่านทั้ง 4 (ตอนนี้ 132 spec)
+- `GameConfig.luau` แก้มือ **ห้ามรัน `gen_config.py`** · แมพสร้างตอนรัน (`WorldService` + `Layout.luau`)
+- place: ห้ามกด Ctrl+S (publish) ใช้ File > Save to File As · ยังไม่มี place id

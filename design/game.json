@@ -6,10 +6,10 @@
     "Morning: read tonight's forecast board, buy ingredients, appliances and upgrades, tend the garden, set up the kitchen",
     "Afternoon: dive for what the forecast needs against an oxygen bar; bank catch in the boat hold or at the drop buoy",
     "Evening: open the shop, seat customer groups, cook at stations, serve before patience runs out",
-    "Close: check quota, gain or lose stars, earn chef XP, save; every 3rd day pick 1 of 2 cards"
+    "Close: check quota, gain or lose stars, save; every 3rd day pick 1 of 2 cards"
   ],
   "win_condition": "Survive day 15 with at least one star: open a new branch, keep 3 cards, continue into endless days.",
-  "lose_condition": "From day 4, stars drop below 0 (walkouts, wrong dishes, missed quota): the run resets; chef level and collection stay. Days 1-3 stars floor at 0.",
+  "lose_condition": "From day 4, stars drop below 0 (walkouts, wrong dishes, missed quota): the run resets; only the collection book stays. Days 1-3 stars floor at 0.",
   "players": {
     "min": 1,
     "max": 4
@@ -89,7 +89,7 @@
     {
       "name": "ProgressService",
       "side": "server",
-      "owns": "persistent chef XP and level, unlocks and the ingredient collection book (DataStore) plus the end-of-day run save"
+      "owns": "the ingredient collection book and settings (DataStore) plus the end-of-day run save"
     },
     {
       "name": "HudController",
@@ -360,15 +360,6 @@
         "UpgradeCost": 1800
       }
     ],
-    "ChefXp": {
-      "PerDaySurvived": 50,
-      "PerDishServed": 5,
-      "PerRareItem": 20,
-      "XpToNextLevelPerLevel": 100,
-      "MaxLevel": 20,
-      "FranchiseXpMultiplier": 1.5,
-      "CriticXpMultiplier": 2
-    },
     "QuotaServedFraction": [
       {
         "FromDay": 1,
@@ -407,10 +398,9 @@
         "CharcoalGrillExtra": {
           "Tiers": [
             60,
-            150,
-            300
+            150
           ],
-          "Effect": "+1 grill slot per tier"
+          "Effect": "+1 place on the one charcoal grill per tier (2 -> 4)"
         },
         "RiceCookerBig": {
           "Tiers": [
@@ -418,13 +408,6 @@
             120
           ],
           "Effect": "rice portions per cook 4 -> 8 -> 12"
-        },
-        "Tray": {
-          "Tiers": [
-            70,
-            180
-          ],
-          "Effect": "carry 2 -> 3 plates"
         },
         "DoorBell": {
           "Tiers": [
@@ -540,29 +523,6 @@
         }
       }
     },
-    "ChefUnlocks": [
-      "",
-      "",
-      "Lemongrass",
-      "Recipe:TomYumGoong",
-      "Cosmetic:ChefOutfitColor",
-      "Zone:Deep",
-      "Crab+Papaya",
-      "Recipe:PapayaCrabSalad",
-      "Egg+FishSauce",
-      "Recipe:ShrimpFriedRice",
-      "Mussel",
-      "Cosmetic:Lanterns",
-      "Card:FriedMackerel",
-      "Cosmetic:Apron",
-      "Card:Monsoon",
-      "Cosmetic:ShopSign",
-      "Card:HighTide",
-      "Cosmetic:Hat",
-      "Card:RegularGuest",
-      "Cosmetic:BoatPaint",
-      "Cosmetic:GoldenWok"
-    ],
     "Critic": {
       "Day": 15,
       "OrdersMostExpensive": true,
@@ -599,8 +559,9 @@
       "FishRespawnSeconds": 8,
       "PromptDistance": 14,
       "TickSeconds": 0.25,
-      "GrillSlotsBase": 1,
+      "GrillSlotsBase": 2,
       "PassSlots": 4,
+      "TrayPlates": 4,
       "FastServePatienceFraction": 0.5,
       "SummarySeconds": 8
     },
@@ -611,11 +572,6 @@
       "FinsSpeedPerTier": 0.1,
       "SharpKnifeCookFasterPerTier": 0.15,
       "DoorBellSecondsPerTier": 10,
-      "TrayPlatesByTier": [
-        1,
-        2,
-        3
-      ],
       "RicePortionsByTier": [
         4,
         8,
@@ -630,28 +586,28 @@
   "plan": {
     "overview": "KruaRimLe (ครัวริมเล). Co-op restaurant roguelite with diving, Roblox, PC and mobile, age 9+, 1-4 players.",
     "pitch_and_usp": "Your catch becomes your menu. Roblox fishing games turn fish into coins and Roblox restaurant games are idle tycoons or arena rushes; this is the only one where what you dive for is what you serve, inside a 15-day run with real stakes.",
-    "core_concept": "0 min: dive and grab shrimp, grill it, serve the first customer. 5 min: first full day, first appliance bought, learn the boat hold and buoy. 30 min: day 3 card pick, a second recipe, a bigger shop. Tomorrow: chef level unlocks a new recipe or dive zone to try in a new run.",
+    "core_concept": "0 min: dive and grab shrimp, grill it, serve the first customer. 5 min: first full day, first appliance bought, learn the boat hold and buoy. 30 min: day 3 card pick, a second recipe, a bigger shop. Tomorrow: a new run with new cards and shop picks.",
     "player_experience": "Calm seaside mornings planning from the forecast, tense dives where oxygen forces a choice to bank or push deeper, a busy but readable evening rush, and something new to buy or unlock every day or two. First win: first served plate inside 3 minutes of joining.",
     "audience": "Casual and social Roblox players: fishing-game fans and friend groups of 2-4 who like co-op cooking.",
     "market": "Looked at Restaurant Tycoon 2/3, Cook Burgers, UnderCooked, SERVICE, Fisch, Fish It!, Abyss and Dive Down (see design/research.md). Fishing is huge but ends in coins; restaurant games lack stakes or a world. Gap: catch-to-menu roguelite.",
     "mechanics": "Swim and dive with oxygen and bag weight; catch by prompt; boat hold and drop buoy; garden plant/water/harvest; morning forecast board; morning shop for ingredients, appliances and upgrades; kitchen stations with timed cooking; carry one plate; seat and serve customer groups; stars as life; money; cards every 3 days; shop level upgrades. No rent. Cooking steps are short Cooking-Mama-feel mini-games (chop, flip, stir): good = faster and a tip bonus, miss = slower only, skippable.",
-    "progression": "Short: tonight's forecast and quota, stars climbing from 0 toward 5. Medium: cheap first-tier appliances and dive upgrades, pricier higher tiers, shop level 1-5 and cards inside the 15-day run. Long: chef level 1-20 unlocks recipes, ingredients, zones, cards and cosmetics (options, never raw power) plus the collection book.",
+    "progression": "Short: tonight's forecast and quota, stars climbing from 0 toward 5. Medium: cheap first-tier appliances and dive upgrades, pricier higher tiers, shop level 1-5 and cards inside the 15-day run. Long: the collection book (no chef level: every run starts fresh).",
     "content": "Sea: shrimp, sea bass, squid (later crab, mussel). Garden: holy basil, chili, lime (later lemongrass, papaya). Market: rice, salt. Dishes: grilled shrimp, salt-crusted sea bass, basil squid with rice (unlock: papaya crab salad, tom yum). NPCs: seated customers with patience bars, one food critic on day 15. Appliances: charcoal grill, wok burner, rice cooker, fridge, serving counter.",
-    "world": "One beach map: restaurant (always open, theme warm wood stall), garden behind it, market stall, pier with boat. Sea zones: Shallow 0-30 (easy, shrimp), Reef 30-70 (sea bass, squid), Deep 70-120 (rare items, locked until chef level unlock).",
+    "world": "One beach map: restaurant (always open, theme warm wood stall), garden behind it, market stall, pier with boat. Sea zones: Shallow 0-30 (easy, shrimp), Reef 30-70 (sea bass, squid), Deep 70-120 (rare items, unlocked from the morning shop or a card).",
     "story": "You take over a small seaside stall from your grandmother and grow it into a beachfront restaurant. Kept to one intro line.",
     "ui_ux": "Screens: HUD (oxygen, stars, money, clock, quota), forecast board, morning shop, carry bag and boat hold, order bubbles over customers, end-of-day summary, card pick, collection book, game over. Common actions take one press via proximity prompts.",
     "tutorial": "Day 1 is the tutorial: arrow to the market (buy rice), to the garden (water basil), to the boat, dive to catch 3 shrimp, return, grill one, serve the waiting customer. Hints stop once each step is done once.",
     "art_direction": "Style chosen by the user from three test images (A low-poly, B stud, C rounded toy; prompts in design/prompts/01-style-test.md). Ingredients, dishes and props in Blender; buildings in Parts; sea and beach in Terrain. Customer look decided by the user. Every asset follows design/PROFILE.md once the user picks.",
     "audio": "Music: chill lo-fi in morning, soft underwater ambience while diving, upbeat lo-fi during service, calm close. SFX: waves, gulls, bubbles, oxygen warning, catch, sizzle, plate down, bell, coins, angry customer, star lost, game over.",
     "technical_architecture": "Knit services listed in systems; plain RemoteEvents in shared/Net; every tunable in shared/Config generated from game.json; pure rules (stars, quota, oxygen, recipes, forecast) in shared/Core with lune specs.",
-    "data_saving": "DataStore keeps chef XP/level, unlocks, collection book and the run snapshot written at the end of each day. On load failure the player plays with defaults and saving is disabled for that session with a visible notice, so a good save is never overwritten.",
+    "data_saving": "DataStore keeps the collection book, settings and the run snapshot written at the end of each day. On load failure the player plays with defaults and saving is disabled for that session with a visible notice, so a good save is never overwritten.",
     "security": "Server owns money, stars, oxygen, inventory and cooking. Server checks distance to station/fish/customer, cooldowns, recipe ingredients held, money before purchase; the client only sends intents.",
     "multiplayer": "One restaurant per server, 1-4 players sharing it. Difficulty and rewards scale with players present at phase start. A player who leaves drops what they hold at the counter; the run continues for the rest.",
     "monetisation": {
       "declined": "no Robux in v1; out_of_scope says no paid advantage"
     },
-    "economy": "Money enters from dish prices plus tips (faster serve = bigger tip). It leaves through market ingredients, appliances, upgrades and shop levels bought in the morning. No rent. Resets with the run. XP is earned only, never spent.",
-    "retention": "Chef level unlocks new recipes and zones to try, collection book completion, and endless days after day 15 with franchise cards.",
+    "economy": "Money enters from dish prices plus tips (faster serve = bigger tip). It leaves through market ingredients, appliances, upgrades and shop levels bought in the morning. No rent. Resets with the run.",
+    "retention": "Collection book completion, and endless days after day 15 with franchise cards.",
     "social": {
       "declined": "co-op on one server is the social feature; no trading, leaderboards or parties in v1"
     }
@@ -933,7 +889,7 @@
         {
           "stage": "ui",
           "name": "DaySummary",
-          "why": "quota, stars, money and XP at close"
+          "why": "quota, stars and money at close"
         },
         {
           "stage": "ui",

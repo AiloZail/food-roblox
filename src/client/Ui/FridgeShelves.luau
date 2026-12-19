@@ -22,9 +22,9 @@ export type Shelves = {
 
 -- top row first, from the left: low things on the short top rows, tall ones at the bottom
 local ROWS = {
-	{ "Shrimp", "Squid", "SeaBass" },
+	{ "Shrimp", "Squid", "SeaBass", "Pork", "Chicken" }, -- and the basil meats (prompt 62)
 	{ "Garlic", "Mushroom", "Chili", "Lime" },
-	{ "Lemongrass", "HolyBasil", "Salt" },
+	{ "Lemongrass", "HolyBasil", "Salt", "Beef", "CrispyPork" },
 	{ "Paste", "Milk", "Rice" },
 }
 
@@ -52,7 +52,7 @@ end
 
 --- An item model standing in its spot: long side across, scaled down to fit `room`, bottom at `at`. Not parented.
 function FridgeShelves.put(item: string, at: CFrame, room: Vector3): Model?
-	local kind, bone = string.match(Icons.ItemModel[item] or "", "^([^/]+)/?(.*)$")
+	local kind, bone = string.match(Icons.built(Icons.ItemModel[item] or ""), "^([^/]+)/?(.*)$")
 	local data = kind and Models:FindFirstChild(kind .. "Data")
 	if not data then
 		return nil

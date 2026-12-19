@@ -46,6 +46,15 @@ local KitchenLook = {
 	HandTipDir = Vector3.new(-0.45, 0.88, -0.15),
 	HandAt = Vector3.new(1.15, -1.1, -2.7), -- the skewer's middle from the eye
 	FlipSeconds = 0.28,
+	-- a free place on the grill while a skewer or fish is in the hand: a warm glowing frame on the grate (prompts/81 แบบ C)
+	FreeSlot = {
+		Color = Color3.fromRGB(255, 236, 190),
+		Line = 0.07, -- SelectionBox line thickness
+		Inset = 0.22, -- studs in from the place's edges, so frames side by side keep a gap
+		Above = 0.08, -- over the grill's top
+		Pulse = 2.2, -- breaths a second
+		Fade = 0.45, -- the line's transparency at the faint end of a breath
+	},
 	-- grill close-up (lab: camera 3.6 up and 3.4 back, looking down about 45 degrees)
 	ZoomUp = 3.6,
 	ZoomBack = 3.4,
@@ -56,6 +65,89 @@ local KitchenLook = {
 		At = CFrame.new(0.2, -1.45, -2.3) * CFrame.Angles(0.8, 0, 0), -- the first one, at the left
 		Step = 0.85,
 		Room = Vector3.new(0.95, 0.8, 0.95), -- each is scaled down to fit this
+	},
+	-- the seafood dip (prompt 79): where the blender and the pot stand on the dip counter (from its middle, above its top;
+	-- lifted off the top so no face lies on it), and where the cup sits beside a plate (from the dish model's pivot)
+	Dip = {
+		Blender = CFrame.new(-1.9, 0.03, 0),
+		Pot = CFrame.new(1.4, 0.03, 0),
+		Cup = CFrame.new(1.6, 0.03, 0.9),
+		-- the close-up (Ui/DipGame, refs/food/seafood-dip-blend-states-v2.jpg): what is dragged into the jar, standing in a
+		-- row on the cook's side of the counter (x, z from its middle, z toward the cook), and the bits each drops in
+		Items = {
+			Chili = {
+				Model = "ChiliPile",
+				At = Vector2.new(-2.7, 1.25),
+				Bits = { "C8281E", "3E8E2A", "D93A20" },
+			},
+			Garlic = {
+				Model = "GarlicPile",
+				At = Vector2.new(-1.35, 1.25),
+				Bits = { "EFE6D2", "E2D3B4" },
+			},
+			Lime = { Model = "Limes", At = Vector2.new(0, 1.25), Bits = { "9BCB3C", "C9E07A" } },
+			FishSauce = {
+				Model = "FishSauce",
+				At = Vector2.new(1.35, 1.25),
+				Bits = { "A0581C", "C07A2A" },
+			},
+			Sugar = {
+				Model = "SugarJar",
+				At = Vector2.new(2.7, 1.25),
+				Bits = { "FFFFFF", "F3EEE2" },
+			},
+		},
+		ItemRoom = 0.9, -- each item is scaled down to fit a cube this big
+		Bits = 7, -- bits dropped in for each item
+		BitSize = { 0.1, 0.18 },
+		BitFall = 0.35, -- seconds from over the jar to its bottom
+		JarFloor = 0.3, -- the jar's floor, below the middle of its box, of its height
+		Swirl = 9, -- radians a second the bits go round while it blends
+		Grab = 0.12, -- screen heights from an item, the jar
+		DropReach = 0.16, -- screen heights from the jar's (the pot's) top to let go over it
+		CarryHigh = 0.9, -- studs over the jar's top an item is carried
+		AddSeconds = 0.55, -- an item tipped over the jar
+		Shake = { 0.02, 0.09 }, -- studs the blender shakes, as it starts .. just before the lid pops
+		Pop = { Lid = 34, Spin = 14 }, -- the lid flies up (studs a second, radians a second)
+		Splash = {
+			Bits = 34,
+			Speed = { 10, 22 },
+			Puddles = 9,
+			Spread = 2.4,
+			Seconds = 2.5,
+			Hex = { "8DB33A", "A9C94B", "6E9A2C" },
+		},
+		PourSeconds = 1.3,
+		PourTilt = 1.9, -- radians the jar tips over the pot
+		PourHigh = 1.3, -- studs over the counter the jar is carried
+		PourAt = Vector3.new(-1.2, 0.85, 0.1), -- the tipped jar from the pot's top (x right, z toward the cook)
+		-- the dip itself is liquid (owner 2026-12-19 "มันไม่เป็นน้ำเลย"): a level green body with specks on top, and one
+		-- unbroken stream when poured
+		Liquid = {
+			Hex = "9DB43E",
+			Clear = 0, -- see-through behind the glass sorts badly: it washed out pale
+			Shine = 0.12,
+			Room = Vector3.new(0.7, 0.9, 0.7), -- studs inside the glass, if its glass parts are not found
+			Glass = 0.3, -- a jar part this see-through is glass
+			Inside = 0.82, -- of the glass box across
+			Deep = 0.85, -- of its height, full
+			Floor = 0.12, -- studs over the glass's bottom (the blades)
+			Specks = 14,
+			SpeckHex = { "D2321E", "E8DFC8", "3E8E2A", "C8281E" },
+			SpeckSize = { 0.06, 0.12 },
+			Blended = 0.5, -- how full once chillies and garlic are smooth
+			PerItem = 0.09, -- each of lime, fish sauce, sugar adds
+			DropScale = 0.55, -- their drops, smaller than the chopped bits
+		},
+		StreamDeep = 0.35, -- studs under the pot's rim the stream ends
+		StreamWidth = 0.16,
+		PotTop = 1.1, -- the pot's rim over its pivot (its middle)
+		CounterHalf = 3.4, -- studs from the counter's middle to where the close-up's row of ingredients must stop (top 7.3 long)
+		PotNear = 1, -- studs: the real pot this close to the blender's neighbouring spot is the one the close-up pours into
+		ShowSeconds = 0.5, -- the full pot is shown before the server is told
+		ZoomUp = 4.4,
+		ZoomBack = 5.2,
+		ZoomLook = Vector3.new(0, 0.7, 0.5),
 	},
 	-- finished dishes in the hands (Ui/HeldView), camera space: one alone, or two and three in a row on the steel tray
 	HandDishes = {
@@ -266,6 +358,107 @@ local KitchenLook = {
 	-- the stir-fry (Ui/SquidGame, WokGame, WokFood, PourGame, PrepPlate; models/basilkit.py), studs unless said
 	Basil = {
 		FallSeconds = 4, -- food that fell lies this long
+		-- the basil meats besides the squid (design/prompts/62-basil-meats.md): their models (Icons.built: squid stand-ins
+		-- until built, a plain block for the raw one), colours (hex), and the board game that cuts them (Ui/MeatCuts).
+		-- Board space: x right, z toward the cook, y up from the board's top; seconds; screen heights for reach
+		Meats = {
+			CookShare = 0.85, -- a cooked piece goes this far toward Cooked, so a real model keeps some of its shading
+			Burnt = "2a1c14",
+			StandIn = 0.9, -- a stand-in piece (a squid ring) is drawn this big
+			-- where the cut pieces lie on the board: x, y, z, turn
+			Heap = {
+				{ -0.25, 0.12, -0.15, 0.3 },
+				{ 0.15, 0.12, -0.2, 1.4 },
+				{ 0.35, 0.12, 0.15, 2.2 },
+				{ -0.1, 0.12, 0.2, 0.8 },
+				{ 0.05, 0.26, 0, 2.9 },
+				{ -0.3, 0.12, 0.3, 1.9 },
+			},
+			Top = 0.12, -- the stand-in raw block's top layer (fat, crackling)
+			Grab = 0.12, -- how near the pointer must be to take hold
+			Chop = { -- the mince knives
+				Time = 0.11, -- down and up
+				High = 0.55,
+				Apart = 0.35, -- the two knives either side of the middle
+				Bits = 2, -- flying off each chop
+				BitSize = 0.08,
+				Out = { 2, 5 }, -- sideways speed, studs per second
+				Up = { 5, 9 },
+				Least = 0.35, -- the slab shrinks to this share of its size
+			},
+			BasilPork = {
+				Raw = "BasilPorkRaw",
+				Food = "BasilPorkFood",
+				Tint = "cc8884", -- sampled from refs/food/basil-pork-items-r2.jpg
+				Cooked = "8b502b",
+				Block = Vector3.new(1.3, 0.4, 0.8),
+				TopTint = "f3e6da", -- the fat
+				Game = "Mince",
+				Chops = 14, -- taps as fast as you like: two knives, bits everywhere
+			},
+			BasilChicken = {
+				Raw = "BasilChickenRaw",
+				Food = "BasilChickenPrep", -- the cut pieces + bone (Pieces.meat, MeatCuts)
+				Tint = "d8a695", -- sampled from refs/food/basil-chicken-items-r2.jpg
+				Cooked = "bf8a4f",
+				Block = Vector3.new(1.1, 0.4, 0.8),
+				Game = "Bone",
+				Chops = 8, -- after the bone is out
+				BoneAt = Vector3.new(0.3, 0.38, 0), -- on the thigh
+				BoneSize = Vector3.new(0.75, 0.12, 0.12),
+				BoneTint = "f6efe0",
+				Pull = 0.9, -- drag the bone this far and it springs away; less and it snaps back
+				Spring = Vector3.new(-3, 14, -6), -- its jump, studs per second (up and away from the cook)
+				Back = 12, -- how fast it snaps back, per second
+			},
+			BasilBeef = {
+				Raw = "BasilBeefRaw",
+				Food = "BasilBeefFood",
+				Tint = "ce605a", -- sampled from refs/food/basil-beef-items.webp
+				Cooked = "73432a",
+				Block = Vector3.new(1.8, 0.3, 0.8),
+				TopTint = "f0e4d6", -- the fat line
+				Game = "Slice",
+				Cuts = 6,
+				From = -0.75, -- the first line, along x
+				Step = 0.3,
+				Speed = 1.6, -- the knife's slide, studs per second, there and back
+				Good = 0.09, -- this near the line is a thin slice
+				Thick = 1.6, -- a slice cut off the line, this big, and it wobbles
+				Wobble = 0.5, -- seconds
+			},
+			BasilShrimp = {
+				Raw = "PrawnRaw",
+				Food = "BasilShrimpFood",
+				Tint = "c9c9c2", -- peeled, raw
+				Cooked = "be7042", -- sampled from refs/food/basil-shrimp-items-r2.jpg (sauced)
+				Shell = "8a9aa6",
+				Game = "Peel",
+				Count = 3,
+				Scale = 0.8,
+				Spots = { Vector2.new(-0.6, -0.2), Vector2.new(0.1, 0.3), Vector2.new(0.65, -0.25) },
+				Room = Vector2.new(0.9, 0.45), -- they hop about inside this half-size of the board
+				Hop = { 0.6, 1.6 }, -- seconds between hops
+				HopTime = 0.35,
+				HopHigh = 0.6,
+				ShellBits = 6, -- the shell bursts into these
+				ShellSize = 0.11,
+			},
+			BasilCrispy = {
+				Raw = "BasilCrispyRaw",
+				Food = "BasilCrispyPrep",
+				Tint = "f0d9c4",
+				Cooked = "a15e2d", -- sampled from refs/food/basil-crispypork-items-r2.jpg
+				Block = Vector3.new(1.6, 0.45, 0.8),
+				TopTint = "e3a542", -- the crackling
+				Game = "Crack",
+				Cuts = 5, -- on the beat (Slice.Beat), crackling sprays
+				From = -0.6,
+				Step = 0.3,
+				Crumbs = 6,
+				CrumbSize = 0.07,
+			},
+		},
 		-- colours by part code (COOK in models/basilkit.py, from design/refs/food/basil-squid-wok-states.webp)
 		Cook = {
 			squid = {
@@ -345,7 +538,7 @@ local KitchenLook = {
 			HandAt = CFrame.new(0.95, -1.02, -2) * CFrame.Angles(0.55, 0, 0), -- camera space
 			Lay = {
 				Paste = { { "paste", -0.5, 0.24, -0.4 } },
-				Squid = {
+				Meat = { -- the squid's; another meat lies on the first six spots (Basil.Meats)
 					{ "ring1", 0.15, 0.24, -0.55 },
 					{ "ring2", 0.62, 0.24, -0.35 },
 					{ "ring3", 0.38, 0.24, 0.05 },

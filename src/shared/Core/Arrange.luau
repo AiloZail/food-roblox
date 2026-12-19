@@ -21,16 +21,84 @@ local Arrange = {}
 
 local REACH = 2 -- cells: how close a walkable cell must come to an item to use it
 
---- Items from the saved/replicated layout map: id -> {x, z, rot}.
+--- Floor items from the saved/replicated layout map: id -> {x, z, rot}. Gear in a counter spot ({x, z, rot, counter, spot})
+--- stands on the counter, not the floor: it is left out (Arrange.tops).
 function Arrange.fromLayout(map: { [string]: { number } }): { Item }
 	local out = {}
 	for id, v in map do
-		table.insert(
-			out,
-			{ id = id, kind = Arrange.kindOf(id), x = v[1], z = v[2], rot = v[3] or 0 }
-		)
+		if not v[4] then
+			table.insert(
+				out,
+				{ id = id, kind = Arrange.kindOf(id), x = v[1], z = v[2], rot = v[3] or 0 }
+			)
+		end
 	end
 	return out
+end
+
+-- counter spots (GDD ✅ "ช่องวางบนโต๊ะ"): bare counters "Counter<n>" on the floor, each with spots at spec.CounterSpots
+-- offsets along its length; gear stands in a spot as {x, z, rot, n, spot} and moves with its counter
+
+--- Where spot `s` of a counter stands: x, z, quarter turns (the counter's).
+function Arrange.spot(offsets: { number }, counter: { number }, s: number): (number, number, number)
+	local rot = counter[3] or 0
+	local a, off = rot * math.pi / 2, offsets[s]
+	return counter[1] + off * math.cos(a), counter[2] - off * math.sin(a), rot -- CFrame.Angles(0, a, 0) * (off, 0, 0)
+end
+
+--- The free spot nearest (x, z), within `reach` studs if given; `self` may keep its own. Returns {x, z, rot, n, spot} or nil.
+function Arrange.freeSpot(
+	offsets: { number },
+	map: { [string]: { number } },
+	x: number,
+	z: number,
+	self: string?,
+	reach: number?
+): { number }?
+	local taken = {}
+	for id, v in map do
+		if v[4] and id ~= self then
+			taken[v[4] * 100 + v[5]] = true
+		end
+	end
+	local best, bestD = nil, reach or math.huge
+	for id, v in map do
+		local n = tonumber(string.match(id, "^Counter(%d+)$"))
+		if n then
+			for s in offsets do
+				if not taken[n * 100 + s] then
+					local sx, sz, rot = Arrange.spot(offsets, v, s)
+					local d = math.sqrt((sx - x) ^ 2 + (sz - z) ^ 2)
+					if d <= bestD then
+						best, bestD = { sx, sz, rot, n, s }, d
+					end
+				end
+			end
+		end
+	end
+	return best
+end
+
+--- Put every piece of gear back on its counter's spot (after the counter moved); gear whose counter is gone is removed.
+--- Returns whether anything changed.
+function Arrange.settle(offsets: { number }, map: { [string]: { number } }): boolean
+	local changed = false
+	for id, v in table.clone(map) do
+		if v[4] then
+			local counter = map[`Counter{v[4]}`]
+			if not counter or not offsets[v[5]] then
+				map[id] = nil
+				changed = true
+			else
+				local x, z, rot = Arrange.spot(offsets, counter, v[5])
+				if x ~= v[1] or z ~= v[2] or rot ~= v[3] then
+					map[id] = { x, z, rot, v[4], v[5] }
+					changed = true
+				end
+			end
+		end
+	end
+	return changed
 end
 
 --- Kind from an id: "Table3" -> "Table".

@@ -16,7 +16,7 @@ local COOK = B.Cook
 type Bit = {
 	m: Model,
 	set: string, -- bits | squid | leaf
-	step: number, -- shown from this ingredient on
+	add: string, -- shown from this ingredient on (a C.Wok.Steps Add)
 	home: Vector3, -- at rest, in the wok's frame
 	turn: number,
 	axis: Vector3, -- tumbles about this in the air
@@ -41,9 +41,11 @@ export type View = {
 
 local WokFood = {}
 
-local STEP: { [string]: number } = {}
-for i, s in C.Wok.Steps do
-	STEP[s.Add] = i
+local MEATS = B.Meats :: any
+
+-- where `what` goes in this pan's dish (0: not in it)
+local function stepOf(pan: Wok.Pan, what: string): number
+	return Wok.stepOf(pan.dish, what, C.Wok) or 0
 end
 
 -- the order pieces are lost in: mixed, so a spill is never all of one thing
@@ -92,10 +94,7 @@ function WokFood.new(scale: number?): View
 		table.insert(v.bits, {
 			m = m,
 			set = set,
-			step = if set == "bits"
-				then STEP.Paste
-				elseif set == "leaf" then STEP.Basil
-				else STEP.Squid,
+			add = if set == "bits" then "Paste" elseif set == "leaf" then "Basil" else "Meat",
 			home = m:GetPivot().Position * size,
 			turn = 0,
 			axis = rng:NextUnitVector(),
@@ -121,7 +120,9 @@ function WokFood.read(on: Instance): Wok.Pan?
 	if type(step) ~= "number" then
 		return nil
 	end
+	local dish = on:GetAttribute("PanDish")
 	return {
+		dish = if type(dish) == "string" then dish else "BasilSquid",
 		step = step,
 		tossed = on:GetAttribute("PanTossed") :: number,
 		lost = on:GetAttribute("PanLost") :: number,
@@ -146,12 +147,12 @@ function WokFood.set(v: View, pan: Wok.Pan?)
 		v.air, v.drop = 0, nil
 		v.spin += B.TossSpin
 	end
-	if old and pan and lost <= old.lost then
+	if not pan or (old and lost <= old.lost) then
 		return
 	end
 	local here, gone = {}, 0
 	for _, b in v.bits do
-		if b.step <= step then
+		if stepOf(pan, b.add) <= step then
 			table.insert(here, b)
 			gone += if b.gone then 1 else 0
 		end
@@ -176,27 +177,37 @@ function WokFood.set(v: View, pan: Wok.Pan?)
 end
 
 -- which look (KitchenLook.Basil.Cook) each kind of food has now: from, to, how far
-local function look(set: string, pan: Wok.Pan, burn: number): (string?, string?, number)
+local function look(set: string, pan: Wok.Pan, burn: number): (any, any, number)
+	local M = MEATS[pan.dish]
+	if set == "squid" and M then -- another meat: its raw tint, cooked, burnt (KitchenLook.Basil.Meats)
+		if burn > 0 then
+			return { ["*"] = M.Cooked }, { ["*"] = MEATS.Burnt }, burn
+		end
+		local first = stepOf(pan, "Meat")
+		local t = if pan.step > first
+			then 1
+			else math.min(pan.tossed / C.Wok.Steps[pan.dish][first].Toss, 1)
+		return { ["*"] = M.Tint }, { ["*"] = M.Cooked }, t
+	end
 	if burn > 0 then
 		return if set == "pool" then "poolsauce" else set, set .. "burnt", burn
 	end
 	if set == "pool" then
-		if pan.step >= STEP.Sauce then
+		if pan.step >= stepOf(pan, "Sauce") then
 			return "poolfry", "poolsauce", 1
 		end
 		return nil, "poolfry", if pan.step > 1 or pan.tossed > 0 then 1 else 0
 	end
-	local first = if set == "bits"
-		then STEP.Paste
-		elseif set == "leaf" then STEP.Basil
-		else STEP.Squid
-	local need = C.Wok.Steps[first].Toss
+	local first =
+		stepOf(pan, if set == "bits" then "Paste" elseif set == "leaf" then "Basil" else "Meat")
+	local need = C.Wok.Steps[pan.dish][first].Toss
 	return nil, set, if pan.step > first then 1 else math.min(pan.tossed / need, 1)
 end
 
 --- Is the squid cooked through (its tentacles curl)?
 local function curled(pan: Wok.Pan): boolean
-	return pan.step > STEP.Squid or pan.tossed >= C.Wok.Steps[STEP.Squid].Toss
+	local at = stepOf(pan, "Meat")
+	return pan.step > at or pan.tossed >= C.Wok.Steps[pan.dish][at].Toss
 end
 
 local function show(m: Model, on: boolean)
@@ -221,12 +232,15 @@ function WokFood.step(v: View, frame: CFrame, burn: number, dt: number)
 			v.air = if air < 1.3 then air else nil
 		end
 		for _, b in v.bits do
-			local on = b.step <= pan.step and not b.gone
+			local at = stepOf(pan, b.add)
+			local on = at <= pan.step and not b.gone
 			if v.poured and v.poured[b.m] then
 				continue
 			end
 			local m = b.m
-			if m.Name == "armsC" and not curled(pan) then
+			if m.Name == "armsC" and MEATS[pan.dish] then -- only the squid has tentacles
+				on = false
+			elseif m.Name == "armsC" and not curled(pan) then
 				show(m, false)
 				m, straight = v.raw, on
 			end
@@ -244,18 +258,23 @@ function WokFood.step(v: View, frame: CFrame, burn: number, dt: number)
 					cf = CFrame.new(0, up * B.TossHigh, -math.sin(u * math.pi) * B.TossOut)
 						* cf
 						* CFrame.fromAxisAngle(b.axis, u * math.pi * 2)
-				elseif v.drop == b.step then -- falling in from the hand
+				elseif v.drop == at then -- falling in from the hand
 					cf = CFrame.new(0, (1 - u * u) * B.DropHigh, 0) * cf
 				end
 			end
 			m:PivotTo(frame * cf)
 		end
-		local key = `{pan.step},{pan.tossed},{math.floor(burn * 8 + 0.5)}`
+		local key = `{pan.dish},{pan.step},{pan.tossed},{math.floor(burn * 8 + 0.5)}`
 		if key ~= v.painted then
 			v.painted = key
 			local function paint(m: Model, set: string)
 				local from, to, t = look(set, pan, math.floor(burn * 8 + 0.5) / 8)
-				Pieces.paint(m, if from then COOK[from] else nil, if to then COOK[to] else nil, t)
+				Pieces.paint(
+					m,
+					if type(from) == "string" then COOK[from] else from,
+					if type(to) == "string" then COOK[to] else to,
+					t
+				)
 			end
 			paint(v.pool, "pool")
 			paint(v.raw, "squid")

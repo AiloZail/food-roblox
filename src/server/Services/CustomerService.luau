@@ -339,9 +339,15 @@ end
 
 -- service (evening) -------------------------------------------------------------
 
-function CustomerService:_patienceFor(stage: Stage, critic: boolean): number
-	local p =
-		Forecast.patience(self.Players, self.Run.Run.day, C.Customers, C.Endless, C.Run.DaysPerRun)
+function CustomerService:_patienceFor(stage: Stage, critic: boolean, orders: { string }): number
+	local p = Forecast.patience(
+		self.Run.Run.day,
+		C.Customers,
+		C.Endless,
+		C.Run.DaysPerRun,
+		if stage == "WaitFood" then orders else nil,
+		C.Recipes
+	)
 	p *= self.Run:CardMul("PatienceMul")
 	if critic then
 		p *= C.Critic.PatienceMul
@@ -354,7 +360,7 @@ end
 
 function CustomerService:_setStage(g: Group, stage: Stage)
 	g.stage = stage
-	g.patienceMax = self:_patienceFor(stage, g.critic)
+	g.patienceMax = self:_patienceFor(stage, g.critic, g.orders)
 	g.patience = g.patienceMax
 end
 
@@ -811,12 +817,15 @@ function CustomerService:_seatAt(p: Player, i: number, t: Table)
 end
 
 --- Guest k's dish onto the cloth in front of them, for everyone to see; it stays until the group leaves.
-function CustomerService:_setDown(g: Group, t: Table, k: number, dish: string)
+function CustomerService:_setDown(g: Group, t: Table, k: number, dish: string, dip: boolean?)
 	local F = Look.TableFood
 	local corner = F.Corner[k]
 	local m: Model? = if corner then self.Kitchen:DishModel(dish) else nil
 	if not m then
 		return
+	end
+	if dip then
+		self.Kitchen:AddDip(m)
 	end
 	m:ScaleTo(F.Scale[dish] or 1)
 	local x = if C.Recipes[dish].Side then F.RiceX else F.X
@@ -861,7 +870,7 @@ function CustomerService:_useTable(p: Player, t: Table)
 		tk.Parent = self.TicketFolder
 	elseif g.stage == "WaitFood" then
 		local left = g.patience / g.patienceMax
-		local dish, wanted, lost = self.Kitchen:TakePlateFor(p, g.orders)
+		local dish, wanted, lost, dip = self.Kitchen:TakePlateFor(p, g.orders)
 		if not dish then
 			World.toast(p, "No", "Tray")
 			return
@@ -876,12 +885,12 @@ function CustomerService:_useTable(p: Player, t: Table)
 			local i = table.find(want, dish)
 			if i then
 				table.remove(want, i)
-				self:_setDown(g, t, k, dish)
+				self:_setDown(g, t, k, dish, dip)
 				break
 			end
 		end
 		-- food lost out of the wok (kitchen-steps ✅): paid less, and the guest may mind
-		local price = Wok.pay(C.Recipes[dish].Price, lost)
+		local price = Wok.pay(C.Recipes[dish].Price, lost) + if dip then C.Dip.Pay else 0
 		if Wok.upset(lost, math.random()) then
 			g.patience -= g.patienceMax * C.Customers.ShortPlate
 			World.toast(p, "No", dish)

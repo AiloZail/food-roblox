@@ -184,6 +184,43 @@ local Storeroom = {
 			scale = 0.75,
 			mid = true,
 		},
+		{ model = "FoamCooler", at = V(7.2, 0, -8.7), turn = 90, scale = 1.25 }, -- the basil meats (prompt 62)
+		{
+			model = "BasilPorkRaw",
+			item = "Pork",
+			from = 1,
+			at = V(7.2, 1.5, -7.75),
+			turn = 90,
+			scale = 0.45,
+			mid = true,
+		},
+		{
+			model = "BasilChickenRaw",
+			item = "Chicken",
+			from = 1,
+			at = V(7.2, 1.5, -8.4),
+			turn = 90,
+			scale = 0.45,
+			mid = true,
+		},
+		{
+			model = "BasilBeefRaw",
+			item = "Beef",
+			from = 1,
+			at = V(7.2, 1.5, -9.05),
+			turn = 90,
+			scale = 0.45,
+			mid = true,
+		},
+		{
+			model = "BasilCrispyRaw",
+			item = "CrispyPork",
+			from = 1,
+			at = V(7.2, 1.5, -9.7),
+			turn = 90,
+			scale = 0.45,
+			mid = true,
+		},
 		{ model = "HangingLamp", at = V(0, 7.3, -5.5), turn = 0, scale = 1 },
 	} :: {
 		{
@@ -212,6 +249,10 @@ local Storeroom = {
 		SeaBass = { V(7.2, 1.5, -5), V(1.9, 0.8, 1.1) },
 		Squid = { V(7.2, 1.5, -5.95), V(1.9, 0.8, 0.8) },
 		Shrimp = { V(7.2, 1.5, -4), V(1.9, 0.8, 0.9) },
+		Pork = { V(7.2, 1.5, -7.75), V(1.9, 0.8, 0.6) },
+		Chicken = { V(7.2, 1.5, -8.4), V(1.9, 0.8, 0.6) },
+		Beef = { V(7.2, 1.5, -9.05), V(1.9, 0.8, 0.6) },
+		CrispyPork = { V(7.2, 1.5, -9.7), V(1.9, 0.8, 0.6) },
 	} :: { [string]: { Vector3 } },
 	IceItems = { "Shrimp", "SeaBass", "Squid" }, -- the whole box glows for them, also with none left
 	Ice = { at = V(7.2, 0.8, -5), size = V(1.7, 1.1, 2.7), color = C(214, 236, 248) },
@@ -221,6 +262,7 @@ local Storeroom = {
 		{ V(-8.2, 1, -1.3), V(1.8, 2, 1.8) },
 		{ V(-7.6, 1, -13), V(3.6, 2, 1.9) },
 		{ V(7.6, 1, -5), V(3.4, 2, 2.6) },
+		{ V(7.6, 1, -8.7), V(3.4, 2, 2.6) },
 	},
 	Light = { at = V(0, 8.5, -6), range = 22, bright = 1.1, color = C(255, 214, 150) },
 }

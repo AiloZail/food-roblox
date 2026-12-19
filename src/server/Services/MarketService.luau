@@ -242,7 +242,7 @@ function MarketService:Restock()
 	for key, n in pool do
 		pool[key] = n * Cards.rarity(self:NextCost(key) :: number, R)
 	end
-	-- shortcut: every piece is on sale from the start; Lv chef should choose which (GDD 12) once ChefUnlocks has code
+	-- every piece is on sale from the start: no chef level any more (user 2026-12-17); GDD 12 may change this
 	for key, item in C.Decor.Items do
 		if self.Run:Tier(key) == 0 then
 			pool[key] = Cards.rarity(item.Price, R)

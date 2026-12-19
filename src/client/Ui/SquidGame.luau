@@ -2,7 +2,8 @@
 -- The stir-fry's prep (kitchen-steps ผัดกะเพราหมึก ✅): the squid lies across the board and the knife waits over
 -- the next chalk line: tap on the beat (Core.Beat) and it cuts there; a miss costs the next beat. Then drag the chillies and the garlic
 -- into the mortar, tap the mortar on the same beat until they are pounded, and tap the board to take it all on its plate.
--- Same calls as Ui/BoardGame. Display only: the server holds the food (KitchenService:_boardTake).
+-- Every other basil meat (the board's Food: BasilPork, BasilChicken ...) is cut by its own game first (Ui/MeatCuts), then
+-- the mortar is the same. Same calls as Ui/BoardGame. Display only: the server holds the food (KitchenService:_boardTake).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -10,6 +11,7 @@ local Beat = require(ReplicatedStorage.Shared.Core.Beat)
 local KitchenLook = require(ReplicatedStorage.Shared.Config.KitchenLook)
 local BoardGame = require(script.Parent.BoardGame)
 local Guide = require(script.Parent.Guide)
+local MeatCuts = require(script.Parent.MeatCuts)
 local Pieces = require(script.Parent.Pieces)
 
 local S = KitchenLook.Basil.Slice
@@ -42,6 +44,7 @@ export type Game = {
 	held: Load?,
 	last: Vector2, -- the pointer
 	hidden: { BasePart },
+	meat: MeatCuts.Cut?, -- any meat but the squid
 }
 
 local SquidGame = {}
@@ -50,21 +53,32 @@ local ALONG = CFrame.Angles(0, 0, -math.pi / 2) -- a ring lies flat as built: st
 local HEADWISE = CFrame.Angles(0, math.pi / 2, 0) -- arms to -X, fin to +X
 
 function SquidGame.new(part: BasePart, toward: Vector3?): Game
-	local squid =
-		{ { m = Pieces.piece("BasilFood", "head"), x = S.From - S.HeadHalf, turn = HEADWISE } }
-	for i = 1, S.Rings do
+	local food = part:GetAttribute("Food")
+	local other = type(food) == "string" and (KitchenLook.Basil.Meats :: any)[food] ~= nil
+	local squid = {}
+	for i = if other then S.Rings + 2 else 0, S.Rings + 1 do -- the head, the rings, the fin; none for another meat
+		if i == 0 then
+			table.insert(
+				squid,
+				{ m = Pieces.piece("BasilFood", "head"), x = S.From - S.HeadHalf, turn = HEADWISE }
+			)
+			continue
+		elseif i == S.Rings + 1 then
+			table.insert(squid, {
+				m = Pieces.piece("BasilFood", "fin"),
+				x = S.From + S.Rings * S.RingLong,
+				turn = HEADWISE,
+			})
+			continue
+		end
 		table.insert(squid, {
 			m = Pieces.piece("BasilFood", `ring{i}`),
 			x = S.From + (i - 1) * S.RingLong,
 			turn = ALONG,
 		})
 	end
-	table.insert(
-		squid,
-		{ m = Pieces.piece("BasilFood", "fin"), x = S.From + S.Rings * S.RingLong, turn = HEADWISE }
-	)
 	local lines = {}
-	for i = 1, CUTS do
+	for i = 1, if other then 0 else CUTS do
 		local d = Instance.new("Part")
 		d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch, d.CastShadow =
 			true, false, false, false, false
@@ -109,7 +123,12 @@ function SquidGame.new(part: BasePart, toward: Vector3?): Game
 		held = nil,
 		last = Vector2.zero,
 		hidden = BoardGame.clear(part),
+		meat = nil,
 	}
+	if other then
+		g.meat = MeatCuts.new(food :: string, g.frame, g.knife)
+		g.arms.Parent = nil
+	end
 	SquidGame.step(g, 0)
 	return g
 end
@@ -147,7 +166,11 @@ end
 
 --- A press: returns "take" when it was on the board with everything ready.
 function SquidGame.down(g: Game, screen: Vector2): string?
-	if g.mode == "slice" then -- a tap anywhere: it is about the beat, not the aim
+	if g.mode == "slice" and g.meat then
+		if MeatCuts.down(g.meat, screen) then
+			g.mode = "fill"
+		end
+	elseif g.mode == "slice" then -- a tap anywhere: it is about the beat, not the aim
 		local i = table.find(g.cut, false)
 		if i and Beat.tap(g.beat, rhythm(g)) == "hit" then
 			g.chop = 0
@@ -187,6 +210,10 @@ end
 
 function SquidGame.move(g: Game, screen: Vector2)
 	g.last = screen
+	if g.meat and g.mode == "slice" then
+		MeatCuts.move(g.meat, screen)
+		return
+	end
 	local l = g.held
 	local p = l and BoardGame.point(g.frame, screen, S.Lift)
 	if l and p then
@@ -195,6 +222,10 @@ function SquidGame.move(g: Game, screen: Vector2)
 end
 
 function SquidGame.up(g: Game)
+	if g.meat and g.mode == "slice" then
+		MeatCuts.up(g.meat)
+		return
+	end
 	local l = g.held
 	g.held = nil
 	if l and Pieces.reach(ground(g, S.MortarAt, 0.9).Position, g.last) < S.DropReach then
@@ -216,6 +247,9 @@ function SquidGame.step(g: Game, dt: number)
 		local y = if i == 1 or i == #g.squid then S.AxisHigh else S.RingHigh
 		s.m:PivotTo(g.frame * CFrame.new(s.x + apart(g, i - 1), y, 0) * s.turn)
 	end
+	if g.meat then
+		MeatCuts.step(g.meat, dt)
+	end
 	g.arms:PivotTo(
 		g.frame * CFrame.new(S.From - S.ArmsBack + apart(g, 0), S.ArmsHigh, 0) * HEADWISE
 	)
@@ -227,7 +261,7 @@ function SquidGame.step(g: Game, dt: number)
 		d.Color = if i == at and now then LINE.Good else LINE.Dash
 	end
 	-- the knife: over the next line, down and up on a cut, then laid by
-	if slicing then
+	if slicing and not g.meat then -- another meat's own game (Ui/MeatCuts) moves the knife
 		if at and g.chop > S.ChopTime then
 			g.knifeX += (lineX(g, at) - g.knifeX) * math.min(1, dt * 14)
 		end
@@ -236,7 +270,7 @@ function SquidGame.step(g: Game, dt: number)
 		g.knife:PivotTo(
 			g.frame * CFrame.new(g.knifeX, y - S.Edge, S.KnifeZ) * CFrame.Angles(0, math.pi / 2, 0)
 		)
-	else
+	elseif not slicing then
 		g.knife:PivotTo(
 			ground(g, S.KnifeRest, S.KnifeFlat)
 				* CFrame.Angles(0, S.KnifeTurn, 0)
@@ -278,12 +312,14 @@ function SquidGame.step(g: Game, dt: number)
 		)
 	end
 	local next: Instance? = nil
-	if g.mode == "fill" and not g.held then
+	if g.mode == "slice" and g.meat then
+		next = MeatCuts.next(g.meat)
+	elseif g.mode == "fill" and not g.held then
 		next = if g.loads[1].inside then g.loads[2].m else g.loads[1].m
 	elseif g.mode == "pound" or g.held then
 		next = g.mortar
 	elseif g.mode == "done" then
-		next = g.squid[4].m
+		next = if g.meat then MeatCuts.heap(g.meat) else g.squid[4].m
 	end
 	g.glow.Adornee = next
 end
@@ -293,7 +329,9 @@ function SquidGame.guide(g: Game)
 	local bowl = ground(g, S.MortarAt, 0.9).Position
 	local cfg = rhythm(g)
 	local left, open, lost = Beat.ring(g.beat, cfg), Beat.open(g.beat, cfg), Beat.lost(g.beat, cfg)
-	if g.mode == "slice" then
+	if g.mode == "slice" and g.meat then
+		MeatCuts.guide(g.meat)
+	elseif g.mode == "slice" then
 		local i = table.find(g.cut, false)
 		if i then
 			Guide.beat(g.frame * Vector3.new(lineX(g, i), S.LineHigh, 0), left, open, lost)
@@ -337,6 +375,9 @@ function SquidGame.destroy(g: Game)
 		m:Destroy()
 	end
 	g.glow:Destroy()
+	if g.meat then
+		MeatCuts.destroy(g.meat)
+	end
 end
 
 return SquidGame

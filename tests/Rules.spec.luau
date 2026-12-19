@@ -121,13 +121,32 @@ return {
 		assert(Forecast.groupCount(1, 1, C.Customers, C.Endless, 15) == C.Customers.GroupsDay1)
 		assert(Forecast.groupCount(15, 1, C.Customers, C.Endless, 15) == C.Customers.GroupsDay15)
 	end,
-	["two players get 1.5x groups"] = function()
-		assert(Forecast.groupCount(1, 2, C.Customers, C.Endless, 15) == 6)
+	["more players get more groups by PlayerCountMultiplier"] = function()
+		local m = C.Customers.PlayerCountMultiplier
+		for n = 2, 4 do
+			local want = math.floor(C.Customers.GroupsDay1 * m[n] + 0.5)
+			assert(Forecast.groupCount(1, n, C.Customers, C.Endless, 15) == want)
+		end
 	end,
 	["endless day 16 adds a group and shortens patience"] = function()
 		local g15 = Forecast.groupCount(15, 1, C.Customers, C.Endless, 15)
 		assert(Forecast.groupCount(16, 1, C.Customers, C.Endless, 15) == g15 + 1)
-		assert(Forecast.patience(1, 16, C.Customers, C.Endless, 15) < 60)
+		assert(
+			Forecast.patience(16, C.Customers, C.Endless, 15) < C.Customers.PatienceSecondsPerStage
+		)
+	end,
+	["waiting for food grows with every dish ordered"] = function()
+		local one = Forecast.patience(1, C.Customers, C.Endless, 15, { "GrilledShrimp" }, C.Recipes)
+		local two = Forecast.patience(
+			1,
+			C.Customers,
+			C.Endless,
+			15,
+			{ "GrilledShrimp", "SteamedRice" },
+			C.Recipes
+		)
+		assert(one == C.Customers.WaitFoodBaseSeconds + C.Recipes.GrilledShrimp.WaitSeconds)
+		assert(two == one + C.Recipes.SteamedRice.WaitSeconds)
 	end,
 	["group size capped at 4 even with a bonus"] = function()
 		local gs = Forecast.groups(1, 4, 1, { "GrilledShrimp" }, C.Recipes, fixed(4))
@@ -148,18 +167,16 @@ return {
 		assert(Economy.nextCost({ 60, 150 }, 0) == 60)
 		assert(Economy.nextCost({ 60, 150 }, 2) == nil)
 	end,
-	["xp: 100 at level 1 reaches level 2 with 0 left"] = function()
-		local lv, xp = Economy.addXp(1, 0, 100, 100, 20)
-		assert(lv == 2 and xp == 0, `{lv} {xp}`)
-	end,
-	["xp carries over multiple levels"] = function()
-		local lv, xp = Economy.addXp(1, 0, 350, 100, 20) -- 100 + 200, 50 left
-		assert(lv == 3 and xp == 50, `{lv} {xp}`)
+	["no chef level and no tray upgrade: the tray always carries the same plates (user 2026-12-17)"] = function()
+		local G = C :: any
+		assert(G.ChefUnlocks == nil and G.ChefXp == nil and G.Shop.Appliances.Tray == nil)
+		assert(C.Tuning.TrayPlates == 4 and not table.find(C.Cards.Equipment, "Tray"))
 	end,
 	["decor adds a little tip each, up to the cap, and nothing else counts"] = function()
 		local D = C.Decor
-		assert(Economy.luxury({ Tray = 2 }, D.Items, D.TipPerPiece, D.TipMax) == 0)
-		local two = Economy.luxury({ DecorCactus = 1, DecorArch = 1, Tray = 1 }, D.Items, 0.02, 0.2)
+		assert(Economy.luxury({ SharpKnife = 2 }, D.Items, D.TipPerPiece, D.TipMax) == 0)
+		local two =
+			Economy.luxury({ DecorCactus = 1, DecorArch = 1, SharpKnife = 1 }, D.Items, 0.02, 0.2)
 		assert(math.abs(two - 0.04) < 1e-9, `{two}`)
 		local all = {}
 		for key in D.Items do
@@ -173,7 +190,10 @@ return {
 		for _, mul in P.FakeMuls do
 			assert(mul >= 1 and Economy.promoPrice(70, "Fake", mul, P) >= 70)
 		end
-		assert(Economy.promoPrice(70, "Gift", 1, P) == 70 and Economy.promoPrice(70, "None", 1, P) == 70)
+		assert(
+			Economy.promoPrice(70, "Gift", 1, P) == 70
+				and Economy.promoPrice(70, "None", 1, P) == 70
+		)
 	end,
 	["card multipliers stack"] = function()
 		local m = Economy.cardMul({ "TouristSeason", "TouristSeason" }, C.Cards.Event, "MoneyMul")
@@ -193,14 +213,16 @@ return {
 	end,
 	["the seller brings what was picked and the burner a known recipe needs, not what is bought out"] = function()
 		local known = { GrilledShrimp = true, BasilSquid = true }
-		local pool = Cards.seller({ Tray = 2, DoorBell = 1 }, known, C.Recipes, function(key)
+		local pool = Cards.seller({ SharpKnife = 2, DoorBell = 1 }, known, C.Recipes, function(key)
 			return key ~= "DoorBell"
 		end)
-		assert(pool.Tray == 2 and pool.WokBurner == 1 and not pool.DoorBell)
+		assert(pool.SharpKnife == 2 and pool.WokBurner == 1 and not pool.DoorBell)
 	end,
 	["the dearer a thing, the rarer on the stall"] = function()
 		local R = C.Shop.Rarity
-		assert(Cards.rarity(30, R) > Cards.rarity(70, R) and Cards.rarity(70, R) > Cards.rarity(300, R))
+		assert(
+			Cards.rarity(30, R) > Cards.rarity(70, R) and Cards.rarity(70, R) > Cards.rarity(300, R)
+		)
 		assert(Cards.rarity(300, R) > 0) -- nothing is never on sale
 	end,
 	["the market sells what the known recipes use, rice always"] = function()
@@ -212,7 +234,10 @@ return {
 		local key = next(C.Decor.Items) :: string
 		assert(CardFacts.stall(key, 0, C)[1].t == `+{math.round(C.Decor.TipPerPiece * 100)}%`)
 		assert(CardFacts.stall("PlateSet", 1, C)[1].t == `+{C.Plates.PerSet}`)
-		assert(CardFacts.stall("SharpKnife", 0, C)[1].t == CardFacts.equipment("SharpKnife", 0, 0, C)[1].t)
+		assert(
+			CardFacts.stall("SharpKnife", 0, C)[1].t
+				== CardFacts.equipment("SharpKnife", 0, 0, C)[1].t
+		)
 		assert(CardFacts.stall("WokBurner", 0, C)[1].t == "+1")
 	end,
 	["a card's sign reads the real numbers"] = function()

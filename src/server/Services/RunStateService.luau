@@ -29,6 +29,7 @@ export type Run = {
 	promo: { { any } }, -- per stall slot today: {deal, fake price multiplier} (GameConfig.Promo, MarketService)
 	franchises: number,
 	layout: { [string]: { number } }, -- shop item id -> {x, z, quarter turns} (ArrangeService)
+	boxed: { [string]: { number } }, -- shop item id still in its box -> {} in the pile, or {x, y, z} where it was put back
 	-- today only
 	served: number,
 	walkouts: number, -- over the whole run, the practice day left out (Core.Strikes)
@@ -59,6 +60,7 @@ local function fresh(keepCards: { string }?, franchises: number?): Run
 		promo = {},
 		franchises = franchises or 0,
 		layout = {},
+		boxed = {},
 		served = 0,
 		walkouts = 0,
 		earnedToday = 0,
@@ -236,6 +238,12 @@ function RunStateService:Publish()
 		table.insert(cardNames, Names[c] or c)
 	end
 	gs:SetAttribute("Cards", table.concat(cardNames, ", "))
+	local known = {}
+	for dish in r.known do
+		table.insert(known, dish)
+	end
+	table.sort(known)
+	gs:SetAttribute("Known", table.concat(known, ",")) -- recipes, for what the board asks for (Ui/NextStop)
 	self.Changed:Fire()
 end
 

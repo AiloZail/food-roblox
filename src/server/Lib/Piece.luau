@@ -3,6 +3,7 @@
 
 local Models = game:GetService("ReplicatedStorage").Shared.Models
 local ModelBuild = require(Models.ModelBuild) :: any
+local Icons = require(game:GetService("ReplicatedStorage").Shared.Config.Icons)
 
 local Piece = {}
 
@@ -11,7 +12,7 @@ local built: { [string]: Model } = {}
 -- one thing, standing on its pivot: a whole model, or one bone of it ("TomYumBits/can")
 local function thing(name: string): Model
 	if not built[name] then
-		local kind, bone = string.match(name, "^([^/]+)/?(.*)$")
+		local kind, bone = string.match(Icons.built(name), "^([^/]+)/?(.*)$")
 		local whole = ModelBuild(
 			require(Models:FindFirstChild(kind .. "Data") :: ModuleScript),
 			CFrame.identity,
@@ -19,6 +20,7 @@ local function thing(name: string): Model
 		) :: Model
 		local m = Instance.new("Model")
 		m.Name = name
+		m:SetAttribute("Piece", true) -- ModelBuild already solved z-fighting inside it (Shop's unfight skips piece-to-piece pairs)
 		local from = if bone ~= "" then whole:FindFirstChild("B_" .. bone) :: BasePart else nil
 		for _, p in whole:GetChildren() do
 			local w = p:FindFirstChildOfClass("Weld")

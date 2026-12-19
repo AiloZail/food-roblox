@@ -18,8 +18,9 @@ export type Plate = {
 
 local PrepPlate = {}
 
---- `scale`: drawn smaller and nearer in the hands (Ui/WokFood). `look`: whose plate (nil: the stir-fry's).
-function PrepPlate.new(scale: number?, look: Look?): Plate
+--- `scale`: drawn smaller and nearer in the hands (Ui/WokFood). `look`: whose plate (nil: the stir-fry's). `dish`: a
+--- stir-fry with another meat than the squid (KitchenLook.Basil.Meats) lays its pieces on the squid's spots.
+function PrepPlate.new(scale: number?, look: Look?, dish: string?): Plate
 	local size = scale or 1
 	local P: Look = look or BASIL
 	local model = Pieces.prop("PlateRound")
@@ -29,9 +30,15 @@ function PrepPlate.new(scale: number?, look: Look?): Plate
 		local heap = Instance.new("Model") -- one model, so one highlight covers the heap
 		heap.Name = item
 		local pieces = {}
-		for _, p in lay do
-			local m = Pieces.piece(p[7] or P.Model or "BasilFood", p[1] :: string)
-			local s = size * ((p[6] or 1) :: number)
+		local meat = item == "Meat" and dish and (KitchenLook.Basil.Meats :: any)[dish] and dish
+		for i, p in lay do
+			if meat and i > #(KitchenLook.Basil.Meats :: any).Heap then
+				break
+			end
+			local m = if meat
+				then Pieces.meat(meat, i)
+				else Pieces.piece(p[7] or P.Model or "BasilFood", p[1] :: string)
+			local s = size * ((p[6] or 1) :: number) * m:GetScale() -- a stand-in meat piece is already scaled
 			if s ~= 1 then
 				m:ScaleTo(s)
 			end

@@ -26,6 +26,18 @@ local function templates(): Folder
 	return folder :: Folder
 end
 
+--- The SoundGroup `name` ("Music" or "Sfx") in SoundService, made on first use. SettingsController sets its Volume.
+function Sfx.group(name: string): SoundGroup
+	local g = SoundService:FindFirstChild(name)
+	if g and g:IsA("SoundGroup") then
+		return g
+	end
+	local made = Instance.new("SoundGroup")
+	made.Name = name
+	made.Parent = SoundService
+	return made
+end
+
 local function template(role: string): Sound?
 	local entry = SoundBank[role]
 	if not entry then
@@ -42,6 +54,7 @@ local function template(role: string): Sound?
 	sound.SoundId = `rbxassetid://{entry.id}`
 	sound.Volume = entry.volume
 	sound.Looped = entry.looped
+	sound.SoundGroup = Sfx.group("Sfx") -- shortcut: music is not in the bank yet; give music roles Sfx.group("Music") when it is
 	sound.Parent = folder
 	return sound
 end

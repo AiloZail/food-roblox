@@ -17,7 +17,7 @@ local split: { [string]: { [string]: Model } } = {}
 
 local function build(name: string): Model
 	if not whole[name] then
-		local data = require(Models:FindFirstChild(name .. "Data") :: ModuleScript)
+		local data = require(Models:FindFirstChild(Icons.built(name) .. "Data") :: ModuleScript)
 		whole[name] = ModelBuild(data, CFrame.new(), name)
 	end
 	return whole[name]
@@ -138,13 +138,79 @@ function Pieces.paint(m: Model, from: { [string]: string }?, to: { [string]: str
 		local raw = b:GetAttribute("Raw")
 		if b:IsA("BasePart") and raw then
 			local code = string.sub(b.Name, 1, -2) -- PrawnRaw's part names end in a side letter
-			local old = from and (from[b.Name] or from[code])
-			local new = to and (to[b.Name] or to[code])
+			local old = from and (from[b.Name] or from[code] or from["*"]) -- "*": every part
+			local new = to and (to[b.Name] or to[code] or to["*"])
 			local a = if old then Color3.fromHex(old) else raw
 			local c = if new then Color3.fromHex(new) else raw
 			b.Color = (a :: Color3):Lerp(c :: Color3, t)
 		end
 	end
+end
+
+local MEATS = KitchenLook.Basil.Meats :: any
+
+--- Recolour every part of `m` and make that its raw look (Pieces.paint starts from it).
+local function dye(m: Instance, hex: string)
+	for _, b in m:GetDescendants() do
+		if b:IsA("BasePart") and b.Transparency < 1 then
+			b.Color = Color3.fromHex(hex)
+			b:SetAttribute("Raw", b.Color)
+		end
+	end
+end
+
+--- One cut piece (1..6) of a stir-fry's meat (KitchenLook.Basil.Meats), raw: its own model's, or a squid ring dyed its
+--- colour while that is not built. Under the camera.
+function Pieces.meat(dish: string, i: number): Model
+	local M = MEATS[dish]
+	if Icons.built(M.Food) == M.Food then
+		return Pieces.piece(M.Food, `meat{i}`)
+	end
+	local m = Pieces.piece("BasilFood", `ring{i}`)
+	m:ScaleTo(MEATS.StandIn)
+	dye(m, M.Tint)
+	return m
+end
+
+--- The meat as bought, on the board: its own model, or a plain block with a top layer (fat, crackling). Under the camera.
+function Pieces.slab(dish: string): Model
+	local M = MEATS[dish]
+	if Icons.built(M.Raw) == M.Raw then
+		return Pieces.prop(M.Raw)
+	end
+	local m = Instance.new("Model")
+	local function block(size: Vector3, y: number, hex: string): Part
+		local b = Instance.new("Part")
+		b.Anchored, b.CanCollide, b.CanQuery, b.CanTouch, b.CastShadow =
+			true, false, false, false, false
+		b.Size, b.Color, b.Material = size, Color3.fromHex(hex), Enum.Material.SmoothPlastic
+		b.TopSurface = Enum.SurfaceType.Studs
+		b.CFrame = CFrame.new(0, y, 0)
+		b.Parent = m
+		return b
+	end
+	local top = if M.TopTint then MEATS.Top else 0
+	m.PrimaryPart = block(M.Block - Vector3.yAxis * top, (M.Block.Y - top) / 2, M.Tint)
+	if M.TopTint then
+		block(Vector3.new(M.Block.X, top, M.Block.Z), M.Block.Y - top / 2, M.TopTint)
+	end
+	m.WorldPivot = CFrame.identity -- standing on the board
+	m.Parent = workspace.CurrentCamera
+	return m
+end
+
+--- A small loose bit (a crumb, a shred of mince) to fling: one block. Under the camera.
+function Pieces.crumb(hex: string, size: number, at: Vector3): Model
+	local m = Instance.new("Model")
+	local b = Instance.new("Part")
+	b.Anchored, b.CanQuery, b.CanTouch, b.CastShadow = true, false, false, false
+	b.Size, b.Color, b.Material =
+		Vector3.one * size, Color3.fromHex(hex), Enum.Material.SmoothPlastic
+	b.CFrame = CFrame.new(at)
+	b.Parent = m
+	m.PrimaryPart = b
+	m.Parent = workspace.CurrentCamera
+	return m
 end
 
 return Pieces

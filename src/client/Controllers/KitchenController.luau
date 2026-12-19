@@ -12,7 +12,8 @@
 -- skewered (Ui/BoardGame), a fish stuffed and salted (Ui/FishGame); a tap on the finished one asks for it (Net Kitchen
 -- "Take" with the board), or a squid sliced and its chillies pounded (Ui/SquidGame).
 -- The stir-fry goes on from there: the wok on its stove (WokSlot tag, Ui/WokGame), the wok emptied onto a plate (Zoom =
--- "Plate", Ui/PourGame); steamed rice at its cooker (Zoom = "Rice", Ui/RiceGame). These send their own actions.
+-- "Plate", Ui/PourGame); steamed rice at its cooker (Zoom = "Rice", Ui/RiceGame); the seafood dip at its blender (Zoom =
+-- "Dip", Ui/DipGame). These send their own actions.
 -- What to do next is marked all the way (Ui/Guide): each game's `guide` in its close-up, the station to walk to otherwise.
 
 local CollectionService = game:GetService("CollectionService")
@@ -37,6 +38,7 @@ local HandItems = require(script.Parent.Parent.Ui.HandItems)
 local HeldView = require(script.Parent.Parent.Ui.HeldView)
 local FishModel = require(script.Parent.Parent.Ui.FishModel)
 local FishGame = require(script.Parent.Parent.Ui.FishGame)
+local DipGame = require(script.Parent.Parent.Ui.DipGame)
 local PotGame = require(script.Parent.Parent.Ui.PotGame)
 local PourGame = require(script.Parent.Parent.Ui.PourGame)
 local PrawnGame = require(script.Parent.Parent.Ui.PrawnGame)
@@ -70,8 +72,10 @@ local FOODS: { [string]: any } = {
 }
 
 -- what a board can hold beyond those: prepared there, cooked elsewhere
-local BOARD: { [string]: any } =
-	{ Skewer = BoardGame, Fish = FishGame, Basil = SquidGame, TomYum = PrawnGame }
+local BOARD: { [string]: any } = { Skewer = BoardGame, Fish = FishGame, TomYum = PrawnGame }
+for dish in GameConfig.Wok.Steps do -- every stir-fry: its meat cut, the chillies pounded (Ui/SquidGame, Ui/MeatCuts)
+	BOARD[dish] = SquidGame
+end
 -- the other stations' close-ups, by the part's Zoom: the game, its camera; `tag`: always drawn on its stove, for everyone
 local STATIONS: { [string]: any } = {
 	Wok = { mod = WokGame, look = Look.Basil.Wok, tag = "WokSlot" },
@@ -79,6 +83,7 @@ local STATIONS: { [string]: any } = {
 	Plate = { mod = PourGame, look = Look.Basil.Pour },
 	Rice = { mod = RiceGame, look = Look.Rice },
 	Wash = { mod = WashGame, look = Look.Wash },
+	Dip = { mod = DipGame, look = Look.Dip },
 }
 
 -- distance along a ray to a box, or nil (the skewer's parts are CanQuery off, so no Raycast)
@@ -162,6 +167,32 @@ function KitchenController:KnitStart()
 		CollectionService:GetInstanceRemovedSignal(tag):Connect(drop)
 	end
 	track("GrillSlot")
+	-- a glowing frame on each free place of the grill, only while the hands hold something to grill on it
+	local frames: { [Instance]: BasePart } = {}
+	local function freeFrame(slot: Instance, on: boolean): BasePart?
+		local f = frames[slot]
+		if on and not f then
+			f = Instance.new("Part")
+			f.Anchored, f.CanCollide, f.CanQuery, f.CanTouch = true, false, false, false
+			f.Transparency = 1
+			local box = Instance.new("SelectionBox")
+			box.Adornee = f
+			box.LineThickness = Look.FreeSlot.Line
+			box.Color3 = Look.FreeSlot.Color
+			box.SurfaceTransparency = 1
+			box.Parent = f
+			f.Parent = workspace
+			frames[slot] = f
+		elseif not on and f then
+			f:Destroy()
+			frames[slot] = nil
+			f = nil
+		end
+		return f
+	end
+	CollectionService:GetInstanceRemovedSignal("GrillSlot"):Connect(function(slot)
+		freeFrame(slot, false)
+	end)
 	-- on each board with food put down: its game (FOODS), played in the close-up
 	local boards: { [Instance]: Play } = {}
 	local function dropBoard(part: Instance)
@@ -187,6 +218,7 @@ function KitchenController:KnitStart()
 	local zoom: BasePart? = nil
 	local saved: { mode: Enum.CameraMode, fov: number }? = nil
 	local press: Vector2? = nil
+	local pressed: BasePart? = nil -- the place on the grill whose food the press began on
 	local shelves: FridgeShelves.Shelves? = nil
 	local board: Play? = nil -- the board close-up's game
 	local zoomCF = CFrame.identity -- held every frame: the camera scripts move a Scriptable camera once on a mode change
@@ -304,6 +336,11 @@ function KitchenController:KnitStart()
 			return
 		end
 		local top = slot.CFrame * CFrame.new(0, slot.Size.Y / 2, 0)
+		local grill = drawn and drawn.Value
+		if slot:HasTag("GrillSlot") and grill and grill:IsA("Model") then -- the whole grate, every place on it
+			local cf, size = grill:GetBoundingBox()
+			top = CFrame.new(cf.Position + Vector3.yAxis * size.Y / 2)
+		end
 		local away = root.Position - top.Position
 		away = Vector3.new(away.X, 0, away.Z)
 		away = if away.Magnitude > 0.1 then away.Unit else Vector3.zAxis
@@ -360,15 +397,32 @@ function KitchenController:KnitStart()
 		end)
 	end
 
-	-- the food under a screen point, in the close-up
-	local function onSkewer(at: Vector2): boolean
-		local s = zoom and shown[zoom]
-		if not s then
-			return false
+	-- the place on the grill whose food is under a screen point, in the close-up (the nearest, where they overlap)
+	local function skewerAt(at: Vector2): BasePart?
+		if not zoom then
+			return nil
 		end
 		local ray = workspace.CurrentCamera:ViewportPointToRay(at.X, at.Y)
-		local cf, size = s.model:GetBoundingBox()
-		return rayBox(ray.Origin, ray.Direction * 50, cf, size) ~= nil
+		local best, bestT = nil, math.huge
+		for part, s in shown do
+			if part == zoom or (zoom:HasTag("GrillSlot") and part:HasTag("GrillSlot")) then
+				local cf, size = s.model:GetBoundingBox()
+				local t = rayBox(ray.Origin, ray.Direction * 50, cf, size)
+				if t and t < bestT then
+					best, bestT = part :: BasePart, t
+				end
+			end
+		end
+		return best
+	end
+	-- food on any place of the grill
+	local function grillFood(): boolean
+		for part in shown do
+			if part:HasTag("GrillSlot") then
+				return true
+			end
+		end
+		return false
 	end
 
 	-- the fridge item under a screen point, in the fridge close-up
@@ -402,7 +456,8 @@ function KitchenController:KnitStart()
 	UserInputService.InputBegan:Connect(function(io: InputObject, processed: boolean)
 		if zoom and not processed and isPress(io) then
 			local at = pointer(io)
-			press = if shelves or board or onSkewer(at) then at else nil -- the fridge: a miss counts too (it leaves)
+			pressed = skewerAt(at)
+			press = if shelves or board or pressed then at else nil -- the fridge: a miss counts too (it leaves)
 			if board and board.mod.down(board.game, at) == "take" and remote then -- ready: into the hand
 				remote:FireServer("Take", zoom)
 			end
@@ -431,7 +486,7 @@ function KitchenController:KnitStart()
 		end
 		local dragged = (pointer(io) - from).Magnitude > Look.DragPixels
 		if remote then
-			remote:FireServer(if dragged then "Take" else "Flip", slot)
+			remote:FireServer(if dragged then "Take" else "Flip", pressed or slot)
 		end
 	end)
 
@@ -451,18 +506,20 @@ function KitchenController:KnitStart()
 			if hit then
 				Guide.tap(hit.cf.Position)
 			end
-		else
-			local s, sides = shown[zoom], sidesOf(zoom)
-			if not (s and sides) then
-				return
-			end
-			local cfg = FOODS[s.kind].cfg
-			local at = s.model:GetBoundingBox().Position
-			if Grill.state(sides, cfg) ~= "raw" then -- cooked, or burnt: off it comes
-				local away = (zoomCF.Position - at) * Vector3.new(1, 0, 1)
-				Guide.drag(at, at + away.Unit * Look.Guide.Off)
-			elseif sides[zoom:GetAttribute("Down") :: number] >= cfg.Cooked then
-				Guide.tap(at)
+		else -- each food on the grill: what it wants now
+			for part, s in shown do
+				local sides = part:HasTag("GrillSlot") and sidesOf(part)
+				if not sides then
+					continue
+				end
+				local cfg = FOODS[s.kind].cfg
+				local at = s.model:GetBoundingBox().Position
+				if Grill.state(sides, cfg) ~= "raw" then -- cooked, or burnt: off it comes
+					local away = (zoomCF.Position - at) * Vector3.new(1, 0, 1)
+					Guide.drag(at, at + away.Unit * Look.Guide.Off)
+				elseif sides[part:GetAttribute("Down") :: number] >= cfg.Cooked then
+					Guide.tap(at)
+				end
 			end
 		end
 	end
@@ -482,11 +539,12 @@ function KitchenController:KnitStart()
 					or (board.kind == "Pot" and PotGame.fetch(board.game))
 					or (board.kind == "Plate" and carry ~= "BasilPan") -- poured
 					or (board.kind == "Wash" and zoom:GetAttribute("Dirty") == nil)
+					or (board.kind == "Dip" and DipGame.done(board.game)) -- poured into the pot
 					or (board.kind == "Rice" and player:GetAttribute("Holding") ~= holding) -- scooped
 				elseif shelves then type(full) == "number"
 					and full >= GameConfig.Tuning.HandCapacity
 				elseif board then zoom:GetAttribute("Food") ~= board.kind
-				else zoom:GetAttribute("SideA") == nil
+				else not grillFood()
 			if
 				(hum and hum.MoveDirection.Magnitude > 0.1)
 				or ReplicatedStorage.GameState:GetAttribute("Lost")
@@ -510,18 +568,31 @@ function KitchenController:KnitStart()
 				end
 			else
 				holdCamera()
-				local s = shown[zoom]
+				local on = if press then pressed else skewerAt(UserInputService:GetMouseLocation())
+				local s = on and shown[on]
 				glow.Adornee = s and s.model
 				glow.Enabled = s ~= nil
-					and (press ~= nil or onSkewer(UserInputService:GetMouseLocation()))
 			end
 		end
 		-- on the grill: lying across the slot, side `Down` on the grate, rolled half a turn when side 2 is down
+		local carrying = FOODS[player:GetAttribute("Carry") :: string] ~= nil
+		local fade = Look.FreeSlot.Fade
+			* (0.5 + 0.5 * math.sin(now * Look.FreeSlot.Pulse * 2 * math.pi))
 		for _, part in CollectionService:GetTagged("GrillSlot") do
-			local sides = if part:IsA("BasePart")
-					and part.CanQuery -- hidden (not unlocked): CanQuery off
-				then sidesOf(part)
-				else nil
+			local open = part:IsA("BasePart") and part.CanQuery -- hidden (not unlocked): CanQuery off
+			local sides = if open then sidesOf(part) else nil
+			local free = freeFrame(part, carrying and open and sides == nil)
+			if free then
+				local p = part :: BasePart
+				free.CFrame = p.CFrame * CFrame.new(0, p.Size.Y / 2 + Look.FreeSlot.Above, 0)
+				free.Size = Vector3.new(
+					p.Size.X - Look.FreeSlot.Inset * 2,
+					0.02,
+					p.Size.Z - Look.FreeSlot.Inset * 2
+				)
+				local box = free:FindFirstChildOfClass("SelectionBox") :: SelectionBox
+				box.Transparency = fade
+			end
 			if not sides then
 				drop(part)
 				continue

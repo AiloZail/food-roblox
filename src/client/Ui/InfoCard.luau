@@ -189,8 +189,15 @@ function InfoCard.open(prompt: ProximityPrompt, buy: () -> ())
 	stage.ZIndex = 2
 	stage.Parent = sg
 	local fit = Instance.new("UIScale")
-	local view = workspace.CurrentCamera.ViewportSize
-	fit.Scale = math.min(view.X / S.Design.X, view.Y / S.Design.Y)
+	local cam = workspace.CurrentCamera
+	local function refit() -- every resize: a window still opening or a phone turning (same as Ui/Bill)
+		fit.Scale = math.min(cam.ViewportSize.X / S.Design.X, cam.ViewportSize.Y / S.Design.Y)
+	end
+	refit()
+	local resized = cam:GetPropertyChangedSignal("ViewportSize"):Connect(refit)
+	sg.Destroying:Connect(function()
+		resized:Disconnect()
+	end)
 	fit.Parent = stage
 
 	local size = S.Sizes.Equipment

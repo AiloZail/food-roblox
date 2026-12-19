@@ -478,6 +478,7 @@ local function unfight()
 			local w = r:VectorToWorldSpace(p.Size):Abs()
 			table.insert(boxes, {
 				p = p,
+				own = if owner and owner:GetAttribute("Piece") then owner else nil,
 				lo = {
 					X = p.Position.X - w.X / 2,
 					Y = p.Position.Y - w.Y / 2,
@@ -495,19 +496,23 @@ local function unfight()
 		for x = math.floor(b.lo.X / CELL), math.floor(b.hi.X / CELL) do
 			for y = math.floor(b.lo.Y / CELL), math.floor(b.hi.Y / CELL) do
 				for z = math.floor(b.lo.Z / CELL), math.floor(b.hi.Z / CELL) do
-					f(`{x},{y},{z}`)
+					f(((x + 512) * 1024 + y + 512) * 1024 + z + 512)
 				end
 			end
 		end
 	end
 	local push = K.FacePush
 	for j, bj in boxes do
+		if j % 300 == 0 then
+			task.wait() -- the map is built in KnitInit: a long stretch with no yield hits Script timeout
+		end
 		for _ = 1, 4 do -- a moved face can meet a new neighbour: again until nothing moves
 			local moved, seen = false, {}
 			cells(bj, function(key)
 				for _, i in grid[key] or {} do
 					local bi = boxes[i]
-					if not seen[i] then
+					-- piece against piece is skipped: ModelBuild parts its own boards, and thousands of voxels made this pass take ~45 s
+					if not seen[i] and not (bj.own and bi.own) then
 						seen[i] = true
 						for k, a in AX do
 							local o1, o2 = AX[k % 3 + 1], AX[(k + 1) % 3 + 1]
@@ -553,8 +558,11 @@ function Shop.build(parent: Instance): { [string]: Storeroom.Home }
 	deck()
 	pavilion()
 	host()
+	task.wait()
 	local homes = kitchen()
+	task.wait()
 	roof()
+	task.wait()
 	local D, Q = B.Lamps.Dining, B.Lamps.Kitchen
 	for _, z in D.z do
 		for _, x in D.x do
@@ -569,6 +577,7 @@ function Shop.build(parent: Instance): { [string]: Storeroom.Home }
 	for _, at in B.Pots do
 		Piece.put("PottedPlant", N(at[1], 0, at[2]), model, K.PotScale)
 	end
+	task.wait()
 	unfight()
 	model.Parent = parent
 	return homes

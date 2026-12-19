@@ -389,6 +389,11 @@ return {
 			GrilledShrimp = 0.75,
 			SaltCrustedSeaBass = 0.6,
 			BasilSquid = 0.8,
+			BasilPork = 0.8, -- as the squid's plate
+			BasilChicken = 0.8, -- as the squid's plate
+			BasilBeef = 0.8, -- as the squid's plate
+			BasilShrimp = 0.8, -- as the squid's plate
+			BasilCrispy = 0.8, -- as the squid's plate
 			TomYumGoong = 0.65,
 			SteamedRice = 0.48,
 		},

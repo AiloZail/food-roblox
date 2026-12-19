@@ -9,7 +9,7 @@ local function rgb(r: number, g: number, b: number): Color3
 	return Color3.fromRGB(r, g, b)
 end
 
-return {
+local Icons = {
 	Base = "rbxasset://textures/KruaIcons/",
 	-- the old section-2 text panels on the screen (day/money, forecast, held item, oxygen, day summary): off
 	-- (user 2026-12-12: "ลบ text ui ลอยๆไปก่อน ไม่อยากได้อะไรบังจอ"); the picture toast stays
@@ -101,6 +101,29 @@ return {
 		Drop = 0.45, -- seconds, a finished ticket falling off
 		CheckSeconds = 0.25, -- how often the client checks whether you are in the kitchen
 	},
+	-- money, time and day in the top-left corner (prompt 69, user chose 2 "one corner" 2026-12-18,
+	-- design/refs/ui/clean/69-clean-hud-123.jpg): a wooden sign with a coin and the money hangs from the end of
+	-- the ticket rope, a round paper clock (ring running out, seconds left, sun or moon) beside it, and a small
+	-- paper tag with day/days under the sign. Sizes are fractions of screen height, like Ticket.
+	Corner = {
+		Phases = { Morning = true, Dive = true, Service = true }, -- shown in these phases only
+		Sign = 0.11, -- sign height (frame_wood.png, 4:3, Tag.Frame.Inner is its board)
+		Coin = "rcpt_Coin.png",
+		Sun = "ev_sun.png", -- Morning
+		Moon = "hud_Moon.png", -- Service; missing: needs a moon picture (Gemini), shows nothing until then
+		Clock = 0.075, -- clock diameter
+		ClockThickness = 0.07, -- ring, of clock diameter
+		Badge = 0.4, -- sun/moon, of clock diameter
+		DayTag = Vector2.new(0.075, 0.034), -- paper tag under the sign
+		Gap = 0.012, -- between the pieces
+		RopeY = 0.022, -- = Ticket.Top: the sign's ropes reach this line
+		Ring = rgb(80, 190, 90),
+		RingLate = rgb(225, 70, 50), -- the last LateSeconds
+		LateSeconds = 30,
+		Track = rgb(205, 190, 160),
+		Punch = 1.2, -- the sign grows this much when the money changes
+		PunchSeconds = 0.15,
+	},
 	-- dish -> its stud model (src/shared/Models), set on the serving hatch instead of a tag (user 2026-12-11)
 	-- fridge items as models, on the shelves of the fridge close-up (same models as their icons in make_icons.py;
 	-- raw prawns as in the kitchen)
@@ -119,6 +142,10 @@ return {
 		Mushroom = "TomYumBits/whole1",
 		Paste = "TomYumBits/jar",
 		Milk = "TomYumBits/can",
+		Pork = "BasilPorkRaw",
+		Chicken = "BasilChickenRaw",
+		Beef = "BasilBeefRaw",
+		CrispyPork = "BasilCrispyRaw",
 	} :: { [string]: string },
 	-- equipment on the morning cart -> the stud model standing in its slot (prompt 56); a decoration uses its own
 	-- <id>Data once built. ShopLevel and unbuilt decorations stand nothing, the price card still shows them
@@ -137,12 +164,22 @@ return {
 		BasilSquid = "BasilDish", -- a side dish, no rice on it (models/basildish.py)
 		SteamedRice = "RicePlate",
 		TomYumGoong = "TomYumDish",
+		BasilPork = "BasilPorkDish",
+		BasilChicken = "BasilChickenDish",
+		BasilBeef = "BasilBeefDish",
+		BasilShrimp = "BasilShrimpDish",
+		BasilCrispy = "BasilCrispyDish",
 		-- after the meal (Core.Plates.dirty): carried and left on tables like a dish, each with what its dish leaves
 		DirtyGrilledShrimp = "LeftPrawn",
 		DirtySaltCrustedSeaBass = "LeftFish",
 		DirtyBasilSquid = "LeftSquid",
 		DirtySteamedRice = "LeftRice",
 		DirtyTomYumGoong = "LeftTomYum",
+		DirtyBasilPork = "LeftBasilPork",
+		DirtyBasilChicken = "LeftBasilChicken",
+		DirtyBasilBeef = "LeftBasilBeef",
+		DirtyBasilShrimp = "LeftBasilShrimp",
+		DirtyBasilCrispy = "LeftBasilCrispy",
 		CleanPlate = "PlateClean", -- on the shelf
 	} :: { [string]: string },
 	Glow = {
@@ -219,3 +256,41 @@ return {
 		Boat = { up = 5, yaw = math.pi }, -- hanging wooden sign over the boat, facing the beach (-X)
 	},
 }
+
+-- stand-ins until the basil meats' own models are built by the model sessions (design/prompts/62-basil-meats.md,
+-- names in the side-session note basil-model-names.md): a name whose <name>Data is not in Models yet draws this instead
+-- shortcut: the stand-ins are squid; drop a line once its own model is in Models
+local STANDIN: { [string]: string } = {
+	BasilPorkRaw = "Squid",
+	BasilChickenRaw = "Squid",
+	BasilBeefRaw = "Squid",
+	BasilCrispyRaw = "Squid",
+	BasilPorkDish = "BasilDish",
+	LeftBasilPork = "LeftSquid",
+	BasilPorkFood = "BasilFood",
+	BasilChickenDish = "BasilDish",
+	LeftBasilChicken = "LeftSquid",
+	BasilBeefDish = "BasilDish",
+	LeftBasilBeef = "LeftSquid",
+	BasilBeefFood = "BasilFood",
+	BasilShrimpDish = "BasilDish",
+	LeftBasilShrimp = "LeftSquid",
+	BasilShrimpFood = "BasilFood",
+	BasilCrispyDish = "BasilDish",
+	LeftBasilCrispy = "LeftSquid",
+}
+
+--- The model to build for `name` ("Kind" or "Kind/bone"): its stand-in while its own is not built yet.
+function Icons.built(name: string): string
+	local kind, bone = string.match(name, "^([^/]+)(.*)$")
+	local instead = STANDIN[kind :: string]
+	if
+		instead
+		and not game:GetService("ReplicatedStorage").Shared.Models:FindFirstChild(kind .. "Data")
+	then
+		return instead .. bone
+	end
+	return name
+end
+
+return Icons

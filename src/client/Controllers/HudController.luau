@@ -16,6 +16,8 @@ local Card = require(script.Parent.Parent.Ui.Card)
 local Receipt = require(script.Parent.Parent.Ui.Receipt)
 local Net = require(ReplicatedStorage.Shared.Net)
 local OxygenGauge = require(script.Parent.Parent.Ui.OxygenGauge)
+local HudCorner = require(script.Parent.Parent.Ui.HudCorner)
+local GameConfig = require(ReplicatedStorage.Shared.Config.GameConfig)
 
 local HudController = Knit.CreateController({ Name = "HudController" })
 
@@ -106,7 +108,7 @@ function HudController:KnitStart()
 	local toastCard = Card.new(toastFrame)
 	toastCard.root.Active = false
 
-	-- the day's bill (prompt 59): the server's facts plus this player's own chef level
+	-- the day's bill (prompt 59): the server's facts
 	local done = Net.client("ReceiptDone")
 	local function receipt()
 		local json = gs:GetAttribute("Receipt")
@@ -115,9 +117,6 @@ function HudController:KnitStart()
 			Receipt.close()
 			return
 		end
-		f.level = player:GetAttribute("ChefLevel") or 1
-		f.levelXp = player:GetAttribute("ChefXp") or 0
-		f.levelNext = player:GetAttribute("ChefXpNext") or 0
 		Receipt.show(f, function()
 			if done then
 				done:FireServer()
@@ -133,6 +132,30 @@ function HudController:KnitStart()
 	edgeGui.IgnoreGuiInset = true
 	edgeGui.Parent = gui.Parent
 	local gauge = OxygenGauge.new(gui, edgeGui)
+
+	-- money, time and day, top-left (prompt 69 look 2); the clock ring needs the phase's full length
+	local corner = HudCorner.new(gui)
+	local phaseSeconds = 0
+	local function phaseLength()
+		local endsAt = gs:GetAttribute("PhaseEndsAt") or 0
+		phaseSeconds = math.max(0, endsAt - workspace:GetServerTimeNow())
+	end
+	gs:GetAttributeChangedSignal("PhaseEndsAt"):Connect(phaseLength)
+	phaseLength()
+	-- shortcut: reads TicketController's rope (the tiled ImageLabel in KruaTickets) to hang the sign at its end;
+	-- move to a TicketController:RopeEnd() if that gui changes
+	local function ropeEnd(): number?
+		local tickets = player.PlayerGui:FindFirstChild("KruaTickets") :: ScreenGui?
+		if not (tickets and tickets.Enabled) then
+			return nil
+		end
+		for _, c in tickets:GetChildren() do
+			if c:IsA("ImageLabel") and c.ScaleType == Enum.ScaleType.Tile and c.Visible then
+				return c.AbsolutePosition.X + c.AbsoluteSize.X
+			end
+		end
+		return nil
+	end
 
 	local toastUntil = 0
 	local function showToast(text: any)
@@ -162,14 +185,23 @@ function HudController:KnitStart()
 			player:GetAttribute("OxygenMax") or 0,
 			player:GetAttribute("OxygenWarn") or 0
 		)
-		if not textOn then
-			return
-		end
-		local phase = gs:GetAttribute("Phase") or "Morning"
 		local endsAt = gs:GetAttribute("PhaseEndsAt") or 0
 		local left = if endsAt > 0
 			then math.max(0, math.ceil(endsAt - workspace:GetServerTimeNow()))
 			else nil
+		corner.update({
+			phase = gs:GetAttribute("Phase") or "",
+			money = gs:GetAttribute("Money") or 0,
+			secondsLeft = left,
+			fraction = if left and phaseSeconds > 0 then left / phaseSeconds else 0,
+			day = gs:GetAttribute("Day") or 1,
+			days = GameConfig.Run.DaysPerRun,
+			ropeEnd = ropeEnd(),
+		})
+		if not textOn then
+			return
+		end
+		local phase = gs:GetAttribute("Phase") or "Morning"
 		local lines = {
 			`วันที่ {gs:GetAttribute("Day") or 1}  {Names[phase] or phase}{if left
 				then `  เหลือ {left} วิ`
@@ -178,9 +210,7 @@ function HudController:KnitStart()
 			`เสิร์ฟ {gs:GetAttribute("Served") or 0} จาน · เดินออก {gs:GetAttribute(
 				"Walkouts"
 			) or 0}`,
-			`เชฟ Lv {player:GetAttribute("ChefLevel") or 1} ({player:GetAttribute("ChefXp") or 0}/{player:GetAttribute(
-				"ChefXpNext"
-			) or 100}) · สมุด {player:GetAttribute("BookCount") or 0}`,
+			`สมุด {player:GetAttribute("BookCount") or 0}`,
 		}
 		if phase == "Morning" then
 			table.insert(

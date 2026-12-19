@@ -57,10 +57,16 @@ function NextStop.missing(): string?
 	if type(hand) ~= "string" then
 		return nil
 	end
-	local needs = NEEDS
+	local needs = table.clone(NEEDS)
 	if not first("PotSlot") then -- no pot in this kitchen yet
-		needs = table.clone(NEEDS)
 		needs.TomYumGoong = nil
+	end
+	local gs = ReplicatedStorage:FindFirstChild("GameState")
+	local known = string.split((gs and gs:GetAttribute("Known") or "") :: string, ",")
+	for dish in needs do
+		if not table.find(known, dish) then -- the shop has no such recipe yet (KitchenService:_useBoard)
+			needs[dish] = nil
+		end
 	end
 	local dish, lack = Recipes.nearest(string.split(hand, ","), needs)
 	if dish and not lack then -- what the board takes by itself has to be in the kitchen too
@@ -77,7 +83,7 @@ function NextStop.find(): BasePart?
 	local carry = player:GetAttribute("Carry")
 	if player:GetAttribute("Load") then -- the basket from the storeroom
 		return station("Fridge")
-	elseif carry == "Basil" then
+	elseif carry and C.Wok.Steps[carry] then -- a stir-fry's prep plate
 		local stove = first("WokSlot", "Away")
 		if stove and not stove:GetAttribute("Rack") and player:GetAttribute("Bottle") ~= true then
 			return station("SpiceRack") -- out of the wok's reach: fetch the sauce first

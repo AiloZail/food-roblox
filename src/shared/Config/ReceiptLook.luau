@@ -22,7 +22,6 @@ return {
 	Pad = 30,
 	Dash = rgb(170, 158, 135),
 	Highlight = rgb(255, 228, 80), -- marker over the money total
-	Bar = { Size = Vector2.new(130, 14), Back = rgb(110, 82, 58), Fill = rgb(98, 190, 72) },
 	Spike = { Color = rgb(150, 156, 164), Width = 8, Above = 34, Base = Vector2.new(120, 22) },
 	Button = Vector2.new(150, 84),
 	ButtonGap = 40, -- right of the paper
@@ -47,7 +46,6 @@ return {
 		WalkIn = "rcpt_WalkIn",
 		Coin = "rcpt_Coin",
 		Purse = "rcpt_Purse",
-		Chef = "rcpt_Chef",
 		Done = "rcpt_BtnDone",
 		Keep = "rcpt_BtnKeep",
 		Branch = "rcpt_BtnBranch",

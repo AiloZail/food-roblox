@@ -101,7 +101,9 @@ local function current(g: Game): Wok.Pan
 		end
 		g.guess = nil
 	end
-	return real or Wok.empty()
+	local carry = player:GetAttribute("Carry") -- the prep plate in the hands says which stir-fry an empty wok is for
+	return real
+		or Wok.empty(if type(carry) == "string" and C.Wok.Steps[carry] then carry else "BasilSquid")
 end
 
 local function try(g: Game, pan: Wok.Pan, action: string, speed: number?)
@@ -303,7 +305,7 @@ function WokGame.step(g: Game, dt: number)
 		local held = if press and press.kind ~= "pan" then press.kind else nil
 		local list = items()
 		if g.guess and pan.step > 0 then -- already in the wok, the server has not said so yet
-			local i = table.find(list, C.Wok.Steps[pan.step].Add)
+			local i = table.find(list, C.Wok.Steps[pan.dish][pan.step].Add)
 			if i then
 				table.remove(list, i)
 			end
@@ -354,7 +356,8 @@ end
 function WokGame.focus(g: Game, on: boolean)
 	g.glow.Enabled = on
 	if on and not g.plate then
-		g.plate = PrepPlate.new()
+		local carry = player:GetAttribute("Carry")
+		g.plate = PrepPlate.new(nil, nil, if type(carry) == "string" then carry else nil)
 	elseif not on and g.plate then
 		PrepPlate.destroy(g.plate)
 		g.plate, g.press = nil, nil

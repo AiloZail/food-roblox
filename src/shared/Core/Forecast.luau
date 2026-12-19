@@ -38,15 +38,23 @@ function Forecast.maxGroupSize(day: number, rows: { { FromDay: number, Max: numb
 	return m
 end
 
---- Seconds of patience per stage. Endless days shave a fraction off each day.
+--- Seconds of patience per stage, the same for any player count. Endless days shave a fraction off each day.
+--- `orders` (WaitFood only): the group's dishes; each adds its recipe's WaitSeconds to cfg.WaitFoodBaseSeconds.
 function Forecast.patience(
-	players: number,
 	day: number,
 	cfg: any,
 	endless: any,
-	runDays: number
+	runDays: number,
+	orders: { string }?,
+	recipes: any?
 ): number
-	local p = playerIndex(players, cfg.PatienceSecondsPerStage)
+	local p = cfg.PatienceSecondsPerStage
+	if orders then
+		p = cfg.WaitFoodBaseSeconds
+		for _, dish in orders do
+			p += recipes[dish].WaitSeconds or 0
+		end
+	end
 	if day > runDays then
 		p *= endless.PatienceMulPerDay ^ (day - runDays)
 	end
